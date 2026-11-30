@@ -5,6 +5,32 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.361 (GO TO: Show as I Go or Show It All, optional Questie fill-in; VCFI stays 0.10.341)
+
+Published 2026-11-30 16:46 US Mountain Standard Time
+
+- GO TO (EXPERIMENTAL) has a new choice for each character, in the Control Panel under GO TO (pick the character at the top first). It is for THAT character only and changes no other character:
+  - Show as I Go: this character's go to shows only the places and NPCs this character has found itself, as it explores.
+  - Show It All: this character's go to shows everything the account's characters have found and, when the Questie add-on is installed, fills in the places nobody has found yet from Questie.
+- Everything every character finds goes into one pool for the account, so a character set to Show It All can use what the others found. Nobody keeps their finds to themselves; Show as I Go only decides what a character shows.
+- Questie is only a fallback and is only read, in the player's own game, when it is installed: VCF keeps learning your own places, NPCs and walkways, and a place you have been to is always your own. VCF copies no Questie data and changes nothing of Questie's or of another add-on that uses it. The list says "from Questie" beside those places.
+- Only one lighted path is ever drawn: your own learned route when VCF has one, otherwise a straight line to the spot.
+- SCAN AND REPAIR, WHAT CHANGED.txt, the GO TO button and mouse and keyboard use, and the dictation improvements are all as in 0.10.355.
+- New FAQ entries for Show as I Go and Show It All and for using Questie; the credits and notices name Questie and MapWise.
+- Helper add-on: VCF 264. After installing, /RELOAD twice.
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included in VCF. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installer.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `df6ebdb3a124f2143ef60249bfa22576eeb8ca13ba4859b432537fe641cc1a63`
+- VCFI.SETUP.exe: `d46da45f957130fc5583fc3589d04a24709e0eec347348d213f3e46eb9d367ea`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `fe2d56344334f55c584e54bbf71858a185ecb0198783d23971ac9dc276855e8a`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `f43ea404d6270a504fdc3f99ad4e7db2f1fcc5bb41d8e8fbeebc2e6e7293c2d3`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.355 (GO TO from your own exploration, keyboard and mouse, dictation punctuation; VCFI stays 0.10.341)
 
 Published 2026-11-30 15:52 US Mountain Standard Time

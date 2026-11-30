@@ -194,12 +194,13 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - Dictation in mail and Auction House boxes: erase word, spoken punctuation, a big tooltip box with hints, "dictation stop" (VCF, 0.10.347 to 0.10.350)
 - The yes/no boxes say how to give the other answer (VCF, 0.10.347)
 - SCAN AND REPAIR finds core commands switched off for one character but on for another; WHAT CHANGED.txt records any command switched off without a click (VCF, 0.10.344 and 0.10.355)
+- GO TO choice for each character: Show as I Go (this character shows only what it has found) or Show It All (everything the account's characters found, and Questie for the rest when it is installed); every character adds to one pool (VCF, EXPERIMENTAL, 0.10.356 to 0.10.360)
+- GO TO can read the Questie add-on, only when it is installed, and only as a fallback: VCF keeps learning its own places, and nothing of Questie is copied or changed (VCF, 0.10.356)
 - New FAQ section and guide page for GO TO
 
 ## Still to come
 
 - VCFI caught up with the 30 November changes (VCFI stays at 0.10.341 for now)
-- Optional use of the Questie add-on's data, read in the game for players who have it installed (exploration stays first)
 - VCFI: RENAME AN ITEM and the preset keys tested in the game
 - VCFI's translations checked by native speakers
 - Item sets: several items under one word (later)
