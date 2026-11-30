@@ -49,7 +49,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "248"
+local VERSION = "259"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -304,7 +304,9 @@ do
         local al = AR.alpha(now)
         -- the minimap: the arrow is always at its centre
         if Minimap and Minimap:IsVisible() then
+            local sz = math.max(0.2, math.min(1, tonumber(ZENVC_ARROW and ZENVC_ARROW.size) or 1))   -- v249 the glow's size (half = 0.5)
             if not AR.mini then AR.mini = disc(Minimap, 30); AR.mini:SetPoint("CENTER", Minimap, "CENTER", 0, 0); AR.mini:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 5) end
+            AR.mini:SetSize(30 * sz, 30 * sz)
             AR.mini.tex:SetVertexColor(r, g, b, al); AR.mini:Show()
         elseif AR.mini then AR.mini:Hide() end
         -- the world map (and the quest log map): at the player's position on the map shown
@@ -321,7 +323,8 @@ do
             if not AR.map then AR.map = disc(child, 40) end
             if AR.map:GetParent() ~= child then AR.map:SetParent(child) end
             local sc = (child.GetScale and child:GetScale()) or 1
-            AR.map:SetSize(40 / sc, 40 / sc)
+            local szm = math.max(0.2, math.min(1, tonumber(ZENVC_ARROW and ZENVC_ARROW.size) or 1))
+            AR.map:SetSize(40 * szm / sc, 40 * szm / sc)
             AR.map:ClearAllPoints(); AR.map:SetPoint("CENTER", child, "TOPLEFT", x * child:GetWidth(), -y * child:GetHeight())
             AR.map:SetFrameLevel(AR.topLevel(child) + 1)   -- v218 above every marker, the player's arrow included
             AR.map.tex:SetVertexColor(r, g, b, al); AR.map:Show(); shown = true
@@ -4938,9 +4941,18 @@ end
 -- while dictating into a mail or Auction House box, the tooltip box shows what is in that box, and follows it as words are typed
 function TM.dictFill(t)
     local txt = pad.dictBox and pad.dictBox.GetText and pad.dictBox:GetText() or ""
+    -- v255 (user: "it needs to start BOX BIG and player can go smaller"): every dictation starts at the big size; "box average" / "box small" while dictating change it for
+    -- this dictation only (and are not typed into the box)
+    if not t.zvDict then ZenVCExportDB._dictScale = 2 end
+    local ds = tonumber(ZenVCExportDB._dictScale) or 2
+    t:SetScale(ds); t:ClearAllPoints(); t:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 140 / ds); t:SetClampedToScreen(true)
     t:SetText(QG.tr("Dictating"), 1, 0.82, 0)
     t:AddLine(txt ~= "" and txt or QG.tr("(nothing yet)"), 1, 1, 1, true)
-    t:AddLine(QG.say(QG.tr("Say {Stop Dictation:stop dictation} when it is right")), 1, 0.74, 0.85, true)
+    t:AddLine(QG.say(QG.tr("Say {Stop Dictation:stop dictation} (or dictation stop) when it is right")), 1, 0.74, 0.85, true)
+    -- v255 (user: "hints for how to backspace or clear needs to be here ... this is for the AH too")
+    t:AddLine(QG.say(QG.tr("To take back the last word say erase word. To take back the last thing you said, erase. To empty the box say clear")), 1, 0.74, 0.85, true)
+    t:AddLine(QG.say(QG.tr("For punctuation say period, comma, question mark, exclamation point, colon, or open quote and close quote")), 1, 0.74, 0.85, true)
+    t:AddLine(QG.say(QG.tr("To change this box say box big, box average or box small")), 1, 0.74, 0.85, true)
     -- v231 (user: "if dictation, then it is fine to have it in front"): in front of the game's own boxes while dictating, back afterwards
     if not t.zvLevel0 then t.zvLevel0, t.zvStrata0 = t:GetFrameLevel(), t:GetFrameStrata() end
     t:SetFrameStrata("TOOLTIP")
@@ -4952,7 +4964,29 @@ function TM.dictRefresh()
     pcall(function()
         local t = tip()
         if not (pad.dictBox and t.zvDict and t:IsShown()) then return end
+        -- v254 (user: "it just needs to be the same size as the other tooltips we use ... box big, box average and box small"): the same size and place as every
+        -- other tooltip box, set again on every refresh
+        t:SetOwner(UIParent, "ANCHOR_NONE")
         t:ClearLines(); TM.dictFill(t); t:Show()
+    end)
+end
+-- v252 (user 2026-11-30, voiced: "I don't get to see what it is I'm typing as I type it in ... dictation needs to show somewhere"): the log showed the words reaching the
+-- box but the tooltip staying on "(nothing yet)" until dictation stopped. The box's text is now watched four times a second on its own, and what the tooltip showed is
+-- written to ZenVCExportDB._dictShow so the next look at the file says what happened
+do
+    local f, acc = CreateFrame("Frame"), 0
+    f:SetScript("OnUpdate", function(_, el)
+        acc = acc + (el or 0); if acc < 0.25 then return end; acc = 0
+        pcall(function()
+            if not pad.dictBox then return end
+            local t = tip()
+            local txt = pad.dictBox:GetText() or ""
+            if t.zvDict and txt ~= pad.dictLast then
+                if not t:IsShown() then t:Show() end
+                TM.dictRefresh()
+                if type(ZenVCExportDB) == "table" then ZenVCExportDB._dictShow = { at = date("%H:%M:%S"), text = txt, shown = t:IsShown() and true or false, scale = t:GetScale(), tipScale = ZenVCExportDB._tipScale, effective = t:GetEffectiveScale(), strata = t:GetFrameStrata() } end
+            end
+        end)
     end)
 end
 -- v233 (user: "saying select doesn't collect it"): taking the outlined mail item or money, for "get that" and for "select"
@@ -6659,7 +6693,7 @@ function QG.popupLines()
                     if btn and btn.IsVisible and btn:IsVisible() then
                         local t = btn.GetText and btn:GetText()
                         -- v145 (user: "the hint text needs to say the full phrase that needed to be heard not JUST yes"): each button's line names the words that press it
-                        local say = (b == 1 and ": say {Select:select} or {Accept invite:yes select}") or (b == 2 and ": say {Select:select} or {Decline invite:no don't}") or ": say {Select:select}"
+                        local say = (b == 1 and ": say {Select:select} or {Accept invite:yes select}. To say no, say {Decline invite:no don't}") or (b == 2 and ": say {Select:select} or {Decline invite:no don't}. To say yes, say {Accept invite:yes select}")   -- v253 each button also names the way to the OTHER answer (user: wanted Cancel on Exit now and could not remember the words) or ": say {Select:select}"
                         list[#list + 1] = { fr = btn, name = ((type(t) == "string" and t ~= "") and t or ("button " .. b)) .. say, box = f, popB = b }
                     end
                 end
@@ -7002,7 +7036,7 @@ do
         { id = 1455, name = "Ironforge", zone = "Dun Morogh", cont = "Eastern Kingdoms", side = "Alliance" },
         { id = 1457, name = "Darnassus", zone = "Teldrassil", cont = "Kalimdor", side = "Alliance" },
     }
-    local PLACES = { "Bank", "Auction House", "Flight Master", "Inn", "Mailbox", "Warrior Trainer", "Hunter Trainer", "Shaman Trainer", "Druid Trainer",
+    local PLACES = { "Bank", "Auction House", "Flight Master", "Inn", "Mailbox", "Repair", "Warrior Trainer", "Hunter Trainer", "Shaman Trainer", "Druid Trainer",
         "Mage Trainer", "Priest Trainer", "Rogue Trainer", "Warlock Trainer", "Paladin Trainer", "Weapon Master", "First Aid Trainer", "Cooking Trainer",
         "Fishing Trainer", "Blacksmithing Trainer", "Leatherworking Trainer", "Tailoring Trainer", "Mining Trainer", "Herbalism Trainer", "Alchemy Trainer",
         "Enchanting Trainer", "Engineering Trainer", "Skinning Trainer", "Riding Trainer", "Stable Master", "Battlemasters", "Guild Master" }
@@ -7020,9 +7054,44 @@ do
         ZenVCExportDB._goto = ZenVCExportDB._goto or { walk = {}, spots = {} }; return ZenVCExportDB._goto
     end
     local function cityOf(id) for _, c in ipairs(CITIES) do if c.id == id then return c end end end
+    -- v249 (user: "it only accepts paths in the major cities. We need to include the little locations now"): any zone or town map is a place go to knows;
+    -- the six capitals keep their fixed names, every other map is described by the game and remembered once you have been in it
+    local function mapRec(id)
+        local c = cityOf(id); if c then return c end
+        GT.dyn = GT.dyn or {}
+        if GT.dyn[id] then return GT.dyn[id] end
+        local info; pcall(function() info = C_Map.GetMapInfo(id) end)
+        if not info or not (info.mapType == 3 or info.mapType == 5) or type(info.name) ~= "string" then return nil end
+        local zone, cont, cur, guard = info.name, nil, info, 0
+        while cur and cur.parentMapID and cur.parentMapID > 0 and guard < 6 do
+            local par; pcall(function() par = C_Map.GetMapInfo(cur.parentMapID) end)
+            if not par then break end
+            if par.mapType == 2 then cont = par.name; break end
+            if par.mapType == 3 then zone = par.name end
+            cur = par; guard = guard + 1
+        end
+        local r = { id = id, name = info.name, zone = zone, cont = cont or "Other", side = "", dyn = true }
+        GT.dyn[id] = r
+        return r
+    end
+    function GT.noteMap(c)
+        if not c or not c.dyn then return end
+        local m = db().maps or {}; db().maps = m
+        if not m[c.id] then m[c.id] = { name = c.name, zone = c.zone, cont = c.cont } end
+    end
+    function GT.allMaps()
+        local out = {}
+        for _, c in ipairs(CITIES) do out[#out + 1] = c end
+        local extra = {}
+        for id, r in pairs(db().maps or {}) do if not cityOf(id) and type(r) == "table" then extra[#extra + 1] = { id = id, name = r.name, zone = r.zone, cont = r.cont or "Other", side = "", dyn = true } end end
+        table.sort(extra, function(a, b) return a.name < b.name end)
+        for _, c in ipairs(extra) do out[#out + 1] = c end
+        return out
+    end
+    function GT.nameOf(id) local c = mapRec(id); if c then return c.name end local m = (db().maps or {})[id]; return m and m.name or "there" end
     function GT.here()
         local id; pcall(function() id = C_Map.GetBestMapForUnit("player") end)
-        local c = id and cityOf(id)
+        local c = id and mapRec(id)
         if not c then return nil end
         local pos; pcall(function() pos = C_Map.GetPlayerMapPosition(id, "player") end)
         local x, y; if pos then x, y = pos:GetXY() end
@@ -7042,6 +7111,12 @@ do
             for _, q in ipairs(s) do local d = ((q[1] - (px or q[1])) ^ 2) + ((q[2] - (py or q[2])) ^ 2); if not bd or d < bd then best, bd = q, d end end
             return best[1], best[2], false
         end
+        local sh = type(ZENVC_GOTO_NPCS) == "table" and ZENVC_GOTO_NPCS.places and ZENVC_GOTO_NPCS.places[id] and ZENVC_GOTO_NPCS.places[id][name]
+        if sh and sh[1] then   -- v249 the places that come with VCF (read from the QuestieDB add-on's data): the nearest to you
+            local best, bd
+            for _, q in ipairs(sh) do local d = ((q[1] - (px or q[1])) ^ 2) + ((q[2] - (py or q[2])) ^ 2); if not bd or d < bd then best, bd = q, d end end
+            return best[1], best[2], false
+        end
         local r = ROUGH[id] and ROUGH[id][name]
         if r then return r[1], r[2], true end
     end
@@ -7050,6 +7125,17 @@ do
     function GT.learn()
         local c, x, y = GT.here()
         if not (c and x) then GT.lastCell = nil return end
+        GT.noteMap(c)
+        -- v249 the way from one map to the next: where you stood when you left a map, and where you came in
+        local taxi = false; pcall(function() taxi = UnitOnTaxi("player") end)
+        local nowT = GetTime()
+        if GT.lastMap and GT.lastMap.id ~= c.id and not taxi and nowT - GT.lastMap.t < 12 then
+            local ex = db().exits or {}; db().exits = ex
+            ex[GT.lastMap.id] = ex[GT.lastMap.id] or {}; ex[GT.lastMap.id][c.id] = { GT.lastMap.x, GT.lastMap.y }
+            ex[c.id] = ex[c.id] or {}; ex[c.id][GT.lastMap.id] = { x, y }
+            GT.lastCell = nil
+        end
+        GT.lastMap = { id = c.id, x = x, y = y, t = nowT }
         local w, h = GT.size(c.id)
         local ix, iy = math.floor(x * w / CELL), math.floor(y * h / CELL)
         local k = key(ix, iy)
@@ -7083,7 +7169,8 @@ do
     -- at the spot you stand on then; an area (Hunter Rise ...) is learned at the middle of where you walked in it
     local TITLE = { ["Innkeeper"] = "Inn", ["Banker"] = "Bank", ["Auctioneer"] = "Auction House", ["Flight Master"] = "Flight Master", ["Wind Rider Master"] = "Flight Master",
         ["Gryphon Master"] = "Flight Master", ["Hippogryph Master"] = "Flight Master", ["Bat Handler"] = "Flight Master", ["Stable Master"] = "Stable Master",
-        ["Battlemaster"] = "Battlemasters", ["Guild Master"] = "Guild Master", ["Weapon Master"] = "Weapon Master" }
+        ["Battlemaster"] = "Battlemasters", ["Guild Master"] = "Guild Master", ["Weapon Master"] = "Weapon Master",
+        ["Zeppelin Master"] = "Zeppelin", ["Harbor Master"] = "Boat", ["Harbormaster"] = "Boat", ["Ferryman"] = "Boat" }
     function GT.learnPlace(name, quiet)
         local c, x, y = GT.here()
         if not (c and x and type(name) == "string" and name ~= "") then return end
@@ -7119,6 +7206,7 @@ do
         if GT.off() or GT.noLearn() then return end
         pcall(function()
             if EVT[e] then GT.learnPlace(EVT[e]) return end
+            if e == "MERCHANT_SHOW" and CanMerchantRepair and CanMerchantRepair() then GT.learnPlace("Repair", true) end   -- v249 repair NPCs
             local t2 = GT.npcTitle()
             if not t2 then return end
             GT.learnPlace(TITLE[t2] or t2)
@@ -7126,29 +7214,102 @@ do
     end)
     -- v240 (user: "cant this actually learn EVERYTHING? ... Why not learn everything?"): every NPC you come within about 10 yards of (target, mouse-over or
     -- soft target), by name and by title, and every thing the soft target picks up near you (forge, anvil, mailbox ...); the newest spot wins
-    function GT.learnKind(kind, name)
+    function GT.learnKind(kind, name, extra)
         local c, x, y = GT.here()
         if not (c and x and type(name) == "string" and name ~= "") then return end
         local k = db()[kind] or {}; db()[kind] = k
         k[c.id] = k[c.id] or {}
         local old = k[c.id][name]
-        k[c.id][name] = { x, y }
-        if not old and kind == "people" and GT.peopleNew then GT.peopleNew = GT.peopleNew + 1 end
+        k[c.id][name] = { x, y, g = extra and extra.g, guild = extra and extra.guild }
+        if not old and kind == "npcs" and GT.peopleNew then GT.peopleNew = GT.peopleNew + 1 end
+    end
+    -- v249 (user: "I dont want the people I dont have on my list"): only NPCs, friends and guild mates are learned. Players who are neither, and every
+    -- pet, companion, minion and guardian, are skipped. (Kind "npcs" replaces the old "people" list, which is no longer shown and is left untouched.)
+    function GT.isFriend(g)
+        if not g then return false end
+        local f = false
+        pcall(function() f = C_FriendList and C_FriendList.IsFriend and C_FriendList.IsFriend(g) and true or false end)
+        if not f then pcall(function() f = C_BattleNet and C_BattleNet.GetAccountInfoByGUID and C_BattleNet.GetAccountInfoByGUID(g) ~= nil end) end
+        return f and true or false
+    end
+    function GT.myGuild() local n; pcall(function() n = GetGuildInfo("player") end); return n end
+    local function bare(n) return (tostring(n or ""):gsub("%-.*$", "")) end
+    function GT.rosterHas(name)   -- true when the guild roster is loaded and lists the name, or when it is not loaded (cannot tell)
+        local n = 0; pcall(function() n = GetNumGuildMembers() or 0 end)
+        if n <= 0 then return true end
+        for i = 1, n do
+            local rn; pcall(function() rn = GetGuildRosterInfo(i) end)
+            if rn and bare(rn) == name then return true end
+        end
+        return false
+    end
+    -- a learned friend or guild mate is shown only while still one
+    function GT.valid(kind, name, r)
+        if kind == "friends" then return GT.isFriend(r.g) end
+        if kind == "guild" then local mine = GT.myGuild(); return mine ~= nil and r.guild == mine and GT.rosterHas(name) end
+        return true
+    end
+    -- v249 (user: "why cant you use the data you already have? thats a weeks worth of work"): everything already learned as "people" still counts as NPCs,
+    -- minus the names that are plainly animals, totems and pets (the old list learned those too)
+    -- the game's own animals (the cat in Orgrimmar, bears, wolves) STAY: they are NPCs. Only a player's pet (an owner's name on it, or a totem) and names a
+    -- player gave their own companion are dropped
+    local CRITTER = { Mittens = 1, Teddy = 1, Schnitzel = 1, VenomFang = 1, WildTail = 1, Zergling = 1, Buddy = 1, BabyBilly = 1, Kitty = 1, Unknown = 1 }
+    local function petLike(n)
+        if CRITTER[n] then return true end
+        if n:find("Totem$") or n:find("Totem [IVX]+$") then return true end
+        if n:find("'s [%a ]+$") and (n:find("Felhunter") or n:find("Imp$") or n:find("Voidwalker") or n:find("Succubus") or n:find("Pet$") or n:find("Wolf$") or n:find("Cat$") or n:find("Bear$") or n:find("Companion")) then return true end
+        return false
+    end
+    function GT.kindTable(kind, id)
+        local out = {}
+        local known = {}
+        if kind == "npcs" then
+            -- the NPCs Questie lists for this city (quest givers, and everyone with a title) come with VCF
+            for _, row in ipairs(type(ZENVC_GOTO_NPCS) == "table" and ZENVC_GOTO_NPCS.names and ZENVC_GOTO_NPCS.names[id] or {}) do out[row[1]] = { row[3], row[4] }; known[row[1]] = true end
+            for n, r in pairs(((db().people or {})[id]) or {}) do if type(r) == "table" and (known[n] or not petLike(n)) then out[n] = r end end
+        end
+        for n, r in pairs(((db()[kind] or {})[id]) or {}) do if type(r) == "table" and (known[n] or not (kind == "npcs" and petLike(n))) then out[n] = r end end
+        return out
+    end
+    local function isCompanion(u)
+        local bad = false
+        pcall(function()
+            if UnitPlayerControlled and UnitPlayerControlled(u) then bad = true return end
+            local ct = UnitCreatureType and UnitCreatureType(u)
+            if ct == "Totem" then bad = true return end   -- (the game's own critters are "Non-combat Pet" too: they are kept)
+            if UnitIsOtherPlayersPet and UnitIsOtherPlayersPet(u) then bad = true return end
+            if not GT.scan then GT.scan = CreateFrame("GameTooltip", "ZenVCGotoScan", nil, "GameTooltipTemplate"); GT.scan:SetOwner(WorldFrame, "ANCHOR_NONE") end
+            GT.scan:ClearLines(); GT.scan:SetUnit(u)
+            for i = 2, math.min(4, GT.scan:NumLines()) do
+                local t2 = _G["ZenVCGotoScanTextLeft" .. i]; local tx = t2 and t2:GetText()
+                if type(tx) == "string" and (tx:find("'s Pet") or tx:find("'s Companion") or tx:find("'s Minion") or tx:find("'s Guardian")) then bad = true return end
+            end
+        end)
+        return bad
     end
     function GT.learnNear()
         local c = GT.here()
         if not c then return end
         for _, u in ipairs({ "target", "mouseover", "softinteract", "softfriend" }) do
             pcall(function()
-                if not UnitExists(u) or UnitIsPlayer(u) then return end
+                if not UnitExists(u) then return end
                 local near = CheckInteractDistance and CheckInteractDistance(u, 3)
                 local g = UnitGUID(u) or ""
+                if UnitIsPlayer(u) then   -- v249 players: only friends and guild mates, and only while they are close
+                    if not near or UnitIsUnit(u, "player") then return end
+                    local ex = { g = g }
+                    if GT.isFriend(g) then GT.learnKind("friends", UnitName(u), ex) end
+                    local mine, theirs; pcall(function() mine = GetGuildInfo("player"); theirs = GetGuildInfo(u) end)
+                    if mine and theirs == mine then GT.learnKind("guild", UnitName(u), { g = g, guild = mine }) end
+                    return
+                end
                 if g:find("^GameObject") then
                     if u == "softinteract" then GT.learnKind("things", UnitName(u)) end   -- the soft target only reaches things close by
                     return
                 end
                 if not near then return end
-                GT.learnKind("people", UnitName(u))
+                if isCompanion(u) then return end   -- v249 no pets, companions, minions or guardians
+                GT.learnKind("npcs", UnitName(u))
                 if not GT.scan then GT.scan = CreateFrame("GameTooltip", "ZenVCGotoScan", nil, "GameTooltipTemplate"); GT.scan:SetOwner(WorldFrame, "ANCHOR_NONE") end
                 GT.scan:ClearLines(); GT.scan:SetUnit(u)
                 local t2 = _G["ZenVCGotoScanTextLeft2"]; local tx = t2 and t2:GetText()
@@ -7227,6 +7388,30 @@ do
             GT.frame = CreateFrame("Frame", "ZenVCGotoList", UIParent)
             GT.frame:SetFrameStrata("DIALOG")
             local bg = GT.frame:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.85)
+            -- v257 (user, 2026-11-30: "the choices we make by voice also need to be usable via kbm"): the list works with the mouse (click a row) and the keyboard
+            -- (Up and Down arrows, Enter to choose, Escape to close). Every other key goes on to the game as before.
+            GT.frame:SetScript("OnKeyUp", function(_, key) if key == GT.held then GT.held = nil end end)
+            GT.frame:SetScript("OnUpdate", function()   -- a held arrow repeats after a short wait, about 14 a second
+                local k = GT.held
+                if not k then return end
+                if not (IsKeyDown and IsKeyDown(k)) or not GT.isOpen() then GT.held = nil return end
+                local now = GetTime()
+                local atEnd = (k == "DOWN" and mark.i >= #GT.lines and GT.page * 14 >= #(GT.all or {})) or (k == "UP" and mark.i <= 1 and GT.page <= 1)
+                if atEnd then GT.held = nil return end   -- no "end of the list" said fourteen times a second
+                if now - GT.heldAt > 0.35 and now - GT.heldLast > 0.07 then GT.heldLast = now; GT.move(k == "UP" and "up" or "down") end
+            end)
+            GT.frame:EnableMouseWheel(true)
+            GT.frame:SetScript("OnMouseWheel", function(_, delta) GT.move(delta > 0 and "up" or "down") end)
+            GT.frame:EnableKeyboard(true)
+            GT.frame:SetScript("OnKeyDown", function(self, key)
+                if InCombatLockdown() then self:SetPropagateKeyboardInput(true) return end
+                if key == "UP" or key == "DOWN" then
+                    self:SetPropagateKeyboardInput(false); GT.move(key == "UP" and "up" or "down")
+                    GT.held, GT.heldAt, GT.heldLast = key, GetTime(), GetTime()   -- v258 (user: "held arrow up down to continuously scroll")
+                elseif key == "ENTER" or key == "NUMPADENTER" then self:SetPropagateKeyboardInput(false); GT.pick()
+                elseif key == "ESCAPE" then self:SetPropagateKeyboardInput(false); GT.close(); say1("go to closed")
+                else self:SetPropagateKeyboardInput(true) end
+            end)
         end
         for _, r in ipairs(GT.rows) do r:Hide() end
         local per = 14
@@ -7238,11 +7423,20 @@ do
             local e = entries[n]
             local r = GT.rows[n - first + 1]
             if not r then
-                r = CreateFrame("Frame", nil, GT.frame); r:SetSize(360, 30)
+                r = CreateFrame("Button", nil, GT.frame); r:SetSize(360, 30)
+                r:RegisterForClicks("LeftButtonUp")
+                r:SetScript("OnClick", function(self)   -- v258 (user: "click once to highlight, once again to choose"): the first click highlights the row, a click on the highlighted row chooses it
+                    if not GT.lines[self.idx] then return end
+                    if mark.kind == "goto" and mark.i == self.idx then GT.pick()
+                    else mark.kind, mark.i = "goto", self.idx; lightUp(GT.lines); GT.stamp = GetTime() end
+                end)
+                r:EnableMouseWheel(true)   -- v258 the wheel moves the highlight
+                r:SetScript("OnMouseWheel", function(_, delta) GT.move(delta > 0 and "up" or "down") end)
                 r.t = r:CreateTexture(nil, "ARTWORK"); r.t:SetAllPoints(); r.t:SetColorTexture(0.18, 0.18, 0.18, 1)
                 r.fs = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge"); r.fs:SetPoint("LEFT", 8, 0)
                 GT.rows[n - first + 1] = r
             end
+            r.idx = n - first + 1
             r:ClearAllPoints(); r:SetPoint("TOPLEFT", GT.frame, "TOPLEFT", 6, y); r.fs:SetText(e.name); r:Show()
             y = y - 34
             GT.lines[#GT.lines + 1] = { fr = r, name = e.name, gotoHint = e.hint, go = e, x = 0, y = 0 }
@@ -7251,28 +7445,47 @@ do
         GT.frame:ClearAllPoints(); GT.frame:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 300)
         GT.frame:Show()
         GT.all = entries
+        GT.stamp = GetTime()   -- v250 for the 25 second timeout
     end
     local function hintPlace(rough, known)
         if not known then return "Not known yet: it is learned the first time you use it or talk to it" end
         return "Say {Select:select} to light the path" .. (rough and " (a rough spot until you mark it)" or "")
     end
+    -- v249 (user: "bank, inn, mailbox, repair npcs, class trainers, profession trainers at the TOP of the list, then npcs of that area, and then friends list
+    -- people, the guild affiliated IF still a member"): the order of a city's list
+    local TOPS = { "Bank", "Inn", "Mailbox", "Repair" }
+    local CLASSES = { "Warrior Trainer", "Hunter Trainer", "Shaman Trainer", "Druid Trainer", "Mage Trainer", "Priest Trainer", "Rogue Trainer", "Warlock Trainer", "Paladin Trainer" }
+    local PROFS = { "First Aid Trainer", "Cooking Trainer", "Fishing Trainer", "Blacksmithing Trainer", "Leatherworking Trainer", "Tailoring Trainer",
+        "Mining Trainer", "Herbalism Trainer", "Alchemy Trainer", "Enchanting Trainer", "Engineering Trainer", "Skinning Trainer", "Riding Trainer" }
     function GT.placesFor(c)
         local out = { { name = "Back", act = "first", hint = "Say {Select:select} to go back" } }
-        local names, seen = {}, {}
-        for n in pairs(db().spots[c.id] or {}) do if not seen[n] then seen[n] = true; names[#names + 1] = n end end
-        for n in pairs(ROUGH[c.id] or {}) do if not seen[n] then seen[n] = true; names[#names + 1] = n end end
-        table.sort(names)
-        for _, p in ipairs(names) do
+        local used = {}
+        local function add(p)
             local x, _, rough = GT.spot(c.id, p)
-            out[#out + 1] = { name = p, act = "place", city = c, place = p, hint = hintPlace(rough, x ~= nil) }
+            if x then used[p] = true; out[#out + 1] = { name = p, act = "place", city = c, place = p, hint = hintPlace(rough, true) } end
         end
+        for _, l in ipairs({ TOPS, CLASSES, PROFS }) do for _, p in ipairs(l) do add(p) end end
+        local function folks(kind, tag)
+            local names = {}
+            for n, r in pairs(GT.kindTable(kind, c.id)) do if GT.valid(kind, n, r) then names[#names + 1] = n end end
+            table.sort(names)
+            for _, n in ipairs(names) do out[#out + 1] = { name = n .. tag, act = "spot", kind = kind, city = c, place = n, hint = "Say {Select:select} to light the path" } end
+        end
+        folks("friends", " (friend)"); folks("guild", " (guild)"); folks("npcs", "")   -- v249 friends, then guild mates, then the other NPCs
+        local rest = {}
+        for n in pairs(db().spots[c.id] or {}) do if not used[n] then rest[#rest + 1] = n end end
+        for n in pairs(ROUGH[c.id] or {}) do if not used[n] and not (db().spots[c.id] or {})[n] then rest[#rest + 1] = n end end
+        local shp = type(ZENVC_GOTO_NPCS) == "table" and ZENVC_GOTO_NPCS.places and ZENVC_GOTO_NPCS.places[c.id] or {}
+        local have = {}; for _, n in ipairs(rest) do have[n] = true end
+        for n in pairs(shp) do if not used[n] and not have[n] then rest[#rest + 1] = n end end
+        table.sort(rest)
+        for _, p in ipairs(rest) do add(p) end
         local function count(kind) local n = 0; for _ in pairs((db()[kind] or {})[c.id] or {}) do n = n + 1 end; return n end
         local na = 0; for _, r in pairs((db().areas or {})[c.id] or {}) do if r[3] >= 5 then na = na + 1 end end
-        if count("people") > 0 then out[#out + 1] = { name = "People (" .. count("people") .. ")", act = "group", kind = "people", city = c, hint = "Say {Select:select} for everyone you have met here" } end
         if na > 0 then out[#out + 1] = { name = "Areas (" .. na .. ")", act = "group", kind = "areas", city = c, hint = "Say {Select:select} for the areas you have walked" } end
         if count("things") > 0 then out[#out + 1] = { name = "Things (" .. count("things") .. ")", act = "group", kind = "things", city = c, hint = "Say {Select:select} for forges, anvils and the like" } end
-        for _, p in ipairs(PLACES) do
-            if not seen[p] then out[#out + 1] = { name = p .. " (not known yet)", act = "place", city = c, place = p, hint = hintPlace(true, false) } end
+        for _, p in ipairs(c.dyn and {} or PLACES) do   -- v250 (user: "we shouldn't list the things that will never be found here, like a shaman trainer"): a small town lists only what is known there
+            if not used[p] then out[#out + 1] = { name = p .. " (not known yet)", act = "place", city = c, place = p, hint = hintPlace(true, false) } end
         end
         out[#out + 1] = { name = "Mark where I stand as ...", act = "markmenu", city = c, hint = "Say {Select:select}, then choose which place you are standing at" }
         return out
@@ -7280,7 +7493,7 @@ do
     function GT.levels(level, val)
         local out = { { name = "Back", act = "first", hint = "Say {Select:select} to go back" } }
         local seen = {}
-        for _, c in ipairs(CITIES) do
+        for _, c in ipairs(GT.allMaps()) do
             local k = (level == "world" and c.cont) or (level == "cont" and c.cont == val and c.zone) or (level == "zone" and c.zone == val and c.name)
             if k and not seen[k] then
                 seen[k] = true
@@ -7291,24 +7504,30 @@ do
     end
     function GT.first(c)
         local out = {
+            { name = "Cancel", act = "cancel", hint = "Say {Select:select} to close this list" },
             { name = "World", act = "worldtop", hint = "Say {Select:select} for World, Continent, Zone, City, Place" },
-            { name = c and ("Place: in " .. c.name) or "Place (you are not in a capital)", act = "here", city = c, hint = "Say {Select:select} for the places of the city you are in" },
+            { name = c and ("Place: in " .. c.name) or "Place (go to does not know this spot)", act = "here", city = c, hint = "Say {Select:select} for the places of the city you are in" },
             { name = "Person", act = "persons", hint = "Say {Select:select} for everyone go to has learned, in any city" },
             { name = "Search", act = "search", hint = "Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak a name" },
         }
-        if GT.target then out[#out + 1] = { name = "Turn off the path to " .. GT.target.name, act = "stop", hint = "Say {Select:select} to turn the path off" } end
+        if GT.target or GT.goal then out[#out + 1] = { name = "Turn off the path to " .. (GT.goal and GT.goal.name or GT.target.name), act = "stop", hint = "Say {Select:select} to turn the path off" } end
         return out
     end
     -- everything learned, in every city: { name, city, x, y, kind }
     function GT.everything(kinds)
         local out = {}
-        for _, c in ipairs(CITIES) do
+        for _, c in ipairs(GT.allMaps()) do
             if kinds.places then
                 for n in pairs((db().spots or {})[c.id] or {}) do local x, y = GT.spot(c.id, n); if x then out[#out + 1] = { name = n, city = c, x = x, y = y } end end
-                for n, r in pairs(ROUGH[c.id] or {}) do if not ((db().spots or {})[c.id] or {})[n] then out[#out + 1] = { name = n, city = c, x = r[1], y = r[2], rough = true } end end
+                for n, r in pairs(ROUGH[c.id] or {}) do if not ((db().spots or {})[c.id] or {})[n] and not (type(ZENVC_GOTO_NPCS) == "table" and ZENVC_GOTO_NPCS.places and ZENVC_GOTO_NPCS.places[c.id] and ZENVC_GOTO_NPCS.places[c.id][n]) then out[#out + 1] = { name = n, city = c, x = r[1], y = r[2], rough = true } end end
+                for n in pairs(type(ZENVC_GOTO_NPCS) == "table" and ZENVC_GOTO_NPCS.places and ZENVC_GOTO_NPCS.places[c.id] or {}) do
+                    if not ((db().spots or {})[c.id] or {})[n] then local x, y = GT.spot(c.id, n); if x then out[#out + 1] = { name = n, city = c, x = x, y = y } end end
+                end
             end
-            for _, kind in ipairs({ "people", "things" }) do
-                if kinds[kind] then for n, s in pairs((db()[kind] or {})[c.id] or {}) do out[#out + 1] = { name = n, city = c, x = s[1], y = s[2] } end end
+            for _, kind in ipairs({ "npcs", "friends", "guild", "things" }) do
+                if kinds[kind] then for n, s in pairs(GT.kindTable(kind, c.id)) do
+                    if GT.valid(kind, n, s) then out[#out + 1] = { name = n .. (kind == "friends" and " (friend)" or kind == "guild" and " (guild)" or ""), city = c, x = s[1], y = s[2] } end
+                end end
             end
             if kinds.areas then for n, r in pairs((db().areas or {})[c.id] or {}) do if r[3] >= 5 then out[#out + 1] = { name = n, city = c, x = r[1] / r[3], y = r[2] / r[3] } end end end
         end
@@ -7340,7 +7559,7 @@ do
         q = (q or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
         if q == "" then return end
         local hits = {}
-        for _, it in ipairs(GT.everything({ places = true, people = true, things = true, areas = true })) do if it.name:lower():find(q, 1, true) then hits[#hits + 1] = it end end
+        for _, it in ipairs(GT.everything({ places = true, npcs = true, friends = true, guild = true, things = true, areas = true })) do if it.name:lower():find(q, 1, true) then hits[#hits + 1] = it end end
         GT.page = 1; build(GT.listOf(hits, "nothing found for " .. q)); mark.kind, mark.i = "goto", (#hits > 0 and 2 or 1); lightUp(GT.lines)
         say1(#hits .. " found for " .. q .. ". {Move Down:move down} and say {Select:select}")
     end
@@ -7352,9 +7571,15 @@ do
         local c = GT.here()
         GT.page = 1
         build(GT.first(c))
-        mark.kind, mark.i = "goto", 1
+        mark.kind, mark.i = "goto", 2   -- v249 starts on World; Cancel is one move up
         lightUp(GT.lines)
-        say1("go to: World, Place, Person or Search" .. (GT.target and ", and Turn off the path at the end" or "") .. ". {Move Down:move down} and say {Select:select}")
+        say1("go to: World, Place, Person or Search" .. ((GT.target or GT.goal) and ", and Turn off the path at the end" or "") .. ". Cancel is at the top. {Move Down:move down} and say {Select:select}")
+    end
+    function GT.otherWindow()
+        for _, n in ipairs({ "QuestFrame", "GossipFrame", "QuestFrameGreetingPanel", "MerchantFrame", "MailFrame", "ClassTrainerFrame", "TrainerFrame", "TaxiFrame", "AuctionFrame", "AuctionHouseFrame", "BankFrame", "StaticPopup1", "LootFrame" }) do
+            if isUp(n) then return true end
+        end
+        return false
     end
     function GT.close() if GT.frame then GT.frame:Hide() end; if mark.kind == "goto" then mark.kind, mark.i = nil, 0; markerOff() end end
     function GT.move(dir)
@@ -7370,17 +7595,84 @@ do
         mark.i = want
         lightUp(GT.lines)
     end
+    -- v249 (user: "If I choose a location in ThunderBluff and I am in Orgrimmar, it should have a dropdown of ON FOOT or PUBLIC TRANSPORT"): a place in
+    -- another map asks how; on foot leads to the way out of this map toward it, public transport to the flight master, zeppelin or boat
+    function GT.setGoal(t, said)
+        local here = GT.here()
+        if here and here.id ~= t.id then
+            local out = {
+                { name = "Cancel", act = "cancel", hint = "Say {Select:select} to close this list" },
+                { name = "On foot", act = "mode", mode = "foot", goal = t, hint = "Say {Select:select} to be led to the way out of " .. here.name .. " toward " .. t.city },
+                { name = "Public transport", act = "mode", mode = "transport", goal = t, hint = "Say {Select:select} to be led to the flight master, zeppelin or boat" },
+            }
+            GT.page = 1; build(out); mark.i = 2; lightUp(GT.lines)
+            say1(t.name .. " is in " .. t.city .. ". On foot or public transport? {Move Down:move down} and say {Select:select}")
+            return
+        end
+        GT.goal = nil; GT.target = t
+        GT.close(); say1(said)
+    end
+    function GT.exitToward(from, to)
+        local ex = db().exits or {}
+        local seen, q, qi = { [from] = true }, { { from, nil } }, 1
+        while qi <= #q do
+            local cur, first = q[qi][1], q[qi][2]; qi = qi + 1
+            for nb, pt in pairs(ex[cur] or {}) do
+                if not seen[nb] then
+                    seen[nb] = true
+                    local f = first or { pt[1], pt[2], toId = nb }
+                    if nb == to then f.toName = GT.nameOf(f.toId); return f end
+                    q[#q + 1] = { nb, f }
+                end
+            end
+        end
+    end
+    -- each second: while a goal is in another map, light the next leg of the way
+    function GT.leg()
+        local g = GT.goal; if not g then return end
+        local c, px, py = GT.here(); if not c then return end
+        if c.id == g.id then GT.target = { id = g.id, name = g.name, city = g.city, x = g.x, y = g.y, rough = g.rough, said = 0 }; GT.goal = nil; return end
+        if g.waiting and g.waitMap == c.id then return end
+        g.waiting = nil
+        if GT.target and GT.target.leg and GT.target.id == c.id then return end
+        if g.mode == "foot" then
+            local ex = GT.exitToward(c.id, g.id)
+            if not ex then
+                if g.toldMap ~= c.id then g.toldMap = c.id; say1("I do not know the way out of " .. c.name .. " toward " .. g.city .. " yet. Walk it once and go to will learn it") end
+                return
+            end
+            GT.target = { id = c.id, name = "the way out of " .. c.name .. " toward " .. ex.toName, city = c.name, x = ex[1], y = ex[2], rough = false, said = 0, leg = "foot" }
+        else
+            local best, bd, bn
+            for _, pl in ipairs({ "Flight Master", "Zeppelin", "Boat" }) do
+                local sx, sy = GT.spot(c.id, pl, px, py)
+                if sx then local d = (sx - px) ^ 2 + (sy - py) ^ 2; if not bd or d < bd then best, bd, bn = { sx, sy }, d, pl end end
+            end
+            if not best then
+                if g.toldMap ~= c.id then g.toldMap = c.id; say1("I do not know a flight master, zeppelin or boat in " .. c.name .. " yet") end
+                return
+            end
+            GT.target = { id = c.id, name = "the " .. bn, city = c.name, x = best[1], y = best[2], rough = false, said = 0, leg = "transport" }
+        end
+    end
     function GT.pick()
         local l = GT.lines[mark.i]; local e = l and l.go
         if not e then return end
-        if e.act == "stop" then GT.target = nil; GT.close(); say1("the path is off") return end
-        if e.act == "first" then GT.page = 1; build(GT.first(GT.here())); mark.i = 1; lightUp(GT.lines) return end
+        if e.act == "stop" then GT.target = nil; GT.goal = nil; GT.close(); say1("the path is off") return end
+        if e.act == "cancel" then GT.close(); say1("go to closed") return end
+        if e.act == "mode" then
+            GT.goal = e.goal; GT.goal.mode = e.mode; GT.goal.waiting = nil; GT.target = nil
+            GT.close(); say1((e.mode == "foot" and "on foot to " or "by public transport to ") .. e.goal.name .. " in " .. e.goal.city)
+            pcall(GT.leg)
+            return
+        end
+        if e.act == "first" then GT.page = 1; build(GT.first(GT.here())); mark.i = 2; lightUp(GT.lines) return end
         if e.act == "worldtop" then GT.page = 1; build(GT.levels("world")); mark.i = 1; lightUp(GT.lines) return end
         if e.act == "here" then
-            if not e.city then say1("you are not in one of the six capitals: choose World, Person or Search") return end
+            if not e.city then say1("go to does not know where you are: choose World, Person or Search") return end
             GT.page = 1; build(GT.placesFor(e.city)); mark.i = 1; lightUp(GT.lines) return
         end
-        if e.act == "persons" then GT.page = 1; build(GT.listOf(GT.everything({ people = true }), "nobody learned yet")); mark.i = 1; lightUp(GT.lines) return end
+        if e.act == "persons" then GT.page = 1; build(GT.listOf(GT.everything({ npcs = true, friends = true, guild = true }), "nobody learned yet")); mark.i = 1; lightUp(GT.lines) return end
         if e.act == "search" then
             local box = GT.searchBox(); box:SetText(""); box:Show(); box:ClearFocus()
             GT.close()
@@ -7391,10 +7683,7 @@ do
         end
         if e.act == "to" then
             local it = e.item
-            GT.target = { id = it.city.id, name = it.name, city = it.city.name, x = it.x, y = it.y, rough = it.rough, said = 0 }
-            GT.close()
-            local here = GT.here()
-            say1("path to " .. it.name .. ((here and here.id == it.city.id) and "" or (": it is in " .. it.city.name .. ", the path shows when you are there")))
+            GT.setGoal({ id = it.city.id, name = it.name, city = it.city.name, x = it.x, y = it.y, rough = it.rough, said = 0 }, "path to " .. it.name)
             return
         end
         if e.act == "cont" then GT.page = 1; build(GT.levels("cont", e.val)); mark.i = 1; lightUp(GT.lines) return end
@@ -7423,24 +7712,20 @@ do
             GT.page = 1; build(out); mark.i = 1; lightUp(GT.lines) return
         end
         if e.act == "spot" then
-            local s = ((db()[e.kind] or {})[e.city.id] or {})[e.place]
+            local s = GT.kindTable(e.kind, e.city.id)[e.place]
             if not s then return end
-            GT.target = { id = e.city.id, name = e.place, city = e.city.name, x = s[1], y = s[2], rough = false, said = 0 }
-            GT.close(); say1("path to " .. e.place .. ". It turns off when you get there") return
+            GT.setGoal({ id = e.city.id, name = e.place, city = e.city.name, x = s[1], y = s[2], rough = false, said = 0 }, "path to " .. e.place .. ". It turns off when you get there") return
         end
         if e.act == "area" then
             local r = ((db().areas or {})[e.city.id] or {})[e.area]
             if not (r and r[3] > 0) then return end
-            GT.target = { id = e.city.id, name = e.area, city = e.city.name, x = r[1] / r[3], y = r[2] / r[3], rough = false, said = 0 }
-            GT.close(); say1("path to " .. e.area .. ". It turns off when you get there") return
+            GT.setGoal({ id = e.city.id, name = e.area, city = e.city.name, x = r[1] / r[3], y = r[2] / r[3], rough = false, said = 0 }, "path to " .. e.area .. ". It turns off when you get there") return
         end
         if e.act == "place" then
             local _, hx, hy = GT.here()
             local x, y, rough = GT.spot(e.city.id, e.place, hx, hy)
             if not x then say1("the " .. e.place .. "'s spot is not known yet: stand at it, say {Go To:go to} and choose Mark where I stand") return end
-            GT.target = { id = e.city.id, name = e.place, city = e.city.name, x = x, y = y, rough = rough, said = 0 }
-            GT.close()
-            say1("path to the " .. e.place .. (rough and " (rough spot)" or "") .. ". It turns off when you get there")
+            GT.setGoal({ id = e.city.id, name = e.place, city = e.city.name, x = x, y = y, rough = rough, said = 0 }, "path to the " .. e.place .. (rough and " (rough spot)" or "") .. ". It turns off when you get there")
         end
     end
     -- the lighted path on the minimap and the world map
@@ -7501,12 +7786,14 @@ do
     end
     function GT.noRough() return type(ZENVC_GOTO) == "table" and ZENVC_GOTO.norough end
     function GT.tick()
+        if GT.isOpen() and GT.stamp and GetTime() - GT.stamp > 25 then GT.close(); say1("go to closed: no answer for 25 seconds") end
         if GT.off() then GT.target = nil; if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end; return end   -- v241 switched off in the Control Panel
         if not GT.noLearn() then
             pcall(GT.learn)
             GT.areaAcc = (GT.areaAcc or 0) + 1
             if GT.areaAcc >= 20 then GT.areaAcc = 0; pcall(GT.learnArea); pcall(GT.learnNear) end   -- about once a second
         end
+        if GT.goal then pcall(GT.leg) end
         local t = GT.target
         if not t then if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end; return end
         local c, px, py = GT.here()
@@ -7537,7 +7824,10 @@ do
         for i = 1, #pts - 1 do left = left + math.sqrt(((pts[i + 1][1] - pts[i][1]) * w) ^ 2 + ((pts[i + 1][2] - pts[i][2]) * h) ^ 2) end
         local face = GetPlayerFacing and GetPlayerFacing() or 0
         if math.sqrt(((t.x - px) * w) ^ 2 + ((t.y - py) * h) ^ 2) < 6 then
-            local line = "Destination reached: " .. t.name; say1(line); if ZenVCMsg and ZenVCMsg.queue then pcall(ZenVCMsg.queue, line) end; GT.target = nil; return   -- v247 (user: "a DESTINATION REACHED needs to be said when one reaches their location"), read aloud too
+            local line = "Destination reached: " .. t.name
+            if t.leg == "foot" and GT.goal then line = "You are at " .. t.name .. ". Go through"; GT.goal.waiting = true; GT.goal.waitMap = t.id
+            elseif t.leg == "transport" and GT.goal then line = line .. ". Take it to " .. GT.goal.city; GT.goal = nil end
+            say1(line); if ZenVCMsg and ZenVCMsg.queue then pcall(ZenVCMsg.queue, line) end; GT.target = nil; return   -- v247 (user: "a DESTINATION REACHED needs to be said when one reaches their location"), read aloud too
         end
         if now - (t.said or 0) > 12 then
             t.said = now
@@ -7603,6 +7893,7 @@ local function moveStep(dir)
     ZenVCExportDB._lastAct = date("%H:%M:%S") .. " move " .. tostring(dir) .. " (" .. tostring(mark.kind) .. ")"
     local rec = { at = date("%Y-%m-%d %H:%M:%S"), dir = dir, acted = "nothing" }
     pcall(function()
+        if mark.kind == "goto" and ZenVCGoto.isOpen() and ZenVCGoto.otherWindow() then ZenVCGoto.close() end   -- v250 a game window opened: the go to list steps aside
         if mark.kind == "goto" and ZenVCGoto.isOpen() then ZenVCGoto.move(dir); rec.acted = "goto " .. mark.i return end   -- v238
         if mark.kind == "pad" and pad.frame and pad.frame:IsShown() then   -- v91
             local list = padSlots()
@@ -8322,6 +8613,10 @@ end
 -- v71 (2026-11-07, user: three tooltip sizes, chosen by voice): remembered in the saved data
 local function tipSizeStep(scale, word)
     if EM.on then EM.size(word == "large" and 1 or word == "small" and -1 or 0) return end   -- v120 edit layout: bigger / smaller / normal size
+    do   -- v255 while dictating the size change is for the dictation box only
+        local okT, tt = pcall(tip)
+        if okT and tt and tt.zvDict and tt:IsShown() then ZenVCExportDB._dictScale = scale; TM.dictRefresh(); say1("dictation box size: " .. word) return end
+    end
     ZenVCExportDB._tipScale = scale
     say1("tooltip size: " .. word)
     if mark.kind then
@@ -8331,6 +8626,9 @@ local function tipSizeStep(scale, word)
 end
 
 local function selectStep()
+    -- v250 (user, 2026-11-30: "I couldn't select on quests either ... something turned it all off"): a go to list left open by a wrong "go to" ate every select. It now steps aside when a
+    -- game window (quest, gossip, shop, mail ...) is open, and closes itself after 25 seconds without an answer
+    if mark.kind == "goto" and ZenVCGoto.isOpen() and ZenVCGoto.otherWindow() then ZenVCGoto.close() end
     if mark.kind == "goto" and ZenVCGoto.isOpen() then ZenVCGoto.pick() return end   -- v238 the go to list
     if mark.kind == "proftab" and QG.profAny() then   -- v158 (2026-11-17, user: "Yes, try that"): the professions window itself shows the outlined tab
         local e = QG.profTabs()[mark.i]

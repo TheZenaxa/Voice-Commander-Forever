@@ -182,8 +182,23 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 
 - GO TO and a lighted path in the six capitals that learns as you play (VCF, EXPERIMENTAL, 0.10.329 to 0.10.338)
 
+## Milestone 13: GO TO in small towns, keyboard and mouse, better dictation (30 November 2026)
+
+- GO TO works in any zone or town, and lists only what is known there (VCF, EXPERIMENTAL, 0.10.342)
+- The six capitals come with their NPCs, banks, inns, flight masters, trainers and mailboxes, read from the Questie database (VCF, 0.10.342)
+- A GO TO place list starts with Bank, Inn, Mailbox, Repair, then the trainers, your friends, your guild mates and the other NPCs; players you do not know and pets are never added (VCF, 0.10.342)
+- A place in another zone asks: on foot or public transport (VCF, 0.10.342)
+- GO TO has a Cancel row, closes itself after 25 seconds and steps aside when a game window opens (VCF, 0.10.345)
+- A GO TO button on the MIC IS box, also when it is shrunk; the list works with the mouse wheel, clicks, arrow keys, Enter and Escape (VCF, 0.10.351 to 0.10.353)
+- The colour of the lighted path and the size of the glow on your arrow, in the Control Panel (VCF, 0.10.342)
+- Dictation in mail and Auction House boxes: erase word, spoken punctuation, a big tooltip box with hints, "dictation stop" (VCF, 0.10.347 to 0.10.350)
+- The yes/no boxes say how to give the other answer (VCF, 0.10.347)
+- SCAN AND REPAIR finds core commands switched off for one character but on for another; WHAT CHANGED.txt records any command switched off without a click (VCF, 0.10.344 and 0.10.354)
+- New FAQ section and guide page for GO TO
+
 ## Still to come
 
+- VCFI caught up with the 30 November changes (VCFI stays at 0.10.341 for now)
 - VCFI: RENAME AN ITEM and the preset keys tested in the game
 - VCFI's translations checked by native speakers
 - Item sets: several items under one word (later)
