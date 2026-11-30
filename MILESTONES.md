@@ -196,6 +196,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - SCAN AND REPAIR finds core commands switched off for one character but on for another; WHAT CHANGED.txt records any command switched off without a click (VCF, 0.10.344 and 0.10.355)
 - GO TO choice for each character: Show as I Go (this character shows only what it has found) or Show It All (everything the account's characters found, and Questie for the rest when it is installed); every character adds to one pool (VCF, EXPERIMENTAL, 0.10.356 to 0.10.360)
 - GO TO can read the Questie add-on, only when it is installed, and only as a fallback: VCF keeps learning its own places, and nothing of Questie is copied or changed (VCF, 0.10.356)
+- The GO TO choices have their own section in the Control Panel: Settings, In the game, GO TO (VCF, 0.10.362)
 - New FAQ section and guide page for GO TO
 
 ## Still to come

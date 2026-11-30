@@ -5,6 +5,25 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.362 (GO TO choices have their own section in the Control Panel; VCFI stays 0.10.341)
+
+Published 2026-11-30 16:55 US Mountain Standard Time
+
+- The GO TO choices now have their own section in the Control Panel: Settings, In the game, GO TO. (They were hidden under the Tooltips settings in the Audio tab.) The section holds: go to on or off, learn paths from my own exploration, the path colour, the per-character choice Show as I Go or Show It All, and use pathing even for unknown areas.
+- Everything else is as in 0.10.361: Show as I Go and Show It All are for THIS character only; every character adds what it finds to one pool for the account; Questie is only read, only when installed, and only as a fallback; one lighted path at a time.
+- The FAQ names the new place of the GO TO choices.
+- Helper add-on: VCF 264 (unchanged). After installing, /RELOAD twice.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `722808a62804e634d2b2a326b674745715637ba411e6f0d160eae6032c095fc1`
+- VCFI.SETUP.exe: `d46da45f957130fc5583fc3589d04a24709e0eec347348d213f3e46eb9d367ea`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `fe2d56344334f55c584e54bbf71858a185ecb0198783d23971ac9dc276855e8a`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `f43ea404d6270a504fdc3f99ad4e7db2f1fcc5bb41d8e8fbeebc2e6e7293c2d3`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.361 (GO TO: Show as I Go or Show It All, optional Questie fill-in; VCFI stays 0.10.341)
 
 Published 2026-11-30 16:46 US Mountain Standard Time
