@@ -5,27 +5,27 @@ Download the newest setup from the front page.
 
 ---
 
-## VCF 0.10.354 (GO TO in small towns, keyboard and mouse, dictation punctuation; VCFI stays 0.10.341)
+## VCF 0.10.355 (GO TO from your own exploration, keyboard and mouse, dictation punctuation; VCFI stays 0.10.341)
 
-Published 2026-11-30 15:33 US Mountain Standard Time
+Published 2026-11-30 15:52 US Mountain Standard Time
 
-- GO TO (EXPERIMENTAL) works outside the big cities now: any zone or town is a place it knows, and a small town lists only what is known there.
-- A GO TO place list now starts with Bank, Inn, Mailbox, Repair, the class trainers and the profession trainers, then your friends, your guild mates and the other NPCs. Players who are not friends or guild mates, and pets and companions, are never added.
+- GO TO (EXPERIMENTAL) works outside the big cities now: any zone or town is a place it knows, and a small town lists only what is known there. It learns from your own exploration: the places you use, the NPCs you come near and target, and the walkways you walk. It does not use any other add-on's data.
+- A GO TO place list starts with Bank, Inn, Mailbox, Repair, the class trainers and the profession trainers, then your friends, your guild mates and the other NPCs. Players who are not friends or guild mates, and pets and companions, are never added.
 - A place in another zone asks: On foot or Public transport.
 - GO TO has a Cancel row, closes itself after 25 seconds, and steps aside when a game window opens, so it can no longer take your "select".
 - GO TO for keyboard and mouse: a GO TO button on the MIC IS box (also when it is shrunk, with its own click area), the mouse wheel, one click to highlight and a second to choose, Up and Down arrows (hold to keep scrolling), Enter and Escape.
-- The six capitals come with the NPCs, banks, inns, flight masters, trainers and mailboxes of the Questie database (see Credits below).
+- The map that comes with VCF (used when you untick "Learn paths from my own exploration") is TheZenaxa's own exploration, and grows with each release.
 - You can choose the colour of the lighted path, and the size of the glow on your arrow (full, half or quarter), in the Control Panel.
 - Dictation in mail and Auction House boxes: "erase word" takes off only the last word, spoken punctuation (period, comma, question mark, exclamation point, colon, quotes) is typed, the tooltip box starts big and lists the words to use, "box big / box average / box small" are no longer typed, and "dictation stop" also ends dictation.
 - The game's yes/no boxes now say, on each button, how to give the other answer.
 - SCAN AND REPAIR also finds core commands switched off for one character but on for another, and switches them on. When VCF switches a command off without a click, it writes WHAT CHANGED.txt in its data folder and says so in the messages box.
 - New FAQ section and guide page for GO TO.
-- Helper add-on: VCF 259. After installing, /RELOAD twice.
+- Helper add-on: VCF 260. After installing, /RELOAD twice.
 
-**Credits.** GO TO's NPC and place data for the six capitals is read from the QuestieDB add-on and Questie (GNU GPL version 3) by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors. That one file, ZenVCGotoNpcs.lua, is shared under the GPL-3.0 with its license text beside it; the rest of VCF keeps its own copyright. See THIRD-PARTY-NOTICES in the installer. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used.
+GO TO was inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used.
 
 **File fingerprints (SHA256)**
-- VCF.NET.SETUP.exe: `1ee774d6a8577b7c08b9e641423dab29183a7c5b1eb97160b5f0797e08865a06`
+- VCF.NET.SETUP.exe: `17228155074a9cb4aa69c8ccdd9d5f0f16b7146be060218f7e77dccd489a845f`
 - VCFI.SETUP.exe: `d46da45f957130fc5583fc3589d04a24709e0eec347348d213f3e46eb9d367ea`
 - READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `fe2d56344334f55c584e54bbf71858a185ecb0198783d23971ac9dc276855e8a`
 - READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `f43ea404d6270a504fdc3f99ad4e7db2f1fcc5bb41d8e8fbeebc2e6e7293c2d3`
