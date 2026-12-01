@@ -25,6 +25,10 @@ Read the READ ME FIRST for your program before you install it.
 <p><a href="UPDATES.md"><img src="buttons/updates-green.png" width="315" height="50" alt="UPDATES, newest first: what changed in each release, with dates"></a></p>
 <p><a href="MILESTONES.md"><img src="buttons/milestones-aqua.png" width="178" height="50" alt="MILESTONES: what is done and what is still to come"></a></p>
 
+## AN IN-GAME GUIDE
+
+VCF Guide is a small add-on that explains VCF and VCFI inside the game: type /vcfguide (or /vcfhelp). VCF and VCFI put it in your game folder for you. It is also on CurseForge: https://www.curseforge.com/wow/addons/vcf-guide-voice-commander-forever
+
 ## WHY YOUR LANGUAGE MATTERS
 
 Windows speech recognition hears you best in the language it is set to, spoken as a native speaker would. Pick the program that matches the language of your Windows speech recognition.
