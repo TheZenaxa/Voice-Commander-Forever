@@ -456,6 +456,9 @@ ZENVCI_TEXT = {
     ["For punctuation say period, comma, question mark, exclamation point, colon, or open quote and close quote"] = "Pour la ponctuation, dites point, virgule, point d'interrogation, point d'exclamation, deux points, ou ouvrir les guillemets et fermer les guillemets",
     ["Level {0}"] = "Niveau {0}",
     ["Lowest in the Auction House: {0}"] = "Le moins cher à l'hôtel des ventes : {0}",
+    ["DO THIS NOW: RELOAD YOUR CHARACTER"] = "À FAIRE MAINTENANT : FAITES /RELOAD DE VOTRE PERSONNAGE",
+    ["Type /RELOAD in the chat box, or say \"voice update reload\" and then \"yes do that\", or click the /RELOAD button on the MIC IS box."] = "Tapez /RELOAD dans la zone de chat, ou dites \"voice update reload\" puis \"yes do that\", ou cliquez sur le bouton /RELOAD de la fenêtre MIC IS.",
+    ["Until you do, VCFI cannot see your character and its name will not appear on the MIC IS box."] = "Tant que vous ne l'avez pas fait, VCFI ne peut pas voir votre personnage et son nom n'apparaîtra pas dans la fenêtre MIC IS.",
   },
   ["de"] = {
     ["|cff2ee6d6VCF:|r choose a reward first: say {Start Move:start move}, move to one, say {Select:select}, then {Complete (short):complete}"] = "|cff2ee6d6VCF:|r wähle zuerst eine Belohnung: Sag {Start Move:start move}, geh zu einer, sag {Select:select}, dann {Complete (short):complete}",
@@ -911,6 +914,9 @@ ZENVCI_TEXT = {
     ["For punctuation say period, comma, question mark, exclamation point, colon, or open quote and close quote"] = "Für Satzzeichen sag Punkt, Komma, Fragezeichen, Ausrufezeichen, Doppelpunkt, oder Anführungszeichen auf und Anführungszeichen zu",
     ["Level {0}"] = "Stufe {0}",
     ["Lowest in the Auction House: {0}"] = "Am billigsten im Auktionshaus: {0}",
+    ["DO THIS NOW: RELOAD YOUR CHARACTER"] = "JETZT TUN: LADE DEINEN CHARAKTER NEU (/RELOAD)",
+    ["Type /RELOAD in the chat box, or say \"voice update reload\" and then \"yes do that\", or click the /RELOAD button on the MIC IS box."] = "Tippe /RELOAD ins Chatfeld, oder sag \"voice update reload\" und dann \"yes do that\", oder klicke im MIC-IS-Fenster auf den /RELOAD-Knopf.",
+    ["Until you do, VCFI cannot see your character and its name will not appear on the MIC IS box."] = "Solange du das nicht tust, kann VCFI deinen Charakter nicht sehen, und sein Name erscheint nicht im MIC-IS-Fenster.",
   },
   ["es"] = {
     ["|cff2ee6d6VCF:|r choose a reward first: say {Start Move:start move}, move to one, say {Select:select}, then {Complete (short):complete}"] = "|cff2ee6d6VCF:|r elige primero una recompensa: di {Start Move:start move}, ve a una, di {Select:select} y luego {Complete (short):complete}",
@@ -1366,6 +1372,9 @@ ZENVCI_TEXT = {
     ["For punctuation say period, comma, question mark, exclamation point, colon, or open quote and close quote"] = "Para la puntuación, di punto, coma, signo de interrogación, signo de exclamación, dos puntos, o abrir comillas y cerrar comillas",
     ["Level {0}"] = "Nivel {0}",
     ["Lowest in the Auction House: {0}"] = "Más barato en la casa de subastas: {0}",
+    ["DO THIS NOW: RELOAD YOUR CHARACTER"] = "HAZ ESTO AHORA: RECARGA TU PERSONAJE (/RELOAD)",
+    ["Type /RELOAD in the chat box, or say \"voice update reload\" and then \"yes do that\", or click the /RELOAD button on the MIC IS box."] = "Escribe /RELOAD en el cuadro de chat, o di \"voice update reload\" y luego \"yes do that\", o haz clic en el botón /RELOAD de la ventana MIC IS.",
+    ["Until you do, VCFI cannot see your character and its name will not appear on the MIC IS box."] = "Hasta que lo hagas, VCFI no puede ver tu personaje y su nombre no aparecerá en la ventana MIC IS.",
   },
   ["zh-CN"] = {
     ["|cff2ee6d6VCF:|r choose a reward first: say {Start Move:start move}, move to one, say {Select:select}, then {Complete (short):complete}"] = "|cff2ee6d6VCF:|r 先选择一个奖励：说 {Start Move:start move}，移到其中一个，说 {Select:select}，然后说 {Complete (short):complete}",
@@ -1821,6 +1830,9 @@ ZENVCI_TEXT = {
     ["For punctuation say period, comma, question mark, exclamation point, colon, or open quote and close quote"] = "标点请说：句号、逗号、问号、感叹号、冒号，或“开引号”和“关引号”",
     ["Level {0}"] = "等级 {0}",
     ["Lowest in the Auction House: {0}"] = "拍卖行最低价：{0}",
+    ["DO THIS NOW: RELOAD YOUR CHARACTER"] = "现在就做：重载你的角色（/RELOAD）",
+    ["Type /RELOAD in the chat box, or say \"voice update reload\" and then \"yes do that\", or click the /RELOAD button on the MIC IS box."] = "在聊天框中输入 /RELOAD，或者说“voice update reload”然后说“yes do that”，或者点击 MIC IS 窗口上的 /RELOAD 按钮。",
+    ["Until you do, VCFI cannot see your character and its name will not appear on the MIC IS box."] = "在你这样做之前，VCFI 看不到你的角色，它的名字也不会出现在 MIC IS 窗口上。",
   },
   ["ja"] = {
     ["|cff2ee6d6VCF:|r choose a reward first: say {Start Move:start move}, move to one, say {Select:select}, then {Complete (short):complete}"] = "|cff2ee6d6VCF:|r 先に報酬を選んでください：{Start Move:start move} と言い、どれかに移動して {Select:select} と言い、それから {Complete (short):complete}",
@@ -2276,6 +2288,9 @@ ZENVCI_TEXT = {
     ["For punctuation say period, comma, question mark, exclamation point, colon, or open quote and close quote"] = "句読点は「句点」「読点」「疑問符」「感嘆符」「コロン」と言い、引用は「かぎかっこ開く」「かぎかっこ閉じる」と言います。",
     ["Level {0}"] = "レベル {0}",
     ["Lowest in the Auction House: {0}"] = "オークション最安値：{0}",
+    ["DO THIS NOW: RELOAD YOUR CHARACTER"] = "今すぐ実行：キャラクターをリロード（/RELOAD）",
+    ["Type /RELOAD in the chat box, or say \"voice update reload\" and then \"yes do that\", or click the /RELOAD button on the MIC IS box."] = "チャット欄に /RELOAD と入力するか、「voice update reload」と言ってから「yes do that」と言うか、MIC IS ボックスの /RELOAD ボタンをクリックしてください。",
+    ["Until you do, VCFI cannot see your character and its name will not appear on the MIC IS box."] = "これを行うまで、VCFI はキャラクターを認識できず、その名前は MIC IS ボックスに表示されません。",
   },
   ["zh-TW"] = {
     ["|cff2ee6d6VCF:|r choose a reward first: say {Start Move:start move}, move to one, say {Select:select}, then {Complete (short):complete}"] = "|cff2ee6d6VCF:|r 先選擇一個獎勵：說 {Start Move:start move}，移到其中一個，說 {Select:select}，然後說 {Complete (short):complete}",
@@ -2731,5 +2746,8 @@ ZENVCI_TEXT = {
     ["For punctuation say period, comma, question mark, exclamation point, colon, or open quote and close quote"] = "標點請說：句號、逗號、問號、驚嘆號、冒號，或「開引號」和「關引號」",
     ["Level {0}"] = "等級 {0}",
     ["Lowest in the Auction House: {0}"] = "拍賣行最低價：{0}",
+    ["DO THIS NOW: RELOAD YOUR CHARACTER"] = "現在就做：重載你的角色（/RELOAD）",
+    ["Type /RELOAD in the chat box, or say \"voice update reload\" and then \"yes do that\", or click the /RELOAD button on the MIC IS box."] = "在聊天框中輸入 /RELOAD，或者說「voice update reload」然後說「yes do that」，或者點擊 MIC IS 視窗上的 /RELOAD 按鈕。",
+    ["Until you do, VCFI cannot see your character and its name will not appear on the MIC IS box."] = "在你這樣做之前，VCFI 看不到你的角色，它的名字也不會出現在 MIC IS 視窗上。",
   },
 }

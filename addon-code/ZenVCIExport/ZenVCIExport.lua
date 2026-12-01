@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "223"
+local VERSION = "224"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -9893,4 +9893,37 @@ do
     local f = CreateFrame("Frame")
     f:RegisterEvent("PLAYER_LOGIN")
     f:SetScript("OnEvent", function() if C_Timer and C_Timer.After then C_Timer.After(6, listen) end end)
+end
+
+-- v278 (user, 2026-12-01: "put a tooltip on the screen where our tooltip goes telling them to do so"): the first time this character logs in with VCFI, before the game
+-- has saved it, a notice in the big tooltip's place says to RELOAD, so VCFI can see the character and put its name on the MIC IS box. It is shown only for a character
+-- that has no saved record yet, and it goes by itself after two minutes (or at once at the reload). Nothing is pressed or sent.
+do
+    local nf
+    local function show()
+        pcall(function()
+            if not nf then
+                nf = CreateFrame("GameTooltip", "ZenVCINotice", UIParent, "GameTooltipTemplate")
+                nf:SetFrameStrata("TOOLTIP"); nf:SetFrameLevel(210)
+                local solid = nf:CreateTexture(nil, "BACKGROUND", nil, -8)
+                solid:SetPoint("TOPLEFT", nf, "TOPLEFT", 3, -3); solid:SetPoint("BOTTOMRIGHT", nf, "BOTTOMRIGHT", -3, 3)
+                solid:SetColorTexture(0.04, 0.05, 0.08, 1)
+            end
+            local scale = (type(ZenVCIExportDB) == "table" and tonumber(ZenVCIExportDB._tipScale)) or 1
+            nf:SetOwner(UIParent, "ANCHOR_NONE")
+            nf:SetScale(scale); nf:ClearAllPoints(); nf:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 140 / scale); nf:SetClampedToScreen(true)
+            nf:SetText(QG.tr("DO THIS NOW: RELOAD YOUR CHARACTER"), 1, 0.82, 0)
+            nf:AddLine(QG.tr("Type /RELOAD in the chat box, or say \"voice update reload\" and then \"yes do that\", or click the /RELOAD button on the MIC IS box."), 1, 1, 1, true)
+            nf:AddLine(QG.tr("Until you do, VCFI cannot see your character and its name will not appear on the MIC IS box."), 1, 1, 1, true)
+            nf:Show()
+            if C_Timer and C_Timer.After then C_Timer.After(120, function() if nf then nf:Hide() end end) end
+        end)
+    end
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("PLAYER_LOGIN")
+    f:SetScript("OnEvent", function()
+        local first = false
+        pcall(function() first = type(ZenVCIExportDB) == "table" and ZenVCIExportDB[charKey()] == nil end)
+        if first and C_Timer and C_Timer.After then C_Timer.After(8, show) end
+    end)
 end

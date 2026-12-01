@@ -5,6 +5,36 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.388 and VCFI 0.10.388 (set-up made easier: do the reloads for me, ready check, update link)
+
+Published 2026-12-01 00:34 US Mountain Standard Time
+
+**Setup made easier (VCF and VCFI)**
+- **Do the reloads for me.** A button in Setup and a clickable "NEXT" line on the MIC IS box. It brings the game to the front, reloads, waits for the game to save and brings your character in; if the program needs the hidden keys it asks you once on the screen, waits for the game to finish loading, and does the second reload itself. A first-time player no longer has to count reloads. It needs the game running with a character logged in, and it has not yet been tried by anyone but the author.
+- **Is everything ready?** A new Setup page that checks: the game is found, the helper add-on is in the game and up to date, a character is included, the game has loaded the newest helper, and the hidden keys are on. Each line says OK or NOT YET, and the helper line has a button that fixes it.
+- **A short game-keys page.** The first page of Setup is five short numbered lines instead of five long paragraphs. The long version stays in the FAQ.
+- **DO THIS NOW: reload after you log in.** The installer's last screen (in bold), the READ ME FIRST file, the Setup, and a notice in the game's big tooltip place (for a character VCF has not seen yet, for two minutes) all say to RELOAD after logging in, so VCF can see the character and put its name on the MIC IS box. Type /RELOAD in the chat box, or say "voice update reload" then "yes do that", or click the /RELOAD button on the MIC IS box.
+- **How to update, upfront.** A "Check for updates (GitHub)" button and a one-line how-to on the MIC IS box under the author's links, a HOW TO UPDATE block at the top of the READ ME FIRST file, and the same three steps on Setup's last page.
+
+**Credits**
+- The credits now say that an early working copy of the add-on code (a commit labelled 0.10.354) briefly included NPC data made from Questie. It was never in any release or installer, it was removed in 0.10.355, and nothing of Questie's is included now.
+
+**VCFI:** all the new text is in French, German, Spanish and Chinese (my own translations, not yet checked by native speakers).
+
+**Helper add-ons:** VCF 278, VCFI 224. After installing, /RELOAD twice (or use the new button).
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `5036158DC172DF3C7E169B441E42A1160DDBE5E3CB190515DE10765DC9A5332B`
+- VCFI.SETUP.exe: `1E2FF98EDCB0391F5984F3C1710B76D940C04B690A248AB8ADCEDD3A25422642`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.385 and VCFI 0.10.385 (set-up questionnaire, VCFI screens in your language)
 
 Published 2026-11-30 23:48 US Mountain Standard Time
