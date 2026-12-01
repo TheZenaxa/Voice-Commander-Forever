@@ -452,6 +452,8 @@ ZENVCI_TEXT = {
     ["Take it toward the {0}"] = "Prenez-le en direction de {0}",
     ["Take it to {0}"] = "Prenez-le jusqu'à {0}",
     ["To change this box say {Tooltip Large:box big}, {Tooltip Normal:box average} or {Tooltip Small:box small}"] = "Pour changer cette boîte, dites {Tooltip Large:box big}, {Tooltip Normal:box average} ou {Tooltip Small:box small}",
+    ["To take back the last word say erase word. To take back the last thing you said, erase. To empty the box say clear"] = "Pour reprendre le dernier mot, dites « effacer le mot ». Pour reprendre ce que vous venez de dire, dites « effacer ». Pour vider la boîte, dites « vider ».",
+    ["For punctuation say period, comma, question mark, exclamation point, colon, or open quote and close quote"] = "Pour la ponctuation, dites point, virgule, point d'interrogation, point d'exclamation, deux points, ou ouvrir les guillemets et fermer les guillemets",
   },
   ["de"] = {
     ["|cff2ee6d6VCF:|r choose a reward first: say {Start Move:start move}, move to one, say {Select:select}, then {Complete (short):complete}"] = "|cff2ee6d6VCF:|r wähle zuerst eine Belohnung: Sag {Start Move:start move}, geh zu einer, sag {Select:select}, dann {Complete (short):complete}",
@@ -903,6 +905,8 @@ ZENVCI_TEXT = {
     ["Take it toward the {0}"] = "Nimm es in Richtung {0}",
     ["Take it to {0}"] = "Nimm es nach {0}",
     ["To change this box say {Tooltip Large:box big}, {Tooltip Normal:box average} or {Tooltip Small:box small}"] = "Um dieses Feld zu ändern, sag {Tooltip Large:box big}, {Tooltip Normal:box average} oder {Tooltip Small:box small}",
+    ["To take back the last word say erase word. To take back the last thing you said, erase. To empty the box say clear"] = "Um das letzte Wort zurückzunehmen, sag „Wort löschen“. Um das zuletzt Gesagte zurückzunehmen, sag „löschen“. Um das Feld zu leeren, sag „leeren“.",
+    ["For punctuation say period, comma, question mark, exclamation point, colon, or open quote and close quote"] = "Für Satzzeichen sag Punkt, Komma, Fragezeichen, Ausrufezeichen, Doppelpunkt, oder Anführungszeichen auf und Anführungszeichen zu",
   },
   ["es"] = {
     ["|cff2ee6d6VCF:|r choose a reward first: say {Start Move:start move}, move to one, say {Select:select}, then {Complete (short):complete}"] = "|cff2ee6d6VCF:|r elige primero una recompensa: di {Start Move:start move}, ve a una, di {Select:select} y luego {Complete (short):complete}",
@@ -1354,6 +1358,8 @@ ZENVCI_TEXT = {
     ["Take it toward the {0}"] = "Tómalo hacia {0}",
     ["Take it to {0}"] = "Tómalo hasta {0}",
     ["To change this box say {Tooltip Large:box big}, {Tooltip Normal:box average} or {Tooltip Small:box small}"] = "Para cambiar este cuadro, di {Tooltip Large:box big}, {Tooltip Normal:box average} o {Tooltip Small:box small}",
+    ["To take back the last word say erase word. To take back the last thing you said, erase. To empty the box say clear"] = "Para quitar la última palabra, di «borrar palabra». Para quitar lo último que dijiste, di «borrar». Para vaciar el cuadro, di «vaciar».",
+    ["For punctuation say period, comma, question mark, exclamation point, colon, or open quote and close quote"] = "Para la puntuación, di punto, coma, signo de interrogación, signo de exclamación, dos puntos, o abrir comillas y cerrar comillas",
   },
   ["zh-CN"] = {
     ["|cff2ee6d6VCF:|r choose a reward first: say {Start Move:start move}, move to one, say {Select:select}, then {Complete (short):complete}"] = "|cff2ee6d6VCF:|r 先选择一个奖励：说 {Start Move:start move}，移到其中一个，说 {Select:select}，然后说 {Complete (short):complete}",
@@ -1805,6 +1811,8 @@ ZENVCI_TEXT = {
     ["Take it toward the {0}"] = "乘它前往{0}方向",
     ["Take it to {0}"] = "乘它到{0}",
     ["To change this box say {Tooltip Large:box big}, {Tooltip Normal:box average} or {Tooltip Small:box small}"] = "要更改此框，说 {Tooltip Large:box big}、{Tooltip Normal:box average} 或 {Tooltip Small:box small}",
+    ["To take back the last word say erase word. To take back the last thing you said, erase. To empty the box say clear"] = "要删除上一个词，说“删除一个词”。要删除刚说的内容，说“删除”。要清空输入框，说“清空”。",
+    ["For punctuation say period, comma, question mark, exclamation point, colon, or open quote and close quote"] = "标点请说：句号、逗号、问号、感叹号、冒号，或“开引号”和“关引号”",
   },
   ["ja"] = {
     ["|cff2ee6d6VCF:|r choose a reward first: say {Start Move:start move}, move to one, say {Select:select}, then {Complete (short):complete}"] = "|cff2ee6d6VCF:|r 先に報酬を選んでください：{Start Move:start move} と言い、どれかに移動して {Select:select} と言い、それから {Complete (short):complete}",
@@ -2256,6 +2264,8 @@ ZENVCI_TEXT = {
     ["Take it toward the {0}"] = "{0}の方へ乗ってください",
     ["Take it to {0}"] = "{0}まで乗ってください",
     ["To change this box say {Tooltip Large:box big}, {Tooltip Normal:box average} or {Tooltip Small:box small}"] = "このボックスを変えるには {Tooltip Large:box big}、{Tooltip Normal:box average}、{Tooltip Small:box small} と言ってください",
+    ["To take back the last word say erase word. To take back the last thing you said, erase. To empty the box say clear"] = "最後の単語を消すには「単語を消して」と言います。今言ったことを消すには「消して」。ボックスを空にするには「クリア」と言います。",
+    ["For punctuation say period, comma, question mark, exclamation point, colon, or open quote and close quote"] = "句読点は「句点」「読点」「疑問符」「感嘆符」「コロン」と言い、引用は「かぎかっこ開く」「かぎかっこ閉じる」と言います。",
   },
   ["zh-TW"] = {
     ["|cff2ee6d6VCF:|r choose a reward first: say {Start Move:start move}, move to one, say {Select:select}, then {Complete (short):complete}"] = "|cff2ee6d6VCF:|r 先選擇一個獎勵：說 {Start Move:start move}，移到其中一個，說 {Select:select}，然後說 {Complete (short):complete}",
@@ -2707,5 +2717,7 @@ ZENVCI_TEXT = {
     ["Take it toward the {0}"] = "搭乘它前往{0}方向",
     ["Take it to {0}"] = "搭乘它到{0}",
     ["To change this box say {Tooltip Large:box big}, {Tooltip Normal:box average} or {Tooltip Small:box small}"] = "要更改此框，說 {Tooltip Large:box big}、{Tooltip Normal:box average} 或 {Tooltip Small:box small}",
+    ["To take back the last word say erase word. To take back the last thing you said, erase. To empty the box say clear"] = "要刪除上一個詞，說「刪除一個詞」。要刪除剛說的內容，說「刪除」。要清空輸入框，說「清空」。",
+    ["For punctuation say period, comma, question mark, exclamation point, colon, or open quote and close quote"] = "標點請說：句號、逗號、問號、驚嘆號、冒號，或「開引號」和「關引號」",
   },
 }

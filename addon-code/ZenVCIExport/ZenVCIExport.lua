@@ -4970,10 +4970,9 @@ function TM.dictFill(t)
     local english = not QG.lang()   -- VCFI: erase word, clear, "dictation stop" and the spoken punctuation are English words only
     t:AddLine(QG.say(QG.tr(english and "Say {Stop Dictation:stop dictation} (or dictation stop) when it is right" or "Say {Stop Dictation:stop dictation} when it is right")), 1, 0.74, 0.85, true)
     -- v255 (user: "hints for how to backspace or clear needs to be here ... this is for the AH too")
-    if english then
-        t:AddLine(QG.say(QG.tr("To take back the last word say erase word. To take back the last thing you said, erase. To empty the box say clear")), 1, 0.74, 0.85, true)
-        t:AddLine(QG.say(QG.tr("For punctuation say period, comma, question mark, exclamation point, colon, or open quote and close quote")), 1, 0.74, 0.85, true)
-    end
+    -- VCFI: these hints are translated with the words each language really uses (see DictationWords.cs)
+    t:AddLine(QG.say(QG.tr("To take back the last word say erase word. To take back the last thing you said, erase. To empty the box say clear")), 1, 0.74, 0.85, true)
+    t:AddLine(QG.say(QG.tr("For punctuation say period, comma, question mark, exclamation point, colon, or open quote and close quote")), 1, 0.74, 0.85, true)
     t:AddLine(QG.say(QG.tr("To change this box say {Tooltip Large:box big}, {Tooltip Normal:box average} or {Tooltip Small:box small}")), 1, 0.74, 0.85, true)
     -- v231 (user: "if dictation, then it is fine to have it in front"): in front of the game's own boxes while dictating, back afterwards
     if not t.zvLevel0 then t.zvLevel0, t.zvStrata0 = t:GetFrameLevel(), t:GetFrameStrata() end

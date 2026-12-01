@@ -5,6 +5,33 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.370 and VCFI 0.10.370 (VCFI dictation words in your own language)
+
+Published 2026-11-30 19:11 US Mountain Standard Time
+
+**VCFI: dictation in your own language**
+- In a mail or Auction House box, erase, erase one word and clear now work in French, German, Spanish, Chinese (Simplified and Traditional) and Japanese, using the words each language really uses.
+- Spoken punctuation (period, comma, question mark, exclamation point, colon, semicolon, open and close quotes) is typed with each language's own marks: French « », German „ “, Chinese and Japanese full-width marks.
+- The hints in the dictation box are translated with the same words.
+- Tried on sample phrases only, not with real speech. The word lists are the author's own translations and have not been checked by native speakers, so some words may need correcting. Tell us which.
+
+**VCF**
+- No change to what VCF does. It is rebuilt only so both numbers match (helper add-on 265).
+
+**Helper add-ons:** VCF 265, VCFI 221 (their text file gained the new hint lines). After installing, /RELOAD twice.
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `1647411791B54031C86562613E72ACB1DFFA6051331932363BB45AEC72365722`
+- VCFI.SETUP.exe: `4D3204ED1D1F3AF977CD6FE40DE1E055B5C2F0E46CA15419B7CAD38FC06A0A28`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `FE2D56344334F55C584E54BBF71858A185ECB0198783D23971AC9DC276855E8A`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `F43EA404D6270A504FDC3F99AD4E7DB2F1FCC5BB41D8E8FBEEBC2E6E7293C2D3`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.369 and VCFI 0.10.369 (GO TO tab, Show as I Go / Show It All, optional Questie fill-in, VCFI caught up)
 
 Published 2026-11-30 18:05 US Mountain Standard Time
