@@ -5,6 +5,38 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.369 and VCFI 0.10.369 (GO TO tab, Show as I Go / Show It All, optional Questie fill-in, VCFI caught up)
+
+Published 2026-11-30 18:05 US Mountain Standard Time
+
+**GO TO (EXPERIMENTAL), now in both programs**
+- GO TO has a tab of its own in the Control Panel (Settings, Go to). It holds every choice that touches GO TO; the arrow glow, the facing line, the go to command and the read-aloud choices are also offered there, each linked to where it already lives, so changing one changes the other.
+- A choice for each character, for THAT character only: Show as I Go (this character's go to shows only what it found itself) or Show It All (everything the account's characters found, and Questie for the rest when it is installed). Every character adds what it finds to one pool for the account.
+- Questie is only a fallback and is only read, in the player's own game, when it is installed; VCF and VCFI copy none of its data and change nothing of Questie's or of another add-on that uses it. One lighted path is drawn at a time.
+- It works in any zone or town and says the area you are in (The Crossroads, not just The Barrens). A place in another zone, or a long way off in the same zone, asks On foot or Public transport and says how far, which way and what it is near.
+- A place list starts with Bank, Inn, Mailbox, Repair, the trainers, then your friends, your guild mates and the other NPCs. A GO TO button on the MIC IS box (also when shrunk), the mouse wheel, one click to highlight and a second to choose, arrow keys, Enter and Escape; Cancel is the top row.
+
+**Also**
+- Dictation in mail and Auction House boxes: erase word, spoken punctuation, a big tooltip box with hints, "box big / box average / box small" are not typed, "dictation stop" (English).
+- SCAN AND REPAIR finds core commands switched off for one character but on for another; WHAT CHANGED.txt records any command switched off without a click.
+- The yes/no boxes say how to give the other answer. The arrow glow can be full, half or quarter size.
+- New FAQ entries for GO TO and a FAQ section on fog, night brightness and sound (the author's own ZenSight add-on, which is not part of VCF or VCFI).
+- Helper add-ons: VCF 265, VCFI 221. After installing, /RELOAD twice.
+
+**VCFI notes.** The short screen texts of the new GO TO tab are translated in French, German, Spanish and Chinese; the new FAQ entries and some new helper lines are still in English. The spoken erase, clear and punctuation words are English only.
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `78834a10d80bee88d2ff4ef79c59c6bbffbc2ce1ec2e45d366af572baffb250a`
+- VCFI.SETUP.exe: `b6d318e39db4bdaf2bb372374df03822d62baf3b8dd14eb4ae3fb38cf11b8f7b`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `fe2d56344334f55c584e54bbf71858a185ecb0198783d23971ac9dc276855e8a`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `f43ea404d6270a504fdc3f99ad4e7db2f1fcc5bb41d8e8fbeebc2e6e7293c2d3`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.362 (GO TO choices have their own section in the Control Panel; VCFI stays 0.10.341)
 
 Published 2026-11-30 16:55 US Mountain Standard Time

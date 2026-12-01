@@ -49,7 +49,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "264"
+local VERSION = "265"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -7131,7 +7131,7 @@ do
         if type(s) == "table" and s[1] then   -- v239 several (mailboxes, banks): the nearest to you
             local best, bd
             for _, q in ipairs(s) do local d = ((q[1] - (px or q[1])) ^ 2) + ((q[2] - (py or q[2])) ^ 2); if not bd or d < bd then best, bd = q, d end end
-            return best[1], best[2], false
+            return best[1], best[2], false, nil, best.sub
         end
         local fa = GT.findAsIGo()   -- v262 LET ME FIND IT AS I GO: only what the player has found
         local sh = not fa and type(ZENVC_GOTO_NPCS) == "table" and ZENVC_GOTO_NPCS.places and ZENVC_GOTO_NPCS.places[id] and ZENVC_GOTO_NPCS.places[id][name]
@@ -7204,12 +7204,14 @@ do
         local s = db().spots; s[c.id] = s[c.id] or {}
         local l = s[c.id][name]
         if type(l) ~= "table" or type(l[1]) == "number" then l = {} end
+        local sub; pcall(function() sub = GetSubZoneText() end)   -- v265 where it is: the town or area the player stands in (The Crossroads), kept with the spot
+        if type(sub) ~= "string" or sub == "" or sub == c.name then sub = nil end
         for _, q in ipairs(l) do
             local w, h = GT.size(c.id)
-            if math.sqrt(((q[1] - x) * w) ^ 2 + ((q[2] - y) * h) ^ 2) < 15 then q[1], q[2] = x, y; s[c.id][name] = l; return end   -- the same one: the newest spot
+            if math.sqrt(((q[1] - x) * w) ^ 2 + ((q[2] - y) * h) ^ 2) < 15 then q[1], q[2] = x, y; q.sub = sub or q.sub; s[c.id][name] = l; return end   -- the same one: the newest spot
         end
         if #l >= 5 then table.remove(l, 1) end
-        l[#l + 1] = { x, y }; s[c.id][name] = l
+        l[#l + 1] = { x, y, sub = sub }; s[c.id][name] = l
         if not GT.toldNew then GT.toldNew = {} end
         if not quiet and not GT.toldNew[c.id .. name] then GT.toldNew[c.id .. name] = true; pcall(say1, "go to learned: the " .. name .. " of " .. c.name) end
     end
@@ -7634,8 +7636,8 @@ do
         local out = { { name = "Back", act = "first", hint = "Say {Select:select} to go back" } }
         local used = {}
         local function add(p)
-            local x, _, rough, src = GT.spot(c.id, p)
-            if x then used[p] = true; out[#out + 1] = { name = p, act = "place", city = c, place = p, hint = hintPlace(rough, true) .. (src == "questie" and " (from Questie, until you have been there yourself)" or "") } end
+            local x, _, rough, src, sub = GT.spot(c.id, p)
+            if x then used[p] = true; out[#out + 1] = { name = p .. (sub and (", " .. sub) or ""), act = "place", city = c, place = p, hint = hintPlace(rough, true) .. (src == "questie" and " (from Questie, until you have been there yourself)" or "") } end
         end
         for _, l in ipairs({ TOPS, CLASSES, PROFS }) do for _, p in ipairs(l) do add(p) end end
         local function folks(kind, tag)
@@ -7676,11 +7678,43 @@ do
         end
         return out
     end
+    function GT.hereName(c)
+        local sub; pcall(function() sub = GetSubZoneText() end)
+        if c and type(sub) == "string" and sub ~= "" and sub ~= c.name then return sub .. " (" .. c.name .. ")" end
+        return c and c.name or nil
+    end
+    local function compass(dx, dy)   -- dx yards east, dy yards south (the map's y grows downward)
+        local ang = math.deg(math.atan2(dx, -dy)); if ang < 0 then ang = ang + 360 end
+        local names = { "north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west" }
+        return names[math.floor((ang + 22.5) / 45) % 8 + 1]
+    end
+    -- v265 (user: "it should tell me where it is taking me"): how far and which way, and the area it is in
+    function GT.describe(t, hx, hy)
+        local w, h = GT.size(t.id)
+        local dx, dy = (t.x - hx) * w, (t.y - hy) * h
+        local dist = math.sqrt(dx * dx + dy * dy)
+        local yards = dist < 100 and (math.floor(dist / 10 + 0.5) * 10) or (math.floor(dist / 50 + 0.5) * 50)
+        local out = "about " .. yards .. " yards to the " .. compass(dx, dy)
+        local near = t.sub
+        if not near then
+            local best, bd
+            for name, r in pairs((db().areas or {})[t.id] or {}) do
+                if type(r) == "table" and (r[3] or 0) >= 5 then
+                    local ax, ay = r[1] / r[3], r[2] / r[3]
+                    local d = math.sqrt(((ax - t.x) * w) ^ 2 + ((ay - t.y) * h) ^ 2)
+                    if d < 250 and (not bd or d < bd) then best, bd = name, d end
+                end
+            end
+            near = best
+        end
+        if near then out = out .. ", near " .. near end
+        return out, dist
+    end
     function GT.first(c)
         local out = {
             { name = "Cancel", act = "cancel", hint = "Say {Select:select} to close this list" },
             { name = "World", act = "worldtop", hint = "Say {Select:select} for World, Continent, Zone, City, Place" },
-            { name = c and ("Place: in " .. c.name) or "Place (go to does not know this spot)", act = "here", city = c, hint = "Say {Select:select} for the places of the city you are in" },
+            { name = c and ("Place: in " .. GT.hereName(c)) or "Place (go to does not know this spot)", act = "here", city = c, hint = "Say {Select:select} for the places of the city you are in" },
             { name = "Person", act = "persons", hint = "Say {Select:select} for everyone go to has learned, in any city" },
             { name = "Search", act = "search", hint = "Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak a name" },
         }
@@ -7772,19 +7806,27 @@ do
     -- v249 (user: "If I choose a location in ThunderBluff and I am in Orgrimmar, it should have a dropdown of ON FOOT or PUBLIC TRANSPORT"): a place in
     -- another map asks how; on foot leads to the way out of this map toward it, public transport to the flight master, zeppelin or boat
     function GT.setGoal(t, said)
-        local here = GT.here()
-        if here and here.id ~= t.id then
+        local here, hx, hy = GT.here()
+        local where, dist
+        if here and hx and here.id == t.id then where, dist = GT.describe(t, hx, hy) end
+        local origin = t.src == "questie" and " (from Questie)" or ""
+        local far = dist and dist > 700   -- v265 far away inside the same map (a town across the zone): ask how, like another map
+        if here and (here.id ~= t.id or far) then
+            t.far = far and true or nil; t.where = where
             local out = {
                 { name = "Cancel", act = "cancel", hint = "Say {Select:select} to close this list" },
-                { name = "On foot", act = "mode", mode = "foot", goal = t, hint = "Say {Select:select} to be led to the way out of " .. here.name .. " toward " .. t.city },
-                { name = "Public transport", act = "mode", mode = "transport", goal = t, hint = "Say {Select:select} to be led to the flight master, zeppelin or boat" },
+                { name = "On foot", act = "mode", mode = "foot", goal = t, hint = far and ("Say {Select:select} to be led there: " .. where) or ("Say {Select:select} to be led to the way out of " .. here.name .. " toward " .. t.city) },
+                { name = "Public transport", act = "mode", mode = "transport", goal = t, hint = far and "Say {Select:select} to be led to the nearest flight master, zeppelin or boat, then choose where to go" or "Say {Select:select} to be led to the flight master, zeppelin or boat" },
             }
             GT.page = 1; build(out); mark.i = 2; lightUp(GT.lines)
-            say1(t.name .. " is in " .. t.city .. ". On foot or public transport? {Move Down:move down} and say {Select:select}")
+            if far then say1("the " .. t.name .. origin .. " is " .. where .. ". On foot or public transport? {Move Down:move down} and say {Select:select}")
+            else say1(t.name .. " is in " .. t.city .. ". On foot or public transport? {Move Down:move down} and say {Select:select}") end
             return
         end
         GT.goal = nil; GT.target = t
-        GT.close(); say1(said)
+        GT.close()
+        said = tostring(said or "path"):gsub("%. It turns off when you get there$", "")
+        say1(said .. origin .. (where and (", " .. where) or "") .. ". It turns off when you get there")
     end
     function GT.exitToward(from, to)
         local ex = db().exits or {}
@@ -7805,7 +7847,7 @@ do
     function GT.leg()
         local g = GT.goal; if not g then return end
         local c, px, py = GT.here(); if not c then return end
-        if c.id == g.id then GT.target = { id = g.id, name = g.name, city = g.city, x = g.x, y = g.y, rough = g.rough, said = 0 }; GT.goal = nil; return end
+        if c.id == g.id and not (g.far and g.mode == "transport") then GT.target = { id = g.id, name = g.name, city = g.city, x = g.x, y = g.y, rough = g.rough, said = 0 }; GT.goal = nil; return end
         if g.waiting and g.waitMap == c.id then return end
         g.waiting = nil
         if GT.target and GT.target.leg and GT.target.id == c.id then return end
@@ -7836,7 +7878,7 @@ do
         if e.act == "cancel" then GT.close(); say1("go to closed") return end
         if e.act == "mode" then
             GT.goal = e.goal; GT.goal.mode = e.mode; GT.goal.waiting = nil; GT.target = nil
-            GT.close(); say1((e.mode == "foot" and "on foot to " or "by public transport to ") .. e.goal.name .. " in " .. e.goal.city)
+            GT.close(); say1((e.mode == "foot" and "on foot to " or "by public transport to ") .. e.goal.name .. (e.goal.where and (", " .. e.goal.where) or (" in " .. e.goal.city)))
             pcall(GT.leg)
             return
         end
@@ -7897,9 +7939,9 @@ do
         end
         if e.act == "place" then
             local _, hx, hy = GT.here()
-            local x, y, rough = GT.spot(e.city.id, e.place, hx, hy)
+            local x, y, rough, src, sub = GT.spot(e.city.id, e.place, hx, hy)
             if not x then say1("the " .. e.place .. "'s spot is not known yet: stand at it, say {Go To:go to} and choose Mark where I stand") return end
-            GT.setGoal({ id = e.city.id, name = e.place, city = e.city.name, x = x, y = y, rough = rough, said = 0 }, "path to the " .. e.place .. (rough and " (rough spot)" or "") .. ". It turns off when you get there")
+            GT.setGoal({ id = e.city.id, name = e.place, city = e.city.name, x = x, y = y, rough = rough, said = 0, src = src, sub = sub }, "path to the " .. e.place .. (rough and " (rough spot)" or ""))
         end
     end
     -- the lighted path on the minimap and the world map
@@ -8014,7 +8056,7 @@ do
         if math.sqrt(((t.x - px) * w) ^ 2 + ((t.y - py) * h) ^ 2) < 6 then
             local line = "Destination reached: " .. t.name
             if t.leg == "foot" and GT.goal then line = "You are at " .. t.name .. ". Go through"; GT.goal.waiting = true; GT.goal.waitMap = t.id
-            elseif t.leg == "transport" and GT.goal then line = line .. ". Take it to " .. GT.goal.city; GT.goal = nil end
+            elseif t.leg == "transport" and GT.goal then line = line .. ". Take it " .. (GT.goal.far and ("toward the " .. GT.goal.name) or ("to " .. GT.goal.city)); GT.goal = nil end
             say1(line); if ZenVCMsg and ZenVCMsg.queue then pcall(ZenVCMsg.queue, line) end; GT.target = nil; return   -- v247 (user: "a DESTINATION REACHED needs to be said when one reaches their location"), read aloud too
         end
         if now - (t.said or 0) > 12 then

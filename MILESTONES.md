@@ -197,11 +197,14 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - GO TO choice for each character: Show as I Go (this character shows only what it has found) or Show It All (everything the account's characters found, and Questie for the rest when it is installed); every character adds to one pool (VCF, EXPERIMENTAL, 0.10.356 to 0.10.360)
 - GO TO can read the Questie add-on, only when it is installed, and only as a fallback: VCF keeps learning its own places, and nothing of Questie is copied or changed (VCF, 0.10.356)
 - The GO TO choices have their own section in the Control Panel: Settings, In the game, GO TO (VCF, 0.10.362)
+- GO TO says the area you are in (The Crossroads, not only The Barrens), says how far and which way a place is, and asks on foot or public transport for far places in the same zone (VCF, 0.10.368)
+- A FAQ section on fog, night brightness and sound (the author's own ZenSight add-on, not part of VCF or VCFI) (VCF and VCFI, 0.10.369)
+- VCFI caught up with VCF: everything above is in VCFI too; both are 0.10.369 (VCFI 0.10.342 to 0.10.368: number skipped with intention)
 - New FAQ section and guide page for GO TO
 
 ## Still to come
 
-- VCFI caught up with the 30 November changes (VCFI stays at 0.10.341 for now)
+- VCFI: the new FAQ entries and some new helper lines translated (they show in English for now)
 - VCFI: RENAME AN ITEM and the preset keys tested in the game
 - VCFI's translations checked by native speakers
 - Item sets: several items under one word (later)
