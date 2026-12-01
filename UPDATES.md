@@ -5,6 +5,30 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.389 and VCFI 0.10.389 (the small in-game VCF Guide add-on)
+
+Published 2026-12-01 01:42 US Mountain Standard Time
+
+**A small in-game guide: VCF Guide (VCF and VCFI)**
+- A new, separate add-on, ZenVCFGuide ("VCF Guide"), is put into the game's AddOns folder together with the helper, if it is not there yet. Type /vcfguide (or /vcfhelp) in the game for a short guide: what VCF is, the first steps, the commands worth trying first, and what to do if it does not answer. A last page checks whether the VCF Helper or VCFI Helper is loaded.
+- It is text only. It saves nothing, changes nothing, needs nothing and shows no web address. In English, French, German, Spanish, Chinese and Japanese (the translations are the author's own and not yet checked by native speakers).
+- VCF and VCFI never write into it afterwards, and never replace a copy that is already there, so an update from CurseForge (where it is being submitted) cannot clash with them. The game must be restarted once to find a new add-on; /reload is not enough.
+- Its code is in the add-on-code folder of this page.
+
+**Helper add-ons:** unchanged (VCF 278, VCFI 224).
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `9A8EF4FB6E02A2FF3392CBDD0FE71A77BD788B581E70F62C3F8BD2B05681D4DD`
+- VCFI.SETUP.exe: `9ED79E8254563F043E973843BFFDD412BE2E028DF6015FFC23F52FB9F82BB8BD`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.388 and VCFI 0.10.388 (set-up made easier: do the reloads for me, ready check, update link)
 
 Published 2026-12-01 00:34 US Mountain Standard Time
@@ -30,6 +54,10 @@ Published 2026-12-01 00:34 US Mountain Standard Time
 - VCFI.SETUP.exe: `1E2FF98EDCB0391F5984F3C1710B76D940C04B690A248AB8ADCEDD3A25422642`
 - READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
 - READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+**Virus scans (VirusTotal)**
+- VCF.NET.SETUP.exe: 0 of 65 security vendors flagged it. https://www.virustotal.com/gui/file/5036158dc172df3c7e169b441e42a1160ddbe5e3cb190515de10765dc9a5332b
+- VCFI.SETUP.exe: 0 of 66 security vendors flagged it. https://www.virustotal.com/gui/file/1e2ff98edcb0391f5984f3c1710b76d940c04b690a248ab8adcedd3a25422642
 
 Check a download in PowerShell: `Get-FileHash <file>`
 
