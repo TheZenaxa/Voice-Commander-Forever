@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "222"
+local VERSION = "223"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -3221,9 +3221,9 @@ end
 function QG.coinWords(c)
     local g, s, k = math.floor(c / 10000), math.floor(c / 100) % 100, c % 100
     local p = {}
-    if g > 0 then p[#p + 1] = g .. " gold" end
-    if s > 0 then p[#p + 1] = s .. " silver" end
-    if k > 0 or #p == 0 then p[#p + 1] = k .. " copper" end
+    if g > 0 then p[#p + 1] = g .. " " .. QG.tr("gold") end
+    if s > 0 then p[#p + 1] = s .. " " .. QG.tr("silver") end
+    if k > 0 or #p == 0 then p[#p + 1] = k .. " " .. QG.tr("copper") end
     return table.concat(p, " ")
 end
 
@@ -3247,7 +3247,7 @@ pcall(function()
                 local what = name or (link and link:match("%[(.-)%]")) or link
                 if what then parts[#parts + 1] = tostring(value or 1) .. " " .. what end
             end
-            if #parts > 0 then tt:AddLine("Price: " .. table.concat(parts, ", "), 1, 1, 1); tt:Show() end
+            if #parts > 0 then tt:AddLine((QG.tr("Price: {0}"):gsub("{0}", function() return table.concat(parts, ", ") end)), 1, 1, 1); tt:Show() end
         end)
     end)
 end)
@@ -6084,7 +6084,7 @@ pcall(function()
             end
             low = low or ahLowest[id]
             if low and low > 0 then
-                tt:AddLine("Lowest in the Auction House: " .. QG.coinWords(low), 1, 0.82, 0)
+                tt:AddLine((QG.tr("Lowest in the Auction House: {0}"):gsub("{0}", function() return QG.coinWords(low) end)), 1, 0.82, 0)
                 tt:Show()
             end
         end)

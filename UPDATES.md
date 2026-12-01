@@ -5,6 +5,36 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.385 and VCFI 0.10.385 (set-up questionnaire, VCFI screens in your language)
+
+Published 2026-11-30 23:48 US Mountain Standard Time
+
+**A set-up questionnaire (VCF and VCFI)**
+- A hold-your-hand part at the end of the first-run Setup, for people who find menus hard or do not feel comfortable switching things on. One plain question per screen, with Yes, No, Skip this one and Skip the rest.
+- Yes or No is an answer and takes effect. Skip changes nothing, so a person who runs the Setup again keeps what they already chose.
+- Each question shows what is set right now. When a Yes needs something else (the speech model download for dictation, or the hidden keys for emotes), it says so and asks "Want to enable that?"; Yes does it right there.
+- It asks about: typing by voice (dictation), SPOKEN voices for reading quests, brief tooltips and reading the tooltip aloud, naming ore, herbs and other things in front of you (and reading them aloud), GO TO (what to show, Questie if it is installed, learning as you play, the path colour, the glow size on your arrow), and emotes by voice, with a separate Yes or No for the friendly, reaction, fun and taunting kinds.
+- The voice learning step now reminds the player to watch for READY and has a button to turn the voice check ON.
+- Everything it sets is also in the Control Panel, and the last screen says so. Skipping the whole questionnaire leaves every setting at its default.
+
+**VCFI: more of the screens in your language**
+- The GO TO, dictation and older FAQ answers, the resource groups, the voice check lines and the new questionnaire are now in French, German, Spanish and Chinese. The price, level and coin words the helper shows in tooltips are translated too (and Japanese in the helper).
+- The word lists and the translations are the author's own and have not been checked by native speakers, so some wording may need correcting. Please tell us which.
+
+**Helper add-ons:** VCF 277, VCFI 223. After installing, /RELOAD twice.
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `9A4A40DF6A29CD6E03BA243B17875D5C1E2A6064CF3389C6F1808176D2AE30B9`
+- VCFI.SETUP.exe: `97248C5748BB6F98000698D9C49FBD7401FC1C1A5FB27FF5E3B3DF925C61E08B`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `FE2D56344334F55C584E54BBF71858A185ECB0198783D23971AC9DC276855E8A`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `F43EA404D6270A504FDC3F99AD4E7DB2F1FCC5BB41D8E8FBEEBC2E6E7293C2D3`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.384 and VCFI 0.10.384 (tooltip prices and quest levels, no flicker, grouped resource names)
 
 Published 2026-11-30 22:55 US Mountain Standard Time

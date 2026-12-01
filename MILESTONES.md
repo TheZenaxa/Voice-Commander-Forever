@@ -197,6 +197,8 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - GO TO choice for each character: Show as I Go (this character shows only what it has found) or Show It All (everything the account's characters found, and Questie for the rest when it is installed); every character adds to one pool (VCF, EXPERIMENTAL, 0.10.356 to 0.10.360)
 - GO TO can read the Questie add-on, only when it is installed, and only as a fallback: VCF keeps learning its own places, and nothing of Questie is copied or changed (VCF, 0.10.356)
 - The GO TO choices have their own section in the Control Panel: Settings, In the game, GO TO (VCF, 0.10.362)
+- A set-up questionnaire at the end of the first-run Setup: one plain question per screen (Yes, No or Skip), which sets the same choices as the Control Panel and leaves anything skipped as it was (VCF and VCFI, 0.10.385)
+- VCFI: the GO TO, dictation and older FAQ answers, the resource groups, the voice check lines and the questionnaire in French, German, Spanish and Chinese (VCFI, 0.10.385; not checked by native speakers)
 - Tooltips show a quest's level, a vendor item's price and the lowest Auction House price the game has loaded; the big tooltip box is solid and no longer flickers; the Equipped comparison boxes are copied too (VCF and VCFI, 0.10.384)
 - At a vendor, select asks before it buys, like buy that (VCF and VCFI, 0.10.384)
 - The things named in front of you (ore, herbs, chests and more) are listed in groups, each with a tick box, and any name can be moved to another group (VCF and VCFI, 0.10.384)
