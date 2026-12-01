@@ -1,0 +1,6 @@
+## Interface: 16001
+## Version: 1
+## Title: VCF Guide (Voice Commander Forever)
+## Notes: A short in-game guide to VCF and VCFI (Voice Commander Forever), the free Windows programs for playing World of Warcraft: Forever by voice. Type /vcfguide. This add-on only shows text: it saves nothing and needs nothing. The programs are a separate free download, found on this add-on's CurseForge page.
+## Author: TheZenaxa
+ZenVCFGuide.lua
