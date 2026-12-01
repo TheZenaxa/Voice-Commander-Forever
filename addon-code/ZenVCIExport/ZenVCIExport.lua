@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "221"
+local VERSION = "222"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -3196,6 +3196,62 @@ local function merchantSlots()
     return list
 end
 
+-- v268 (user, 2026-11-30: the price is missing from the vendor box; the log showed the box had only 2 lines): this game gives no price from
+-- GetMerchantItemInfo, so the price is read from the price the vendor window itself draws on that item (the gold, silver and copper numbers)
+function QG.merchantPrice(e)
+    local copper = 0
+    pcall(function()
+        local price
+        if C_MerchantFrame and C_MerchantFrame.GetItemInfo then local i = C_MerchantFrame.GetItemInfo(e.index); price = i and i.price end
+        if (tonumber(price) or 0) <= 0 and GetMerchantItemInfo then local _, _, p = GetMerchantItemInfo(e.index); price = p end
+        if (tonumber(price) or 0) > 0 then copper = tonumber(price) return end
+        local n = e.fr and e.fr.GetName and e.fr:GetName()
+        if not n then return end
+        local mf = _G[n .. "MoneyFrame"]
+        if mf and tonumber(mf.staticMoney) and mf.staticMoney > 0 then copper = mf.staticMoney return end
+        local function num(k)
+            local b, t = _G[n .. "MoneyFrame" .. k .. "Button"], _G[n .. "MoneyFrame" .. k .. "ButtonText"]
+            if not (b and b.IsVisible and b:IsVisible() and t and t.GetText) then return 0 end
+            return tonumber((tostring(t:GetText() or ""):gsub("%D", ""))) or 0
+        end
+        copper = num("Gold") * 10000 + num("Silver") * 100 + num("Copper")
+    end)
+    return copper
+end
+function QG.coinWords(c)
+    local g, s, k = math.floor(c / 10000), math.floor(c / 100) % 100, c % 100
+    local p = {}
+    if g > 0 then p[#p + 1] = g .. " gold" end
+    if s > 0 then p[#p + 1] = s .. " silver" end
+    if k > 0 or #p == 0 then p[#p + 1] = k .. " copper" end
+    return table.concat(p, " ")
+end
+
+-- v269 (user, 2026-11-30: "i need this to show in the tooltip whether or not I am utilizing MOVE"): the game's own vendor tooltip (mouse or controller cursor on an
+-- item) gets the same "Price:" line. A plain after-the-fact hook on the game's SetMerchantItem: it adds one line and never calls any button's OnEnter.
+pcall(function()
+    if not (hooksecurefunc and GameTooltip and GameTooltip.SetMerchantItem) then return end
+    hooksecurefunc(GameTooltip, "SetMerchantItem", function(tt, idx)
+        pcall(function()
+            if tt ~= GameTooltip or type(idx) ~= "number" then return end
+            local per = MERCHANT_ITEMS_PER_PAGE or 10
+            local page = (MerchantFrame and MerchantFrame.page) or 1
+            local slot = idx - (page - 1) * per
+            local e = { index = idx, fr = _G["MerchantItem" .. slot] }
+            local parts = {}
+            local price = QG.merchantPrice(e)
+            if price > 0 then parts[#parts + 1] = QG.coinWords(price) end
+            local nc = GetMerchantItemCostInfo and GetMerchantItemCostInfo(idx) or 0
+            for c = 1, (tonumber(nc) or 0) do
+                local _, value, link, name = GetMerchantItemCostItem(idx, c)
+                local what = name or (link and link:match("%[(.-)%]")) or link
+                if what then parts[#parts + 1] = tostring(value or 1) .. " " .. what end
+            end
+            if #parts > 0 then tt:AddLine("Price: " .. table.concat(parts, ", "), 1, 1, 1); tt:Show() end
+        end)
+    end)
+end)
+
 -- the marker itself: four bright bars around the chosen item or line, drawn above the window
 local markFrame
 local function markerOn(target)
@@ -4055,6 +4111,16 @@ local zvTip, zvCmp
 local function tip()
     if not zvTip then
         zvTip = CreateFrame("GameTooltip", "ZenVCITooltip", UIParent, "GameTooltipTemplate")
+        -- v274 (user, 2026-11-30: our box must be SOLID and on top, so nothing shows through it and a flickering game tooltip cannot show behind it; "I dont want to cause a seizure"):
+        -- a fully opaque fill behind the words, and the highest layer
+        pcall(function()
+            local solid = zvTip:CreateTexture(nil, "BACKGROUND", nil, -8)
+            solid:SetPoint("TOPLEFT", zvTip, "TOPLEFT", 3, -3); solid:SetPoint("BOTTOMRIGHT", zvTip, "BOTTOMRIGHT", -3, 3)
+            solid:SetColorTexture(0.04, 0.05, 0.08, 1)
+            zvTip.zvSolid = solid
+            zvTip:SetFrameStrata("TOOLTIP")
+            zvTip:SetFrameLevel(200)
+        end)
         -- v192 (user: "a READ button on the tooltip ... a paler version of our orange"): beside the box, never above it; only on the outline's own tooltip
         pcall(function()
             -- v212 (2026-11-25, user: "too big ... covers buttons", "sticks out like a sore thumb being white block", "read tooltip. it needs to be specific"):
@@ -4083,6 +4149,14 @@ local function tip()
             local ok, f = pcall(CreateFrame, "GameTooltip", "ZenVCICompare" .. k, UIParent, "ShoppingTooltipTemplate")
             if not ok or not f then f = CreateFrame("GameTooltip", "ZenVCICompare" .. k, UIParent, "GameTooltipTemplate") end
             zvCmp[k] = f
+            -- v276 (user: the "Equipped" comparison boxes copied too, built the same way as the big box): solid, on top
+            pcall(function()
+                local solid = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+                solid:SetPoint("TOPLEFT", f, "TOPLEFT", 3, -3); solid:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -3, 3)
+                solid:SetColorTexture(0.04, 0.05, 0.08, 1)
+                f.zvSolid = solid
+                f:SetFrameStrata("TOOLTIP"); f:SetFrameLevel(200)
+            end)
         end
         zvTip.shoppingTooltips = zvCmp
         zvTip:HookScript("OnHide", function() for _, f in ipairs(zvCmp) do f:Hide() end end)
@@ -4099,6 +4173,7 @@ do
     local function copy()
         pcall(function()
             if not gt or not gt:IsShown() then return end
+            QG.hideTok = (QG.hideTok or 0) + 1   -- v273 the game's tooltip is back: a pending hide of the big copy is cancelled
             local t = tip()
             if not t.zvAlphaHook then   -- v229 when our copy goes, the game's tooltip is seen again
                 t.zvAlphaHook = true
@@ -4114,6 +4189,31 @@ do
             local okO, owner = pcall(gt.GetOwner, gt)
             if type(ZENVCI_TIP) == "table" and ZENVCI_TIP.brief and okO and RQ.tipOnBar(owner) then n = 1 end
             local scale = tonumber(ZenVCIExportDB._tipScale) or 1
+            -- v271 the flicker: the game fills its tooltip again many times a second; the big copy is rebuilt only when what it says has changed
+            local gname0 = gt:GetName()
+            local sig = n .. "@" .. scale
+            for i = 1, n do
+                local l0, r0 = _G[gname0 .. "TextLeft" .. i], _G[gname0 .. "TextRight" .. i]
+                sig = sig .. "|" .. tostring(l0 and l0:IsShown() and l0:GetText() or "") .. "\1" .. tostring(r0 and r0:IsShown() and r0:GetText() or "")
+            end
+            -- v276 the game's own "Equipped" comparison boxes (its two shopping tooltips), copied beside the big box; part of the same changed-or-not test
+            local sh = {}
+            for k = 1, 2 do
+                local g = _G["ShoppingTooltip" .. k]
+                if g and g:IsShown() and (g:NumLines() or 0) > 0 then
+                    sh[#sh + 1] = g
+                    local gn = g:GetName()
+                    sig = sig .. "#" .. k
+                    for i = 1, g:NumLines() do
+                        local l1, r1 = _G[gn .. "TextLeft" .. i], _G[gn .. "TextRight" .. i]
+                        sig = sig .. "|" .. tostring(l1 and l1:IsShown() and l1:GetText() or "") .. "\1" .. tostring(r1 and r1:IsShown() and r1:GetText() or "")
+                    end
+                end
+            end
+            if t.zvMirror and t:IsShown() and t.zvSig == sig then
+                return
+            end
+            t.zvSig = sig
             t:SetOwner(UIParent, "ANCHOR_NONE")
             base.ClearLines(t)
             t:SetScale(scale)
@@ -4125,6 +4225,16 @@ do
                 local l, r = _G[gname .. "TextLeft" .. i], _G[gname .. "TextRight" .. i]
                 local lt = l and l:IsShown() and l:GetText() or nil
                 local rt = r and r:IsShown() and r:GetText() or nil
+                if i == 1 and lt and okO and owner then   -- v271 (user: the quest's level, as the quest log's own list shows it): [15] Mura Runetotem
+                    pcall(function()
+                        local qid = owner.questID or (owner.GetParent and owner:GetParent() and owner:GetParent().questID)
+                        if type(qid) == "number" and not lt:find("^%[%d+%]") and C_QuestLog and C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetInfo then
+                            local idx = C_QuestLog.GetLogIndexForQuestID(qid)
+                            local qi = idx and C_QuestLog.GetInfo(idx)
+                            if qi and (tonumber(qi.level) or 0) > 0 then lt = "[" .. qi.level .. "] " .. lt end
+                        end
+                    end)
+                end
                 if lt or rt then
                     local lr, lg, lb = 1, 1, 1
                     local rr, rg, rb = 1, 1, 1
@@ -4138,21 +4248,92 @@ do
             QG.sayLine(t, base.AddLine)   -- v229 the player's words, under the title
             t.zvMirror = true
             t:Show()
+            t:SetAlpha(1)   -- v273 never left half faded in
+            local shownCmp = {}
+            for k, g in ipairs(sh) do
+                local f = zvCmp and zvCmp[k]
+                if f then
+                    f:SetOwner(UIParent, "ANCHOR_NONE")
+                    base.ClearLines(f)
+                    f:SetScale(scale); f:SetClampedToScreen(true)
+                    local gn = g:GetName()
+                    for i = 1, (g:NumLines() or 0) do
+                        local l, r = _G[gn .. "TextLeft" .. i], _G[gn .. "TextRight" .. i]
+                        local lt = l and l:IsShown() and l:GetText() or nil
+                        local rt = r and r:IsShown() and r:GetText() or nil
+                        if lt or rt then
+                            local lr, lg, lb = 1, 1, 1
+                            local rr, rg, rb = 1, 1, 1
+                            if l then lr, lg, lb = l:GetTextColor() end
+                            if r then rr, rg, rb = r:GetTextColor() end
+                            if rt and rt ~= "" then base.AddDoubleLine(f, lt or " ", rt, lr, lg, lb, rr, rg, rb)
+                            elseif i == 1 then base.SetText(f, lt, lr, lg, lb)
+                            else base.AddLine(f, lt, lr, lg, lb, true) end
+                        end
+                    end
+                    if f.CompareHeader then f.CompareHeader:Show() else base.AddLine(f, "Equipped", 0.18, 0.9, 0.84) end
+                    f:Show(); f:SetAlpha(1)
+                    shownCmp[#shownCmp + 1] = f
+                end
+            end
+            for k = #sh + 1, 2 do if zvCmp and zvCmp[k] then zvCmp[k]:Hide() end end
+            if #shownCmp > 0 and QG.placeTips then pcall(QG.placeTips, t, shownCmp, scale) end
             -- v229 (user: "add our mirror back in even at small and ave size and simply HIDE the game's tooltip if ours is active"): shown at every size,
             -- in its own place (never moved up); the game's tooltip is made see-through (not closed) while ours shows, and seen again when ours goes.
-            pcall(function() gt:SetAlpha(0); QG.tipHid = true end)
+            -- v272 (user, 2026-11-30: "I only asked it be made visible because I thought it was the flicker issue ... make it see through again"): see-through again
+            -- v274 (user: "I thought trying to make the games tooltip see through was the REASON for the flicker"): the game's tooltip is no longer touched at all.
+            -- Ours is solid and on top; making the game's see-through fought the game, which sets its own transparency as it shows and hides.
+            if QG.tipHid then QG.tipHid = nil; pcall(gt.SetAlpha, gt, 1) end
         end)
     end
     local function later() if C_Timer and C_Timer.After then C_Timer.After(0, copy) else copy() end end   -- after the game has filled its tooltip
     if gt then
         gt:HookScript("OnShow", later)
-        gt:HookScript("OnHide", function() pcall(function()
+        for k = 1, 2 do   -- v276 the game's comparison boxes appear after the main tooltip: copy again when they show or go
+            local g = _G["ShoppingTooltip" .. k]
+            if g and g.HookScript then g:HookScript("OnShow", later); g:HookScript("OnHide", later) end
+        end
+        -- v273 (user's screenshot series 2026-11-30: the big box and the game's own tooltip took turns, the big one half see-through between): in the Auction House the game
+        -- hides and shows its tooltip many times a second. The big copy now waits a moment before going, and is kept (not rebuilt) if the game's comes straight back.
+        local function realHide() pcall(function()
             if QG.tipHid then QG.tipHid = nil; gt:SetAlpha(1) end   -- v229 the game's tooltip is never left see-through
             if zvTip and zvTip.zvMirror then zvTip.zvMirror = nil; zvTip:Hide() end
+        end) end
+        gt:HookScript("OnHide", function() pcall(function()
+            QG.hideTok = (QG.hideTok or 0) + 1
+            local my = QG.hideTok
+            if C_Timer and C_Timer.After then
+                C_Timer.After(0.25, function() if QG.hideTok == my and not gt:IsShown() then realHide() end end)
+            else realHide() end
         end) end)
         if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and TooltipDataProcessor.AllTypes then
             TooltipDataProcessor.AddTooltipPostCall(TooltipDataProcessor.AllTypes, function(tt) if tt == gt then later() end end)   -- the tooltip changed while shown
         end
+        -- v275 (user, 2026-11-30: "we need to eliminate the REASON for the flicker", "add the log and I'll test"): LOG ONLY, no behaviour. Every show, hide and
+        -- transparency change of the game's tooltip and of ours, with the time (to the thousandth of a second), kept in the saved data as ZenVCIExportDB._tipFlick
+        -- (the last 400). It shows which tooltip starts the flicker.
+        pcall(function()
+            local function note(ev)
+                local l = ZenVCIExportDB._tipFlick or {}; ZenVCIExportDB._tipFlick = l
+                local own = ""
+                pcall(function() local o = gt:GetOwner(); own = o and (o.GetName and o:GetName() or tostring(o:GetObjectType())) or "-" end)
+                l[#l + 1] = string.format("%.3f %s | game shown=%s a=%.2f lines=%s owner=%s | ours shown=%s a=%.2f", GetTime and GetTime() or 0, ev,
+                    tostring(gt:IsShown()), gt:GetAlpha() or 0, tostring(gt:NumLines()), own, tostring(zvTip and zvTip:IsShown()), zvTip and zvTip:GetAlpha() or 0)
+                while #l > 400 do table.remove(l, 1) end
+            end
+            gt:HookScript("OnShow", function() pcall(note, "game OnShow") end)
+            gt:HookScript("OnHide", function() pcall(note, "game OnHide") end)
+            hooksecurefunc(gt, "SetAlpha", function() pcall(note, "game SetAlpha") end)
+            hooksecurefunc(gt, "Hide", function() pcall(note, "game Hide() call") end)
+            hooksecurefunc(gt, "Show", function() pcall(note, "game Show() call") end)
+            local function watchOurs()
+                if not zvTip or zvTip.zvWatched then return end
+                zvTip.zvWatched = true
+                zvTip:HookScript("OnShow", function() pcall(note, "ours OnShow") end)
+                zvTip:HookScript("OnHide", function() pcall(note, "ours OnHide") end)
+            end
+            if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(1, function() pcall(watchOurs) end) end
+        end)
     end
 end
 
@@ -4280,6 +4461,7 @@ local function placeTips(t, shown, scale)
     x = (UIParent:GetWidth() - rowW) / 2
     for _, f in ipairs(boxes) do put(f, x, y); x = x + size(f) + gap end
 end
+QG.placeTips = placeTips   -- v276 the mirror of the game's tooltip uses it for the copied comparison boxes
 local function markerOff() disarm(); unhover(); if markFrame then markFrame:Hide() end end
 
 -- v83 (2026-11-09, user: the Auction House by VOICE only, "select" and "back" first). The add-on never clicks the game's windows itself (that brought
@@ -5223,11 +5405,12 @@ local function lightUp(list)
                 t:SetMerchantItem(e.index)
                 -- v191 (user: "in shops when using MOVE, no price is mirrored"): the vendor's price, in the game's own money words, or what it costs in items
                 pcall(function()
-                    local price, qty
-                    if C_MerchantFrame and C_MerchantFrame.GetItemInfo then local i = C_MerchantFrame.GetItemInfo(e.index); if i then price, qty = i.price, i.stackCount end end
-                    if price == nil and GetMerchantItemInfo then local _, _, p, q = GetMerchantItemInfo(e.index); price, qty = p, q end
+                    local qty
+                    if C_MerchantFrame and C_MerchantFrame.GetItemInfo then local i = C_MerchantFrame.GetItemInfo(e.index); if i then qty = i.stackCount end end
+                    if qty == nil and GetMerchantItemInfo then local _, _, _, q = GetMerchantItemInfo(e.index); qty = q end
+                    local price = QG.merchantPrice(e)
                     local parts = {}
-                    if (tonumber(price) or 0) > 0 then parts[#parts + 1] = (GetCoinText and GetCoinText(price, " ")) or (tostring(price) .. " copper") end
+                    if price > 0 then parts[#parts + 1] = QG.coinWords(price) end
                     local nc = GetMerchantItemCostInfo and GetMerchantItemCostInfo(e.index) or 0
                     for c = 1, (tonumber(nc) or 0) do
                         local _, value, link, name = GetMerchantItemCostItem(e.index, c)
@@ -5307,6 +5490,14 @@ local function lightUp(list)
                 t:AddLine(e.closed and "Closed: say {Select:select} to open it" or "Open: say {Select:select} to close it", 1, 0.74, 0.85)
             elseif e.questID and (mark.kind == "qlog" or mark.kind == "qmap") then   -- v124 a quest in the quest log or on the map
                 t:SetText(tostring(e.name), 1, 1, 1)
+                -- v266 (user, 2026-11-30: quest level in the quest log tooltip while moving)
+                pcall(function()
+                    local lvl
+                    local idx = C_QuestLog and C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetLogIndexForQuestID(e.questID)
+                    if idx and C_QuestLog.GetInfo then local qi = C_QuestLog.GetInfo(idx); lvl = qi and qi.level end
+                    if not lvl and idx and GetQuestLogTitle then lvl = select(2, GetQuestLogTitle(idx)) end
+                    if (tonumber(lvl) or 0) > 0 then t:AddLine(QG.tr("Level {0}"):gsub("{0}", tostring(lvl)), 1, 0.82, 0) end
+                end)
                 local obj = C_QuestLog and C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(e.questID)
                 for _, o in ipairs(type(obj) == "table" and obj or {}) do
                     if o.text and o.text ~= "" then t:AddLine((o.finished and "Done: " or "") .. o.text, o.finished and 0.6 or 1, o.finished and 0.6 or 1, o.finished and 0.6 or 1, true) end
@@ -5874,6 +6065,31 @@ local function taxiSlots()
     return list
 end
 local ahLowest = {}   -- v82: item ID -> lowest price seen in the first results list (read only)
+-- v270 (user, 2026-11-30: a price on the mouse-hover tooltip in the Auction House, "the thing that is safe"): READ ONLY. When the game's own tooltip shows an item
+-- while the Auction House is open, the lowest price the game ALREADY loaded for that item (its own browse results, or one VCFI read earlier) is added as a line.
+-- VCFI sends no search, buys nothing and bids on nothing; an item with no loaded price gets no line. The mirror then copies the line into the big box.
+pcall(function()
+    if not (TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item) then return end
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt, data)
+        pcall(function()
+            if tt ~= GameTooltip or not ahOpen() or type(data) ~= "table" then return end
+            local id = tonumber(data.id)
+            if not id then return end
+            local low
+            if C_AuctionHouse and C_AuctionHouse.GetBrowseResults then
+                local res = C_AuctionHouse.GetBrowseResults()
+                for _, r in ipairs(type(res) == "table" and res or {}) do
+                    if r.itemKey and r.itemKey.itemID == id and tonumber(r.minPrice) then low = tonumber(r.minPrice) break end
+                end
+            end
+            low = low or ahLowest[id]
+            if low and low > 0 then
+                tt:AddLine("Lowest in the Auction House: " .. QG.coinWords(low), 1, 0.82, 0)
+                tt:Show()
+            end
+        end)
+    end)
+end)
 -- v219 the line of tabs (Buy, Sell, Auctions) under the lists, and the Sell screen shown now
 ZenVCIAHS = { TABS = 1000 }
 function ZenVCIAHS.sellFrame()
@@ -8419,10 +8635,8 @@ local function buyThatStep()
     markColor(MARK_TEAL)
     local cost   -- v191 the price in the question
     pcall(function()
-        local price
-        if C_MerchantFrame and C_MerchantFrame.GetItemInfo then local i = C_MerchantFrame.GetItemInfo(e.index); price = i and i.price end
-        if price == nil and GetMerchantItemInfo then local _, _, p = GetMerchantItemInfo(e.index); price = p end
-        if (tonumber(price) or 0) > 0 then cost = (GetCoinText and GetCoinText(price, " ")) or (tostring(price) .. " copper") end
+        local price = QG.merchantPrice(e)
+        if price > 0 then cost = QG.coinWords(price) end
     end)
     if cost then say1(QG.tr("buy {0} for {1}? say {Buy:buy} again to buy it"):gsub("{0}", function() return tostring(e.name) end):gsub("{1}", function() return cost end))
     else say1("buy " .. tostring(e.name) .. "? say {Buy:buy} again to buy it") end
@@ -9071,7 +9285,8 @@ local function selectStep()
             return
         end
         if merchantOpen() and mark.kind == "merchant" then
-            buyStep(); rec.acted = "vendor: bought the item VCFI points at"
+            -- v267 (user, 2026-11-30: "buying from vendors MUST retain its confirmation"): select used to buy at once; now it asks first, like buy that
+            buyThatStep(); rec.acted = "vendor: asked to confirm buying the item VCFI points at (say select or buy that again to buy)"
             return
         end
         if up("QuestFrameGreetingPanel") then   -- v122 the quest greeting list

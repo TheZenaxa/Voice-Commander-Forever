@@ -5,6 +5,42 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.384 and VCFI 0.10.384 (tooltip prices and quest levels, no flicker, grouped resource names)
+
+Published 2026-11-30 22:55 US Mountain Standard Time
+
+**Tooltips**
+- A quest in the quest log shows its level, like the log's own list: [15] Quest Name. With MOVE the box also has a Level line.
+- A vendor item's tooltip shows its price (gold, silver, copper, or the items it costs), with or without MOVE.
+- In the Auction House, a hovered item shows the lowest price the game has already loaded for it. VCF sends no searches and buys or bids on nothing.
+- The big tooltip box now has a solid background and sits on top, and it no longer flickers when the game hides and shows its own tooltip many times a second (seen in the Auction House).
+- The game's "Equipped" comparison boxes are copied beside the big box too, built the same way.
+
+**Buying**
+- At a vendor, "select" no longer buys at once. It asks first ("buy X for Y?") and buys when you say select or buy that again within 30 seconds, the same as "buy that".
+
+**Things named in front of you (ore, herbs, chests and more)**
+- The list in the Control Panel is sorted into groups: ore and herbs, chests and crates, services (mailbox, barber, portals), things to read, quest objects and other things you can use, and chairs, furniture and scenery.
+- Each group has a tick box for the whole group, and each name keeps its own tick box and sound.
+- Names sort themselves. A "Move..." button on each name moves it to another group, and "Back to automatic" lets go of it.
+
+**Also**
+- The FAQ section about a separate fog and brightness add-on was removed: VCF and VCFI do not use it and are not affected by it.
+- VCFI: new screen text from this release shows in English for now.
+- Helper add-ons: VCF 276, VCFI 222. After installing, /RELOAD twice.
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `A4BB9832D446B9974DC4BE688C23CA05759914AF696AEB8A3FB3003B0423C6F6`
+- VCFI.SETUP.exe: `E22427ED3016EB4C4DFE8BE19420F17F8210A7204C23885D9D2A9E530D6359C6`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `FE2D56344334F55C584E54BBF71858A185ECB0198783D23971AC9DC276855E8A`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `F43EA404D6270A504FDC3F99AD4E7DB2F1FCC5BB41D8E8FBEEBC2E6E7293C2D3`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.370 and VCFI 0.10.370 (VCFI dictation words in your own language)
 
 Published 2026-11-30 19:11 US Mountain Standard Time
