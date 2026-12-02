@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "224"
+local VERSION = "225"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -4306,8 +4306,14 @@ do
                 C_Timer.After(0.25, function() if QG.hideTok == my and not gt:IsShown() then realHide() end end)
             else realHide() end
         end) end)
-        if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and TooltipDataProcessor.AllTypes then
-            TooltipDataProcessor.AddTooltipPostCall(TooltipDataProcessor.AllTypes, function(tt) if tt == gt then later() end end)   -- the tooltip changed while shown
+        -- v225 (same as VCF helper 279): the "changed while shown" post-call is put on every tooltip type EXCEPT Unit, so none of this add-on's code runs inside the
+        -- game's own unit-tooltip update. A target's tooltip is still copied (the OnShow / OnHide hooks above still fire for it).
+        if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
+            if Enum and type(Enum.TooltipDataType) == "table" then   -- (no new locals here: the main chunk is at Lua's 200-local limit)
+                for name, kind in pairs(Enum.TooltipDataType) do
+                    if name ~= "Unit" and type(kind) == "number" then pcall(TooltipDataProcessor.AddTooltipPostCall, kind, function(tt) if tt == gt then later() end end) end
+                end
+            end
         end
         -- v275 (user, 2026-11-30: "we need to eliminate the REASON for the flicker", "add the log and I'll test"): LOG ONLY, no behaviour. Every show, hide and
         -- transparency change of the game's tooltip and of ours, with the time (to the thousandth of a second), kept in the saved data as ZenVCIExportDB._tipFlick
@@ -7561,6 +7567,20 @@ do
         for n, r in pairs(((db()[kind] or {})[id]) or {}) do if type(r) == "table" and (known[n] or not (kind == "npcs" and petLike(n))) then out[n] = r end end
         return out
     end
+    -- v225 (2026-12-02, same fix as VCF helper 280; user: a BUZZING noise only while something is targeted; the game's tooltip HealthBar failed with "a secret number
+    -- value, while execution tainted by" this add-on): about once a second learnNear put the TARGET into a hidden tooltip of our own built from the game's template
+    -- (GT.scan:SetUnit). That template carries a health bar, and filling it from add-on code makes the game's health code fail. The unit's tooltip lines are now read
+    -- as plain data (C_TooltipInfo.GetUnit): no frame, no health bar. If the game has no such call, nothing is read.
+    function GT.unitLine(u, i)   -- (a field, not a local: the main chunk is near Lua's 200-local limit)
+        local tx
+        pcall(function()
+            if not (C_TooltipInfo and C_TooltipInfo.GetUnit) then return end
+            local d = C_TooltipInfo.GetUnit(u)
+            local ln = d and d.lines and d.lines[i]
+            if ln and type(ln.leftText) == "string" then tx = ln.leftText end
+        end)
+        return tx
+    end
     local function isCompanion(u)
         local bad = false
         pcall(function()
@@ -7568,10 +7588,8 @@ do
             local ct = UnitCreatureType and UnitCreatureType(u)
             if ct == "Totem" then bad = true return end   -- (the game's own critters are "Non-combat Pet" too: they are kept)
             if UnitIsOtherPlayersPet and UnitIsOtherPlayersPet(u) then bad = true return end
-            if not GT.scan then GT.scan = CreateFrame("GameTooltip", "ZenVCIGotoScan", nil, "GameTooltipTemplate"); GT.scan:SetOwner(WorldFrame, "ANCHOR_NONE") end
-            GT.scan:ClearLines(); GT.scan:SetUnit(u)
-            for i = 2, math.min(4, GT.scan:NumLines()) do
-                local t2 = _G["ZenVCIGotoScanTextLeft" .. i]; local tx = t2 and t2:GetText()
+            for i = 2, 4 do
+                local tx = GT.unitLine(u, i)
                 if type(tx) == "string" and (tx:find("'s Pet") or tx:find("'s Companion") or tx:find("'s Minion") or tx:find("'s Guardian")) then bad = true return end
             end
         end)
@@ -7600,9 +7618,7 @@ do
                 if not near then return end
                 if isCompanion(u) then return end   -- v249 no pets, companions, minions or guardians
                 GT.learnKind("npcs", UnitName(u))
-                if not GT.scan then GT.scan = CreateFrame("GameTooltip", "ZenVCIGotoScan", nil, "GameTooltipTemplate"); GT.scan:SetOwner(WorldFrame, "ANCHOR_NONE") end
-                GT.scan:ClearLines(); GT.scan:SetUnit(u)
-                local t2 = _G["ZenVCIGotoScanTextLeft2"]; local tx = t2 and t2:GetText()
+                local tx = GT.unitLine(u, 2)   -- v225 read as data, never through a tooltip frame (see GT.unitLine)
                 if type(tx) == "string" and tx ~= "" and not GT.isLevel(tx) then local tl = tx:gsub("^<", ""):gsub(">$", ""); GT.learnPlace(TITLE[tl] or tl, true) end
             end)
         end
@@ -8375,9 +8391,10 @@ do
         end)
         if not shown and GT.map then GT.map:Hide() end
     end
-    local acc = 0
-    local gf = CreateFrame("Frame")
-    gf:SetScript("OnUpdate", function(_, el) acc = acc + (el or 0); if acc < 0.05 then return end; acc = 0; pcall(GT.tick) end)
+    -- v225 (2026-12-02): the counter lives in GT, not in two new locals. With them the main chunk had MORE than WoW's Lua limit of 200 locals and the whole
+    -- helper failed to load ("main function has more than 200 local variables"; found with a Lua 5.1 check, true since the 12-01 port). Same behaviour.
+    GT.acc = 0
+    CreateFrame("Frame"):SetScript("OnUpdate", function(_, el) GT.acc = GT.acc + (el or 0); if GT.acc < 0.05 then return end; GT.acc = 0; pcall(GT.tick) end)
 end
 local function moveStep(dir)
     if EM.on then EM.nudge(dir) return end   -- v120 edit layout

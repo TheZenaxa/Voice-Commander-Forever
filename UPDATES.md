@@ -5,6 +5,33 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.390 and VCFI 0.10.390 (target buzz and Lua errors fixed, VCFI Helper loads again)
+
+Published 2026-12-02 03:00 US Mountain Standard Time
+
+**Fixed: a buzzing sound and a flood of Lua errors while something is targeted (VCF and VCFI)**
+- About once a second, the GO TO feature reads the title of what is near you (for example "<Flight Master>") so it can learn where people are. It did this by filling a hidden tooltip of its own with your target. That hidden tooltip has a health bar, and the game does not let add-on code fill a target's health in, so the game raised an error every second while you had a target ("attempt to compare local 'value' (a secret number value, while execution tainted by ...)"). For the author this was heard as a buzzing sound that stopped when the target was cleared, and after enough errors the game offered to disable add-ons.
+- The title is now read as plain text from the game, with no hidden tooltip and no health bar. GO TO learns the same things as before.
+- The big tooltip copy no longer asks to be told about changes inside the game's own target tooltip. It still copies your target's tooltip when it appears.
+- Confirmed in the game by the author for VCF: the buzzing stopped and no new errors were written down. VCFI has the same change, not yet tried in the game.
+
+**Fixed: the VCFI Helper did not load (VCFI only)**
+- Since 0.10.384 the VCFI Helper add-on was one name over a limit of the game's Lua language (at most 200 top-level names in one file), so the game very likely refused to load it at all, and VCFI voice commands that need the helper did nothing. Two lines now keep a counter inside the add-on's own table instead; it behaves the same and the file loads cleanly when checked with the same Lua version the game uses. If you use VCFI and voice commands did not work since 0.10.384, please update and reload twice.
+
+**Helper add-ons:** VCF 280, VCFI 225. Their code is in the add-on-code folder of this page.
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `40C3EABD67BE4BFDCA532323E67D1C4DB44185BA7F2A97035A6030720B9223D5`
+- VCFI.SETUP.exe: `BF94B895CBAA6E14ABDEE0CD4172F1F7F57BD0E0BD515E2A3A35052EA05971FE`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.389 and VCFI 0.10.389 (the small in-game VCF Guide add-on)
 
 Published 2026-12-01 01:42 US Mountain Standard Time

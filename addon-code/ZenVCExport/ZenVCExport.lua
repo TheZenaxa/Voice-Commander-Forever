@@ -49,7 +49,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "278"
+local VERSION = "280"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -4289,8 +4289,22 @@ do
                 C_Timer.After(0.25, function() if QG.hideTok == my and not gt:IsShown() then realHide() end end)
             else realHide() end
         end) end)
-        if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and TooltipDataProcessor.AllTypes then
-            TooltipDataProcessor.AddTooltipPostCall(TooltipDataProcessor.AllTypes, function(tt) if tt == gt then later() end end)   -- the tooltip changed while shown
+        -- v279 (2026-12-02, user: a BUZZING noise only while something is targeted; the game's saved Lua errors showed "attempt to compare local 'value' (a secret number value,
+        -- while execution tainted by 'ZenVCExport')" in HealthBar_OnValueChanged 690 times in 16 minutes): a post-call on EVERY tooltip type runs this add-on's code inside the
+        -- game's own unit-tooltip update, which taints the target's health bar. The post-call is now put on every type EXCEPT Unit. A target's tooltip is still copied
+        -- (the OnShow / OnHide hooks above still fire for it); only the "changed while shown" refresh is skipped for units.
+        if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
+            local function onChanged(tt) if tt == gt then later() end end   -- the tooltip changed while shown
+            local added = 0
+            if Enum and type(Enum.TooltipDataType) == "table" then
+                for name, kind in pairs(Enum.TooltipDataType) do
+                    if name ~= "Unit" and type(kind) == "number" then
+                        local okAdd = pcall(TooltipDataProcessor.AddTooltipPostCall, kind, onChanged)
+                        if okAdd then added = added + 1 end
+                    end
+                end
+            end
+            if added == 0 then ZenVCExportDB._tipPostCall = "none added (no types found); OnShow copy only" else ZenVCExportDB._tipPostCall = added .. " types, Unit left out" end
         end
         -- v275 (user, 2026-11-30: "we need to eliminate the REASON for the flicker", "add the log and I'll test"): LOG ONLY, no behaviour. Every show, hide and
         -- transparency change of the game's tooltip and of ours, with the time (to the thousandth of a second), kept in the saved data as ZenVCExportDB._tipFlick
@@ -7516,6 +7530,20 @@ do
         for n, r in pairs(((db()[kind] or {})[id]) or {}) do if type(r) == "table" and (known[n] or not (kind == "npcs" and petLike(n))) then out[n] = r end end
         return out
     end
+    -- v280 (2026-12-02, user: a BUZZING noise only while something is targeted; 717 copies of "attempt to compare local 'value' (a secret number value, while execution
+    -- tainted by 'ZenVCExport')" in the game's tooltip HealthBar): about once a second learnNear put the TARGET into a hidden tooltip of our own built from the game's
+    -- template (GT.scan:SetUnit). That template carries a health bar, and filling it from add-on code makes the game's health code compare a hidden number and fail.
+    -- The unit's tooltip lines are now read as plain data (C_TooltipInfo.GetUnit): no frame, no health bar. If the game has no such call, nothing is read.
+    function GT.unitLine(u, i)   -- (a field, not a local: the main chunk is at Lua's 200-local limit)
+        local tx
+        pcall(function()
+            if not (C_TooltipInfo and C_TooltipInfo.GetUnit) then return end
+            local d = C_TooltipInfo.GetUnit(u)
+            local ln = d and d.lines and d.lines[i]
+            if ln and type(ln.leftText) == "string" then tx = ln.leftText end
+        end)
+        return tx
+    end
     local function isCompanion(u)
         local bad = false
         pcall(function()
@@ -7523,10 +7551,8 @@ do
             local ct = UnitCreatureType and UnitCreatureType(u)
             if ct == "Totem" then bad = true return end   -- (the game's own critters are "Non-combat Pet" too: they are kept)
             if UnitIsOtherPlayersPet and UnitIsOtherPlayersPet(u) then bad = true return end
-            if not GT.scan then GT.scan = CreateFrame("GameTooltip", "ZenVCGotoScan", nil, "GameTooltipTemplate"); GT.scan:SetOwner(WorldFrame, "ANCHOR_NONE") end
-            GT.scan:ClearLines(); GT.scan:SetUnit(u)
-            for i = 2, math.min(4, GT.scan:NumLines()) do
-                local t2 = _G["ZenVCGotoScanTextLeft" .. i]; local tx = t2 and t2:GetText()
+            for i = 2, 4 do
+                local tx = GT.unitLine(u, i)
                 if type(tx) == "string" and (tx:find("'s Pet") or tx:find("'s Companion") or tx:find("'s Minion") or tx:find("'s Guardian")) then bad = true return end
             end
         end)
@@ -7555,9 +7581,7 @@ do
                 if not near then return end
                 if isCompanion(u) then return end   -- v249 no pets, companions, minions or guardians
                 GT.learnKind("npcs", UnitName(u))
-                if not GT.scan then GT.scan = CreateFrame("GameTooltip", "ZenVCGotoScan", nil, "GameTooltipTemplate"); GT.scan:SetOwner(WorldFrame, "ANCHOR_NONE") end
-                GT.scan:ClearLines(); GT.scan:SetUnit(u)
-                local t2 = _G["ZenVCGotoScanTextLeft2"]; local tx = t2 and t2:GetText()
+                local tx = GT.unitLine(u, 2)   -- v280 read as data, never through a tooltip frame (see unitLine)
                 if type(tx) == "string" and tx ~= "" and not tx:find("^Level") then local tl = tx:gsub("^<", ""):gsub(">$", ""); GT.learnPlace(TITLE[tl] or tl, true) end
             end)
         end
