@@ -49,7 +49,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "280"
+local VERSION = "281"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -7448,10 +7448,10 @@ do
     function GT.npcTitle()
         local title
         pcall(function()
-            if not GT.scan then GT.scan = CreateFrame("GameTooltip", "ZenVCGotoScan", nil, "GameTooltipTemplate"); GT.scan:SetOwner(WorldFrame, "ANCHOR_NONE") end
-            GT.scan:ClearLines(); GT.scan:SetUnit("npc")
-            for i = 2, math.min(3, GT.scan:NumLines()) do
-                local t2 = _G["ZenVCGotoScanTextLeft" .. i]; local tx = t2 and t2:GetText()
+            -- v281 (2026-12-02, user asked after v280): the NPC you are talking to is read as plain data too (GT.unitLine), never through a hidden tooltip with a
+            -- health bar, so talking to an NPC cannot raise the same "secret number value" error the target did
+            for i = 2, 3 do
+                local tx = GT.unitLine("npc", i)
                 if type(tx) == "string" and tx ~= "" and not tx:find("^Level") then title = tx:gsub("^<", ""):gsub(">$", ""); break end
             end
         end)

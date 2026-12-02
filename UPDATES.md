@@ -5,6 +5,29 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.391 and VCFI 0.10.391 (talking to an NPC can no longer raise the tooltip error)
+
+Published 2026-12-02 03:07 US Mountain Standard Time
+
+**Fixed ahead of time: talking to an NPC (VCF and VCFI)**
+- When you talk to an NPC, GO TO reads their title (for example "Flight Master") to learn where they stand. Like the target in 0.10.390, it did this by filling a hidden tooltip of its own, which could raise the same "secret number value" Lua error. It now reads the title as plain text from the game. GO TO learns the same things as before.
+- Neither helper fills a hidden tooltip with a person or creature anywhere any more.
+- Checked outside the game (both helpers load with the same Lua version the game uses, and titles are read correctly). Not yet tried in the game.
+
+**Helper add-ons:** VCF 281, VCFI 226. Their code is in the add-on-code folder of this page.
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `3250C515BE822259938886D1FFE3DCE6E422AA72AF865C74A8553EA80AAD3623`
+- VCFI.SETUP.exe: `AEB7EA87ABBF4B6BE28F7D6D39BBC9BCF046C8F723653E7BD1A09DA090F23937`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.390 and VCFI 0.10.390 (target buzz and Lua errors fixed, VCFI Helper loads again)
 
 Published 2026-12-02 03:00 US Mountain Standard Time
