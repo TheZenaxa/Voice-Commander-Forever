@@ -5,6 +5,55 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.420 (more accurate listening, new-character reloads, tooltip box starts big, quest page buttons); VCFI stays 0.10.393
+
+Published 2026-12-03 00:21 US Mountain Standard Time
+
+**VCFI is not updated in this release.** Its files here are the same VCFI 0.10.393 as before. VCFI gets these changes next.
+
+**More accurate: the second listener (VCF)**
+- Second chance now starts ON, and the Whisper speech model now comes inside the installer (about 148 MB larger). This is done to preserve accuracy.
+- One-sound words like loot and foe go through only when the second listener agrees, so background noise and barking dogs are less likely to fire them.
+- Untick Second chance for about a third of a second more speed.
+
+**New characters (VCF)**
+- The installer has a BEFORE YOU PLAY page: turn on the game's Text to Speech before you enter the game (if the SPOKEN add-on is on, its voices are used where it has them), then reload twice after the zone introduction.
+- A new character gets a box in the game asking for reload 1 of 2, then reload 2 of 2, with first steps. It waits until the game's opening scenes and voiced lore have finished.
+- Reading the outlined thing's tooltip aloud, reading other tooltips aloud, and reading ore and herbs aloud now start ON for new players. The FAQ says how to turn each one off. Existing settings are not changed.
+- Setup's last page and the installer's last page now say to reload twice.
+- Tried in the game: the first-login box and both reloads.
+
+**CLICK ON THE GAME SCREEN (VCF)**
+- When the game is not the window in front and VCF is listening, VCF draws a box over the game telling you to click on the game screen. It only tells; it never takes the mouse or keyboard. It goes away when the game is in front. Seen in the game.
+
+**The tooltip box (VCF)**
+- It now starts at box big. Say "box average" or "box small" to change it.
+- Every title in the box is white, and every outlined thing has a Say line telling you what to say. No grey text.
+
+**The quest log (VCF)**
+- On a quest's own page (Back, Abandon, Share, Track), START MOVE now works and outlines each button; SELECT presses it. Before, it said there were no quests. Tried in the game: it works.
+- On the list of quests, the tooltip box now says you can also say abandon quest, share quest or link quest right there.
+
+**Screen readers (VCF)**
+- Colour pickers, the command list, the WHAT WAS HEARD list and the KEY TEST button now have names a screen reader can read. Checked with Windows' own accessibility reading, not yet with a screen reader in use.
+
+**Also:** a short word is heard a little sooner, the FAQ has more glossary links, and the GO TO map that comes with the helper grew.
+
+**Helper add-ons:** VCF 296, VCFI 227. Their code is in the add-on-code folder of this page.
+
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `D284C6856123F4496D504BAB1DF8ED43B61A05F3340D0D13CC97B819F6F1B21B`
+- VCFI.SETUP.exe: `A4C833FF3638267E7569D7B247FB3C3E0332121E222C4AAF2FA6B6676855C530`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.393 and VCFI 0.10.393 (a quest reward can be chosen by voice; the talk command is removed)
 
 Published 2026-12-02 18:49 US Mountain Standard Time
