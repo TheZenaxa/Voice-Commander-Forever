@@ -224,7 +224,6 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 Built, waiting for the author to try them in the game (VCF):
 
 - Automatic reloads ("Do the reloads for me") and the reload notice for a new character
-- The buttons on the "Is everything ready?" page
 - GO TO with Questie and the shared pool of places
 - The guild bank by voice
 
