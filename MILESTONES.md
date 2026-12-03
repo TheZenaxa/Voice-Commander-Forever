@@ -79,7 +79,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - Choosing a quest reward by voice
 - VCFI has trade, mail, the bank, move that, tick yes and tick no, and the camera tilt
 - Follow a friendly (start walk / stop walk), walk 1 to 3, and snap cam
-- NPCs by voice: say friend first, then talk or shop
+- NPCs by voice: say friend first, then shop
 
 ## Milestone 8: Keys and your voice (10 to 11 November 2026)
 

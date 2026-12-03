@@ -5,6 +5,35 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.393 and VCFI 0.10.393 (a quest reward can be chosen by voice; the talk command is removed)
+
+Published 2026-12-02 18:49 US Mountain Standard Time
+
+**Fixed: choosing a quest reward (VCF and VCFI)**
+- When a quest offers several rewards, saying "select" on the one you moved to now picks it in the game, and "complete" hands the quest in with that reward. Before, the outline moved but the game did not register the choice, and it said "You must choose a reward."
+- Tried in the game with VCF: it works. VCFI has the same change, checked outside the game only.
+
+**Removed: the "talk" command (VCF and VCFI)**
+- The word "talk" is no longer a command. A short word like it can be set off by room noise. "Loot" and "shop" stay, and they press the same game key.
+- A character that already has a sheet keeps an old "talk" entry that is simply not used any more. A few lines of help text may still say to say "talk": say "loot" or "shop" instead.
+
+**Also:** the GO TO map that comes with the helper grew.
+
+**Helper add-ons:** VCF 282, VCFI 227. Their code is in the add-on-code folder of this page.
+
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `0CB941CB292EDDEEE7FC9350D89FDBB8B5AA3E232E82A6962768238C7A31E9B0`
+- VCFI.SETUP.exe: `A4C833FF3638267E7569D7B247FB3C3E0332121E222C4AAF2FA6B6676855C530`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.391 and VCFI 0.10.391 (talking to an NPC can no longer raise the tooltip error)
 
 Published 2026-12-02 03:07 US Mountain Standard Time

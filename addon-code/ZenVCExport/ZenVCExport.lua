@@ -49,7 +49,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "281"
+local VERSION = "282"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -2588,6 +2588,10 @@ local function questStep()
         rec.acted = "quest list: " .. (e and QG.pick(e) or (QG.first() or "no quest lines found"))
         ZenVCExportDB._quest = rec
         return
+    end
+    -- v282 several rewards and none chosen yet, but one is outlined: choose that one now, so the game's Complete Quest button does not refuse ("You must choose a reward")
+    if QG.rewardPick and (GetNumQuestChoices and GetNumQuestChoices() or 0) > 1 and QuestInfoFrame and (QuestInfoFrame.itemChoice or 0) == 0 then
+        pcall(QG.rewardPick, "complete")
     end
     for _, n in ipairs(QUEST_BUTTONS) do
         local btn = _G[n]
@@ -5273,6 +5277,16 @@ local function lightUp(list)
         end) end
         if mark.kind == "qreward" then pcall(function()   -- v106 select is the game's own click on the reward
             mailSelTarget = e.fr; aimKey("/click zenvcselect", "ZenVCMailSelect", e.fr)
+            -- v282 the aimed click alone did not choose the reward on Forever: once the select key has been pressed, the add-on clicks the outlined reward itself
+            local sc = _G.ZenVCMailSelect
+            if sc and not sc.zvQrHook then sc.zvQrHook = true; sc:HookScript("PostClick", function()
+                if C_Timer and C_Timer.After then C_Timer.After(0.15, function() pcall(function()
+                    if mark.kind == "qreward" and TM.qrewardOpen() then
+                        QG.rewardPick("select")
+                        lightUp(TM.qrewardSlots())
+                    end
+                end) end) end
+            end) end
         end) end
         if mark.kind == "bank" or mark.kind == "gbank" then pcall(function()   -- v100 a bank tab: select is the game's own click on it (v104 guild bank too)
             if e.bankTab or e.bankBtn then mailSelTarget = e.fr; aimKey("/click zenvcselect", "ZenVCMailSelect", e.fr)
@@ -7237,6 +7251,33 @@ C_Timer.NewTicker(0.5, function()
     end)
 end)
 
+-- v282 (2026-12-02, user: "it is supposed to select that and complete"): choosing the outlined quest reward. In the game the aimed secure click of select did not
+-- register on Forever (saved data: "2 of 2 choices, chosen 0" after two selects, then the game said "You must choose a reward"). So the add-on now clicks the
+-- outlined reward ITSELF (a quest reward is an ordinary button, not a protected one): the button's own click, else the game's own item-click function, else the
+-- choice is set directly. Called after select and before complete. Leaves a note in the saved data (_rewardPick) of what was tried and what the game chose.
+function QG.rewardPick(why)
+    local note = date("%H:%M:%S") .. " " .. tostring(why) .. ": "
+    local ok, err = pcall(function()
+        if not (mark.kind == "qreward" and TM.qrewardOpen()) then note = note .. "no outlined reward" return end
+        local list = TM.qrewardSlots()
+        local e = list[math.min(math.max(mark.i or 0, 1), #list)]
+        if not (e and e.fr and e.qchoice) then note = note .. "nothing outlined" return end
+        local function chosen() return QuestInfoFrame and QuestInfoFrame.itemChoice or 0 end
+        note = note .. "reward " .. e.qchoice .. ", chosen before " .. chosen()
+        if chosen() == e.qchoice then note = note .. ", already chosen" return end
+        if e.fr.Click then local okc, errc = pcall(e.fr.Click, e.fr); note = note .. ", Click " .. (okc and "ok" or ("failed: " .. tostring(errc))) end
+        if chosen() ~= e.qchoice and QuestInfoItem_OnClick then
+            local okc, errc = pcall(QuestInfoItem_OnClick, e.fr); note = note .. ", QuestInfoItem_OnClick " .. (okc and "ok" or ("failed: " .. tostring(errc)))
+        end
+        if chosen() ~= e.qchoice and QuestInfoFrame then
+            QuestInfoFrame.itemChoice = e.qchoice; note = note .. ", set directly"
+        end
+        note = note .. ", chosen after " .. chosen()
+    end)
+    if not ok then note = note .. "error: " .. tostring(err) end
+    ZenVCExportDB._rewardPick = note
+    return ok
+end
 -- v139 the reward window opened from an NPC's quest list (select on the turn-in): the list's outline is gone, so a move starts on the rewards (true = done)
 function QG.rewardStart()
     if not (mark.kind == nil or mark.kind == "qgreet" or mark.kind == "gossip") then return false end
