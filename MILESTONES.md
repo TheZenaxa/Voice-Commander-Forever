@@ -182,7 +182,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 
 - GO TO and a lighted path in the six capitals that learns as you play (VCF, EXPERIMENTAL, 0.10.329 to 0.10.338)
 
-## Milestone 13: GO TO in small towns, keyboard and mouse, better dictation (30 November 2026)
+## Milestone 13: GO TO in small towns, keyboard and mouse, better dictation (30 November to 1 December 2026)
 
 - GO TO works in any zone or town, and lists only what is known there; it learns from your own exploration (VCF, EXPERIMENTAL, 0.10.342)
 - The map that comes with VCF is TheZenaxa's own exploration, NPCs included, and grows with each release (VCF, 0.10.355)
@@ -209,17 +209,38 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - VCFI caught up with VCF: everything above is in VCFI too; both are 0.10.369 (VCFI 0.10.342 to 0.10.368: number skipped with intention)
 - New FAQ section and guide page for GO TO
 
+## Milestone 14: Quest rewards, fewer false triggers, steadier add-ons (2 December 2026)
+
+- Choosing one of several quest rewards by voice works: "select" picks the reward you moved to, and "complete" hands the quest in with it (VCF tried in the game; VCFI has the same change, not yet tried in the game; 0.10.393)
+- The "talk" command is removed from VCF and VCFI. "Loot" and "shop" stay and press the same game key (0.10.393)
+- Fixed a buzzing sound and a flood of Lua errors while something was targeted (VCF confirmed in the game; VCFI has the same change, not yet tried in the game; 0.10.390)
+- The VCFI Helper loads again; it had been one name over the game's limit since 0.10.384 (VCFI, 0.10.390)
+- Talking to an NPC can no longer raise the tooltip error: the title is read as plain text (VCF and VCFI, 0.10.391; checked outside the game, not yet tried in it)
+- The GO TO map that comes with VCF grew (VCF, 0.10.393)
+
 ## Still to come
 
-- VCFI: the new FAQ entries and some new helper lines translated (they show in English for now)
-- VCFI: RENAME AN ITEM and the preset keys tested in the game
-- VCFI's translations checked by native speakers
-- Item sets: several items under one word (later)
-- A first-time install tested on a fresh computer
-- Trade tested with another player
-- The guild bank by voice (built, pending testing)
+Built, waiting for the author to try them in the game (VCF):
+
+- Automatic reloads ("Do the reloads for me") and the reload notice for a new character
+- The buttons on the "Is everything ready?" page
+- GO TO with Questie and the shared pool of places
+- Dictation
+- The guild bank by voice
+- Talents: spending a point by voice (0.10.309)
 - Fewer of your own words stopped by the vowel check
-- Talents: spending a point by voice (built, pending testing, 0.10.309)
+
+Not built yet:
+
+- Item sets: several items under one word (later)
 - Gear sets (the Equipment Manager) by voice
 - The Legacy panel by voice
 - Moving inside the character window's panels (the currency list and the others)
+- VCFI: the new FAQ entries and some new helper lines translated (they show in English for now)
+
+Needs something the author cannot do alone:
+
+- VCFI tried in the game as a whole, including RENAME AN ITEM and the preset keys
+- VCFI's translations checked by native speakers
+- A first-time install tested on a fresh computer
+- Trade tested with another player
