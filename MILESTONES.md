@@ -173,6 +173,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - Sounds for ore, herbs and other things: game sounds (a murloc too), Windows sounds or your own, each with its own volume (built)
 - "minimap": one key, all the way in or all the way out (VCF, built, 0.10.302)
 - "read quest" stops SPOKEN at once; "read tooltip" (VCF); Shift+F4 allowed as a key
+- Talents: spending a point by voice, tried in the game and working (VCF, 0.10.309)
 - VCFI caught up with VCF: everything above is in VCFI too, with its screen text and helper lines translated; both are 0.10.319 (VCFI 0.10.302 to 0.10.318: number skipped with intention)
 
 - Dictation into mail and Auction House boxes, spelling, erase and clear, a dictation key, numbers on the letter pads (VCF, built, 0.10.320 to 0.10.322)
@@ -225,10 +226,7 @@ Built, waiting for the author to try them in the game (VCF):
 - Automatic reloads ("Do the reloads for me") and the reload notice for a new character
 - The buttons on the "Is everything ready?" page
 - GO TO with Questie and the shared pool of places
-- Dictation
 - The guild bank by voice
-- Talents: spending a point by voice (0.10.309)
-- Fewer of your own words stopped by the vowel check
 
 Not built yet:
 
