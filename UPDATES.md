@@ -5,6 +5,46 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.420 and VCFI 0.10.420 (VCFI catches up: more accurate listening, new-character reloads, tooltip box starts big, quest page buttons)
+
+Published 2026-12-03 00:40 US Mountain Standard Time
+
+**VCFI now has everything VCF got from 0.10.394 to 0.10.420.** Checked outside the game; not yet tried in the game with VCFI.
+
+**More accurate: the second listener (VCFI)**
+- Second chance now starts ON, and the Whisper speech model (the many-language one) now comes inside the installer (about 148 MB larger). This is done to preserve accuracy.
+- One-sound words like loot and foe go through only when the second listener agrees, so background noise and barking dogs are less likely to fire them.
+- Untick Second chance for about a third of a second more speed.
+
+**New characters (VCFI)**
+- The installer has a BEFORE YOU PLAY page: turn on the game's Text to Speech before you enter the game, then reload twice after the zone introduction.
+- A new character gets a box in the game asking for reload 1 of 2, then reload 2 of 2, with first steps, after the game's opening scenes. In VCFI it shows the player's own command words and the spoken words for reload in the game's language.
+- Reading tooltips aloud, and reading ore and herbs aloud, now start ON for new players. Existing settings are not changed.
+- Setup's last page and the installer's last page say to reload twice.
+
+**CLICK ON THE GAME SCREEN, the tooltip box, the quest log, screen readers (VCFI)**
+- The box that says to click on the game screen when the game is not in front.
+- The tooltip box starts at box big; white titles and a Say line on every outlined thing.
+- START MOVE works on a quest's own page (Back, Abandon, Share, Track).
+- Colour pickers, the command list, WHAT WAS HEARD and KEY TEST have names a screen reader can read.
+
+**Also:** a new Previous Friend command, the GO TO map that comes with the helper grew, and the new screen and helper text is in French, German, Spanish and Chinese (the helper's in-game lines in Japanese too).
+
+**Helper add-ons:** VCF 296, VCFI 228. Their code is in the add-on-code folder of this page.
+
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `D284C6856123F4496D504BAB1DF8ED43B61A05F3340D0D13CC97B819F6F1B21B`
+- VCFI.SETUP.exe: `AC556F422E850A69E410A88C87939E6AA952611664A3D9FF60C6CF99BD3D6367`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.420 (more accurate listening, new-character reloads, tooltip box starts big, quest page buttons); VCFI stays 0.10.393
 
 Published 2026-12-03 00:21 US Mountain Standard Time

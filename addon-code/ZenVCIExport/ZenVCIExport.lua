@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "227"
+local VERSION = "228"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -2462,6 +2462,9 @@ end
 -- dialog windows were visible and what it did (_quest in the saved data), so that a failure is explained rather than silent.
 -- v122 the quest greeting list (its functions are filled in further down, where the outline code is)
 local QG = {}
+-- v294 (user, 2026-12-02: "I cant see faint", the outline box showed a quest name dark on dark): a name copied from the game keeps the game's colour
+-- codes, which win over the colour our box asks for. They are taken out, so every title in the box is drawn white.
+function QG.plain(v) return (tostring(v):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 -- 2026-11-11 (user: "the hint of what to say from the users own control panel is a huge help"): this character's own words for a command
 -- (written by the voice commander into ZENVCI_CHAR_WORDS), else the usual word
 function QG.word(name, fallback)
@@ -4192,7 +4195,7 @@ do
             -- v229 TOOLTIPS: BRIEF MODE: on an action bar button only the title (and the player's words under it)
             local okO, owner = pcall(gt.GetOwner, gt)
             if type(ZENVCI_TIP) == "table" and ZENVCI_TIP.brief and okO and RQ.tipOnBar(owner) then n = 1 end
-            local scale = tonumber(ZenVCIExportDB._tipScale) or 1
+            local scale = tonumber(ZenVCIExportDB._tipScale) or 2   -- v296 (user, 2026-12-03: "the TOOLTIP BOX needs to start as BOX BIG!"): big until the player picks a size
             -- v271 the flicker: the game fills its tooltip again many times a second; the big copy is rebuilt only when what it says has changed
             local gname0 = gt:GetName()
             local sig = n .. "@" .. scale
@@ -5267,7 +5270,7 @@ local function lightUp(list)
                 if sc and not sc.zvLook then sc.zvLook = true; sc:HookScript("OnClick", function() if mark.kind == "proftab" then QG.profTabLook("press") end end) end
             end
         end) end
-        if (mark.kind == "qlog" or mark.kind == "qmap" or mark.kind == "qmenu" or mark.kind == "popup" or mark.kind == "roll") and e.fr then pcall(function()   -- v124 (v142 the quest menu too)
+        if (mark.kind == "qlog" or mark.kind == "qmap" or mark.kind == "qmenu" or mark.kind == "popup" or mark.kind == "roll" or mark.kind == "qdetail") and e.fr then pcall(function()   -- v124 (v142 the quest menu too)
             if mark.kind == "qlog" then QG.qlogShow(e) end
             QG.mapSel = e.fr; aimKey("/click zenvciselect", "ZenVCIMapSelect", e.fr)
         end) end
@@ -5370,7 +5373,7 @@ local function lightUp(list)
             for _, f in ipairs(zvCmp or {}) do f:Hide() end
             -- v71 (2026-11-07, user): one place for every window, the LOWER MIDDLE of the screen, clear of the game's own controller cursor and tooltip.
             -- Size small / normal / large (half, as is, twice) by the spoken "tooltip small / normal / large"; always kept inside the screen.
-            local scale = tonumber(ZenVCIExportDB._tipScale) or 1
+            local scale = tonumber(ZenVCIExportDB._tipScale) or 2   -- v296 (user, 2026-12-03: "the TOOLTIP BOX needs to start as BOX BIG!"): big until the player picks a size
             t:SetOwner(UIParent, "ANCHOR_NONE")
             t:SetScale(scale)
             for _, f in ipairs(zvCmp or {}) do f:SetScale(scale); f:SetClampedToScreen(true) end
@@ -5388,31 +5391,31 @@ local function lightUp(list)
                 t:SetQuestItem("choice", e.qchoice)
             elseif e.sbSlot then   -- v178 a spell in the spellbook: the game's own tooltip
                 local shown = t.SetSpellBookItem and pcall(t.SetSpellBookItem, t, e.sbSlot, e.sbBank)
-                if not shown then if e.sbSpell and t.SetSpellByID then t:SetSpellByID(e.sbSpell) else t:SetText(tostring(e.name), 1, 1, 1) end end
+                if not shown then if e.sbSpell and t.SetSpellByID then t:SetSpellByID(e.sbSpell) else t:SetText(QG.plain(e.name), 1, 1, 1) end end
                 t:AddLine("Say {Move My Box:move my box} for the tabs", 1, 0.74, 0.85)
             elseif e.talNode then   -- v179 a talent: its name, rank and what it does
                 -- v180 (2026-11-18, user: "Talents is missing the name of the spell"): the game's talent tooltip has no name line here, so the spell tooltip
                 -- (name first, then what it does) is shown, with the rank under it
-                if e.talSpell and t.SetSpellByID then t:SetSpellByID(e.talSpell) else t:SetText(tostring(e.name), 1, 1, 1) end
+                if e.talSpell and t.SetSpellByID then t:SetSpellByID(e.talSpell) else t:SetText(QG.plain(e.name), 1, 1, 1) end
                 if e.talCur and e.talMax then t:AddLine(QG.tr("Rank") .. " " .. e.talCur .. "/" .. e.talMax, 1, 1, 1) end
                 t:AddLine("Say {Select:select} to add a point, then Apply Changes to learn it. {Move My Box:move my box} for the tabs", 1, 0.74, 0.85, true)   -- v223
             elseif e.talApply then   -- v223
-                t:SetText(tostring(e.name), 1, 1, 1)
+                t:SetText(QG.plain(e.name), 1, 1, 1)
                 t:AddLine("Say {Select:select} to learn the points you added", 1, 0.74, 0.85, true)
             elseif e.talTab then   -- v179
-                t:SetText(tostring(e.name), 1, 1, 1)
+                t:SetText(QG.plain(e.name), 1, 1, 1)
                 t:AddLine("Say {Select:select} to open this tab. {Move My Box:move my box} goes back to the talents", 1, 0.74, 0.85, true)
             elseif e.sbTab or e.sbPage then   -- v178
-                t:SetText(tostring(e.name), 1, 1, 1)
+                t:SetText(QG.plain(e.name), 1, 1, 1)
                 t:AddLine(e.sbTab and "Say {Select:select} to open this tab. {Move My Box:move my box} goes back to the spells" or "Say {Select:select} to turn the page", 1, 0.74, 0.85, true)
             elseif e.charSide then   -- v222 a tab at the window's right edge
-                t:SetText(tostring(e.name), 1, 1, 1)
+                t:SetText(QG.plain(e.name), 1, 1, 1)
                 t:AddLine("Say {Select:select} to open this panel", 1, 0.74, 0.85, true)
             elseif e.charTab then   -- v220 a character pane side tab
-                t:SetText(tostring(e.name), 1, 1, 1)
+                t:SetText(QG.plain(e.name), 1, 1, 1)
                 t:AddLine("Say {Select:select} to open this tab", 1, 0.74, 0.85, true)
             elseif e.invSlot then   -- v177 a character pane slot
-                if e.empty then t:SetText(tostring(e.name), 1, 1, 1) else t:SetInventoryItem("player", e.invSlot) end
+                if e.empty then t:SetText(QG.plain(e.name), 1, 1, 1) else t:SetInventoryItem("player", e.invSlot) end
                 t:AddLine(e.empty and "To wear something here: say {Move My Box:move my box}, move to the item in your bags, then say {Use That:use that}" or "Say {Select:select} to take it off into your bags", 1, 0.74, 0.85, true)   -- v221, v222 (putting on stays use that)
             elseif e.gslot then   -- v104 a guild bank slot
                 if e.name == "empty" then t:Hide() return end
@@ -5449,7 +5452,7 @@ local function lightUp(list)
                 t:SetText("To: " .. (cur ~= "" and cur or "(empty)"), 1, 1, 1)
                 for _, k in ipairs(pad.keys) do
                     local on = k.padKey == e.padKey
-                    t:AddLine((on and "> " or "    ") .. k.padKey, on and 1 or 0.75, on and 0.82 or 0.75, on and 0 or 0.75)
+                    t:AddLine((on and "> " or "    ") .. k.padKey, 1, on and 0.82 or 1, on and 0 or 1)
                 end
                 t:AddLine("Say {Select:select} to choose it", 1, 0.74, 0.85)   -- v146
             elseif e.padKey then   -- v91 a keypad key
@@ -5459,19 +5462,19 @@ local function lightUp(list)
                 t:AddLine("Say {Keypad Enter:enter} to press it", 1, 0.74, 0.85)
             elseif e.prof then   -- v130 the professions window
                 if e.book and e.unlearn then   -- v133
-                    t:SetText(tostring(e.name), 1, 1, 1)
+                    t:SetText(QG.plain(e.name), 1, 1, 1)
                     if e.rank then t:AddLine(tostring(e.rank), 1, 1, 1) end
                     t:AddLine("Say {Destroy That#unlearn:unlearn profession} to unlearn it. VCFI asks first.", 1, 0.74, 0.85)
                 elseif e.book then   -- v132 a profession on the overview page
-                    t:SetText(tostring(e.name), 1, 1, 1)
+                    t:SetText(QG.plain(e.name), 1, 1, 1)
                     if e.pname and e.pname ~= e.name then t:AddLine(tostring(e.pname), 1, 1, 1) end
                     if e.rank then t:AddLine(tostring(e.rank), 1, 1, 1) end
                     t:AddLine("Say {Select:select} to choose it, or {Move My Box:move my box} for the tabs", 1, 0.74, 0.85)
                 elseif e.tab then
-                    t:SetText(tostring(e.name), 1, 1, 1)
+                    t:SetText(QG.plain(e.name), 1, 1, 1)
                     t:AddLine("Say {Select:select} to open it, or {Move My Box:move my box} for the recipes", 1, 0.74, 0.85)
                 elseif e.header then
-                    t:SetText(tostring(e.name), 1, 1, 1)
+                    t:SetText(QG.plain(e.name), 1, 1, 1)
                     t:AddLine(e.closed and "Closed: say {Select:select} to open it" or "Open: say {Select:select} to close it", 1, 0.74, 0.85)
                 else
                     local ok = e.recipeID and t.SetRecipeResultItem and pcall(t.SetRecipeResultItem, t, e.recipeID)
@@ -5479,7 +5482,7 @@ local function lightUp(list)
                         local link = C_TradeSkillUI.GetRecipeItemLink(e.recipeID)
                         ok = link and pcall(t.SetHyperlink, t, link)
                     end
-                    if not ok then t:SetText(tostring(e.name), 1, 1, 1) end
+                    if not ok then t:SetText(QG.plain(e.name), 1, 1, 1) end
                     local sch = e.recipeID and C_TradeSkillUI and C_TradeSkillUI.GetRecipeSchematic and C_TradeSkillUI.GetRecipeSchematic(e.recipeID, false)
                     for _, slot in ipairs((sch and sch.reagentSlotSchematics) or {}) do
                         local r = slot.reagents and slot.reagents[1]
@@ -5494,11 +5497,11 @@ local function lightUp(list)
                 end
             elseif e.trainer then   -- v129 a trainer's line
                 if e.header then
-                    t:SetText(tostring(e.name), 1, 1, 1)
+                    t:SetText(QG.plain(e.name), 1, 1, 1)
                     t:AddLine(e.closed and "Closed: say {Select:select} to open it" or "Open: say {Select:select} to close it", 1, 0.74, 0.85)
                 else
                     local shown = t.SetTrainerService and pcall(t.SetTrainerService, t, e.trainer)
-                    if not shown then t:SetText(tostring(e.name), 1, 1, 1) end
+                    if not shown then t:SetText(QG.plain(e.name), 1, 1, 1) end
                     local cost = GetTrainerServiceCost and GetTrainerServiceCost(e.trainer)
                     if cost and cost > 0 and GetMoneyString then t:AddLine("Cost: " .. GetMoneyString(cost, true), 1, 1, 1) end
                     if e.cat == "available" then t:AddLine("Say {Buy:buy} to train it", 1, 0.74, 0.85)
@@ -5506,10 +5509,10 @@ local function lightUp(list)
                     else t:AddLine("Not available yet", 0.18, 0.9, 0.84) end
                 end
             elseif e.header and mark.kind == "qlog" then   -- v127 a zone line in the quest log
-                t:SetText(tostring(e.name), 1, 1, 1)
+                t:SetText(QG.plain(e.name), 1, 1, 1)
                 t:AddLine(e.closed and "Closed: say {Select:select} to open it" or "Open: say {Select:select} to close it", 1, 0.74, 0.85)
             elseif e.questID and (mark.kind == "qlog" or mark.kind == "qmap") then   -- v124 a quest in the quest log or on the map
-                t:SetText(tostring(e.name), 1, 1, 1)
+                t:SetText(QG.plain(e.name), 1, 1, 1)
                 -- v266 (user, 2026-11-30: quest level in the quest log tooltip while moving)
                 pcall(function()
                     local lvl
@@ -5520,12 +5523,12 @@ local function lightUp(list)
                 end)
                 local obj = C_QuestLog and C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(e.questID)
                 for _, o in ipairs(type(obj) == "table" and obj or {}) do
-                    if o.text and o.text ~= "" then t:AddLine((o.finished and "Done: " or "") .. o.text, o.finished and 0.6 or 1, o.finished and 0.6 or 1, o.finished and 0.6 or 1, true) end
+                    if o.text and o.text ~= "" then t:AddLine((o.finished and "Done: " or "") .. o.text, 1, 1, 1, true) end
                 end
                 if C_QuestLog and C_QuestLog.IsComplete and C_QuestLog.IsComplete(e.questID) then t:AddLine("Ready to hand in", 1, 1, 1) end
-                t:AddLine(mark.kind == "qlog" and "Say {Select:select} to open it, or {Move My Box:move my box} for the map" or "Say {Select:select} to show this quest, or {Move My Box:move my box} for the quest log", 1, 0.74, 0.85)
+                t:AddLine(mark.kind == "qlog" and "Say {Select:select} to open it (its page has Abandon, Share and Untrack). Or say {Abandon Quest:abandon quest}, {Share Quest:share quest} or {Link Quest:link quest} right here. {Move My Box:move my box} for the map" or "Say {Select:select} to show this quest, or {Move My Box:move my box} for the quest log", 1, 0.74, 0.85)
             elseif e.taxi then   -- v88 a flight point
-                t:SetText(tostring(e.name), 1, 1, 1)
+                t:SetText(QG.plain(e.name), 1, 1, 1)
                 if e.cost and e.cost > 0 then
                     t:AddLine("Cost: " .. ((GetMoneyString and GetMoneyString(e.cost, true)) or tostring(e.cost)), 1, 1, 1)
                 end
@@ -5552,15 +5555,20 @@ local function lightUp(list)
                 -- v236 (user: "once it's highlighted ... if you do, say buy that ... that will skip you having to use the move function"): the shortcut, advertised
                 if own or buying then t:AddLine("Say {Select:select} to highlight it, then {Buy:buy that} to buy it. No need to move to Buyout", 1, 0.74, 0.85, true) end
             else
-                t:SetText(tostring(e.name))
-                if e.isBuy then t:AddLine("Say {Buy:buy that} on an auction row to buy it", 1, 0.74, 0.85, true) end   -- v234
-                if e.gotoHint then t:AddLine(e.gotoHint, 1, 0.74, 0.85, true) end   -- v238 the go to list
+                t:SetText(QG.plain(e.name), 1, 1, 1)   -- v294 white, like every other title in this box
+                local hinted = false
+                if e.isBuy then t:AddLine("Say {Buy:buy that} on an auction row to buy it", 1, 0.74, 0.85, true); hinted = true end   -- v234
+                if e.gotoHint then t:AddLine(e.gotoHint, 1, 0.74, 0.85, true); hinted = true end   -- v238 the go to list
+                if e.qdHint then t:AddLine(e.qdHint, 1, 0.74, 0.85, true); hinted = true end   -- v295 a quest page button
                 if e.ahRow then   -- v236 an auction row with no item number (the item's own auctions): the same shortcut
                     local ahf = _G.AuctionHouseFrame
                     if ahf and ((ahf.ItemBuyFrame and ahf.ItemBuyFrame:IsVisible()) or (ahf.CommoditiesBuyFrame and ahf.CommoditiesBuyFrame:IsVisible())) then
-                        t:AddLine("Say {Select:select} to highlight it, then {Buy:buy that} to buy it. No need to move to Buyout", 1, 0.74, 0.85, true)
+                        t:AddLine("Say {Select:select} to highlight it, then {Buy:buy that} to buy it. No need to move to Buyout", 1, 0.74, 0.85, true); hinted = true
                     end
                 end
+                -- v294 (user: "consistent with all the stuff that lands in there, including and especially the hint"): every outlined thing says what to say,
+                -- in the same colour as every other Say line
+                if not hinted then t:AddLine("Say {Select:select} to click it", 1, 0.74, 0.85, true) end
             end
             -- v229 (user: "since they share the same tooltip box, they should match"): Brief Mode shows the outline's box as its title only, too
             if type(ZENVCI_TIP) == "table" and ZENVCI_TIP.brief then pcall(function()
@@ -6832,6 +6840,15 @@ local function startMoveStep()
     if QG.trainerOpen() then pcall(MAPLOOK.window, true) end   -- v129 the trainer window's names, noted quietly
     if isUp("WorldMapFrame") then   -- v124 the map: its quest log side first, then ("move my box") the quest markers
         MAPLOOK.run(true)   -- the quiet record stays, in case some lines are built differently
+        if QG.qdetails() then   -- v295 a quest's open page (the list is hidden then): its buttons
+            local l = QG.qdetailLines()
+            if #l > 0 then
+                mark.kind, mark.i = "qdetail", 1
+                lightUp(l)
+                say1("quest page: {Move Up:move up} or {Move Down:move down}, {Select:select} presses the outlined button")
+                return
+            end
+        end
         local list, kind = QG.qlogOpen() and QG.qlogLines() or {}, "qlog"
         if #list == 0 then list, kind = QG.mapPins(), "qmap" end
         if #list == 0 then say1("nothing on the map to move to: no quests in the quest log or on this map") return end
@@ -6900,6 +6917,32 @@ function QG.qdetailID()   -- v141 (put back in v144: "options" needs it) the que
     if (not id or id == 0) and C_QuestLog and C_QuestLog.GetSelectedQuest then id = C_QuestLog.GetSelectedQuest() end
     return (id and id ~= 0) and id or nil
 end
+-- v295 (user, 2026-12-03: "START MOVE and being able to navigate to then SELECT the right button is the way to go because sharing it might be what
+-- is wanted"): a quest's open page in the quest log. START MOVE outlines its own buttons, top to bottom; select is the game's own click on the outlined one.
+function QG.qdetailLines()
+    local list = {}
+    pcall(function()
+        local df = QG.qdetails()
+        if not df then return end
+        local function add(b, name, hint, offHint)
+            if b and b.IsVisible and b:IsVisible() then
+                local t = b.GetText and b:GetText()
+                if type(t) ~= "string" or t == "" then t = name end
+                local off = b.IsEnabled and not b:IsEnabled()
+                list[#list + 1] = { fr = b, name = QG.plain(t) .. (off and " (not available now)" or ""), qdHint = off and ("The game has this switched off here" .. (offHint or "")) or hint }
+            end
+        end
+        local bf = df.BackFrame
+        local back = (bf and (bf.BackButton or bf.Button)) or df.BackButton
+        if not back and bf then for _, c in ipairs({ bf:GetChildren() }) do if c.IsVisible and c:IsVisible() and c.GetObjectType and c:GetObjectType() == "Button" then back = c break end end end
+        add(back, "Back", "Say {Select:select} to go back to the list of quests")
+        add(df.AbandonButton, "Abandon", "Say {Select:select} to abandon this quest. The game asks first: say {Accept invite:yes select} or {Decline invite:no don't}")
+        add(df.ShareButton, "Share", "Say {Select:select} to share this quest with your party", ": sharing needs a party")
+        add(df.TrackButton, "Track", "Say {Select:select} to track or untrack this quest")
+    end)
+    return list
+end
+function QG.qdetailOpen() return #QG.qdetailLines() > 0 end
 -- v142 the game's own quest MENU (Untrack, Share Quest, Share in Chat, Abandon Quest ...), opened by a right-click on a quest line. Its lines, top to bottom.
 function QG.qmenuLines()
     local list = {}
@@ -7173,7 +7216,7 @@ C_Timer.NewTicker(0.5, function()
         -- v95 mail: the outline left the mailbox (select back to normal); a waiting "send mail" is cancelled when the mail changes; the outline
         -- follows a change of tab
         if QG.profSel and not ((mark.kind == "prof" or mark.kind == "proftab" or mark.kind == "profbook") and QG.profAny()) then aimKey("/click zenvciselect"); QG.profSel = nil end   -- v130
-        if QG.mapSel and not ((mark.kind == "qlog" and QG.qlogOpen()) or (mark.kind == "qmap" and QG.mapOpen()) or (mark.kind == "qmenu" and QG.qmenuOpen()) or (mark.kind == "popup" and QG.popupOpen()) or (mark.kind == "roll" and QG.rollOpen())) then aimKey("/click zenvciselect"); QG.mapSel = nil end   -- v124
+        if QG.mapSel and not ((mark.kind == "qlog" and QG.qlogOpen()) or (mark.kind == "qmap" and QG.mapOpen()) or (mark.kind == "qdetail" and QG.qdetailOpen()) or (mark.kind == "qmenu" and QG.qmenuOpen()) or (mark.kind == "popup" and QG.popupOpen()) or (mark.kind == "roll" and QG.rollOpen())) then aimKey("/click zenvciselect"); QG.mapSel = nil end   -- v124
         if QG.charSideAim and not (mark.kind == "char" and QG.charOpen()) then aimKey("/click zenvciselect"); QG.charSideAim = nil end   -- v222
         if mailSelTarget and not ((mark.kind == "mail" and TM.mailOpen()) or (mark.kind == "bank" and TM.bankOpen()) or (mark.kind == "gbank" and TM.gbankOpen()) or (mark.kind == "qreward" and TM.qrewardOpen()) or ((mark.kind == "sbook" or mark.kind == "sbooktab") and QG.sbookOpen()) or (mark.kind == "taltab" and QG.talOpen())) then aimKey("/click zenvciselect"); mailSelTarget = nil end
         -- v231 the dictation box is forgotten once it no longer has the keyboard (stop dictation, send mail, Escape, a click elsewhere)
@@ -7248,7 +7291,7 @@ C_Timer.NewTicker(0.5, function()
             end
         end
         if not mark.kind then lastPage = nil return end
-        local open = (mark.kind == "goto" and ZenVCIGoto.isOpen()) or (mark.kind == "merchant" and merchantOpen()) or (mark.kind == "bags" and bagsOpen()) or (mark.kind == "char" and QG.charOpen()) or ((mark.kind == "sbook" or mark.kind == "sbooktab") and QG.sbookOpen()) or ((mark.kind == "tal" or mark.kind == "taltab") and QG.talOpen()) or (mark.kind == "gossip" and isUp("GossipFrame")) or (mark.kind == "qgreet" and isUp("QuestFrameGreetingPanel")) or (mark.kind == "trainer" and QG.trainerOpen()) or ((mark.kind == "prof" or mark.kind == "proftab" or mark.kind == "profbook") and QG.profAny()) or (mark.kind == "qmenu" and QG.qmenuOpen()) or (mark.kind == "popup" and QG.popupOpen()) or (mark.kind == "roll" and QG.rollOpen()) or (mark.kind == "qlog" and QG.qlogOpen()) or (mark.kind == "qmap" and QG.mapOpen()) or (mark.kind == "ah" and ahOpen()) or (mark.kind == "taxi" and taxiOpen()) or (mark.kind == "trade" and TM.tradeOpen()) or (mark.kind == "mail" and TM.mailOpen()) or (mark.kind == "bank" and TM.bankOpen()) or (mark.kind == "gbank" and TM.gbankOpen()) or (mark.kind == "qreward" and TM.qrewardOpen()) or (mark.kind == "pad" and pad.frame and pad.frame:IsShown() and pad.box and pad.box:IsVisible())   -- v93: the keypad counts as open
+        local open = (mark.kind == "goto" and ZenVCIGoto.isOpen()) or (mark.kind == "merchant" and merchantOpen()) or (mark.kind == "bags" and bagsOpen()) or (mark.kind == "char" and QG.charOpen()) or ((mark.kind == "sbook" or mark.kind == "sbooktab") and QG.sbookOpen()) or ((mark.kind == "tal" or mark.kind == "taltab") and QG.talOpen()) or (mark.kind == "gossip" and isUp("GossipFrame")) or (mark.kind == "qgreet" and isUp("QuestFrameGreetingPanel")) or (mark.kind == "trainer" and QG.trainerOpen()) or ((mark.kind == "prof" or mark.kind == "proftab" or mark.kind == "profbook") and QG.profAny()) or (mark.kind == "qmenu" and QG.qmenuOpen()) or (mark.kind == "popup" and QG.popupOpen()) or (mark.kind == "roll" and QG.rollOpen()) or (mark.kind == "qlog" and QG.qlogOpen()) or (mark.kind == "qmap" and QG.mapOpen()) or (mark.kind == "qdetail" and QG.qdetailOpen()) or (mark.kind == "ah" and ahOpen()) or (mark.kind == "taxi" and taxiOpen()) or (mark.kind == "trade" and TM.tradeOpen()) or (mark.kind == "mail" and TM.mailOpen()) or (mark.kind == "bank" and TM.bankOpen()) or (mark.kind == "gbank" and TM.gbankOpen()) or (mark.kind == "qreward" and TM.qrewardOpen()) or (mark.kind == "pad" and pad.frame and pad.frame:IsShown() and pad.box and pad.box:IsVisible())   -- v93: the keypad counts as open
         if not open then mark.kind, mark.i = nil, 0; markerOff(); lastPage = nil return end
         if mark.kind == "sbook" or mark.kind == "sbooktab" then   -- v178 a new tab or page: the outline is drawn again on what is there now
             local l = QG.sbookSlots(); local sig = #l .. ":" .. tostring(l[QG.sbookFirst(l)] and l[QG.sbookFirst(l)].sbSlot)
@@ -8474,8 +8517,8 @@ local function moveStep(dir)
             rec.acted = "trainer " .. mark.i
             return
         end
-        if (mark.kind == "qmenu" and QG.qmenuOpen()) or (mark.kind == "popup" and QG.popupOpen()) or (mark.kind == "roll" and QG.rollOpen()) then   -- v142 the game's quest menu (v144 or its yes/no box, v151 or a loot roll)
-            local list = (mark.kind == "popup" and QG.popupLines()) or (mark.kind == "roll" and QG.rollLines()) or QG.qmenuLines()
+        if (mark.kind == "qmenu" and QG.qmenuOpen()) or (mark.kind == "popup" and QG.popupOpen()) or (mark.kind == "roll" and QG.rollOpen()) or (mark.kind == "qdetail" and QG.qdetailOpen()) then   -- v142 the game's quest menu (v144 or its yes/no box, v151 or a loot roll, v295 or a quest's page)
+            local list = (mark.kind == "popup" and QG.popupLines()) or (mark.kind == "roll" and QG.rollLines()) or (mark.kind == "qdetail" and QG.qdetailLines()) or QG.qmenuLines()
             local step = (dir == "up" or dir == "left") and -1 or 1
             local want = mark.i + step
             if want > #list then say1("end of the list") elseif want < 1 then say1("top of the list") end
@@ -9953,35 +9996,107 @@ do
     f:SetScript("OnEvent", function() if C_Timer and C_Timer.After then C_Timer.After(6, listen) end end)
 end
 
--- v278 (user, 2026-12-01: "put a tooltip on the screen where our tooltip goes telling them to do so"): the first time this character logs in with VCFI, before the game
--- has saved it, a notice in the big tooltip's place says to RELOAD, so VCFI can see the character and put its name on the MIC IS box. It is shown only for a character
--- that has no saved record yet, and it goes by itself after two minutes (or at once at the reload). Nothing is pressed or sent.
+-- v286 (2026-12-02, user: "HAVE IT do the first reload and saying it is doing the first one, 1 of 2 and then instruct the player to do the second. like, watch
+-- me do it now YOU do it. and the three ways to do so"). Replaces the v278 "DO THIS NOW: RELOAD YOUR CHARACTER" notice. For a character the game has never
+-- saved with VCFI: the big box (own frame, large, higher than the bottom-centre box, big letters) says VCFI is doing reload 1 of 2, then the add-on reloads
+-- the game itself. After that reload the same box says: now YOU do reload 2 of 2, with the three ways, and stays until that reload. Never for a character
+-- already set up. If the game will not let the add-on reload by itself, the box says so and asks the player to do 1 of 2 the same three ways.
 do
-    local nf
-    local function show()
+    local R = {}   -- one local only: the file is at the game's limit of 200
+    R.WAYS = "THREE WAYS, PICK ONE:\n1. Type /RELOAD in the chat box and press Enter\n2. Say \"VOICE UPDATE RELOAD\", then \"YES DO THAT\"\n3. Click the /RELOAD button on the MIC IS box"
+    -- v291 (user, 2026-12-02: spoken words in CAPS; MOVE moves the on-screen MOVE cursor, NOT the character; the player needs to know to set up quest voices)
+    -- VCFI: {Name:word} is this character's own word for that command (the first one, in capitals), as in every other VCFI hint
+    R.STEPS = "FIRST STEPS AFTER THAT, SAY:\n{En Pee See:HI} to greet a quest giver\n{Read Quest:READ QUEST} to hear it read\n{Start Move:START MOVE}, then {Move Up:MOVE UP}, {Move Down:MOVE DOWN}, {Move Left:MOVE LEFT}, {Move Right:MOVE RIGHT}: these move VCFI's on-screen MOVE cursor, NOT your character\n{Select:SELECT} to click what the MOVE cursor is on\n\nQUESTS READ ALOUD: the SPOKEN add-on reads them by itself. Without SPOKEN, {Read Quest:READ QUEST} uses the game's own voice: pick one first in the game's Options, Accessibility, Text to Speech."
+    function R.make()
+        if R.box then return end
+        local box = CreateFrame("Frame", "ZenVCIFirstRunBox", UIParent, "BackdropTemplate")
+        box:SetFrameStrata("TOOLTIP"); box:SetFrameLevel(300)
+        box:SetSize(620, 400); box:SetPoint("CENTER", UIParent, "CENTER", 0, 100)   -- v292 (user: "make the text a bit smaller, we do not want to cover the whole screen")
+        box:EnableMouse(true)
+        if box.SetBackdrop then
+            box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 4 })
+            box:SetBackdropColor(0.04, 0.05, 0.08, 1); box:SetBackdropBorderColor(0.855, 0.518, 0.212, 1)   -- solid dark, orange #DA8436 edge
+        end
+        local head = box:CreateFontString(nil, "OVERLAY")
+        head:SetFont("Fonts\\FRIZQT__.TTF", 28, "OUTLINE")
+        head:SetPoint("TOP", box, "TOP", 0, -14); head:SetWidth(590); head:SetJustifyH("CENTER")
+        head:SetTextColor(0.153, 0.725, 0.678, 1)   -- teal #27B9AD
+        local body = box:CreateFontString(nil, "OVERLAY")
+        body:SetFont("Fonts\\FRIZQT__.TTF", 16, "OUTLINE")
+        body:SetPoint("TOP", head, "BOTTOM", 0, -14); body:SetWidth(590); body:SetJustifyH("LEFT")
+        body:SetTextColor(1, 0.769, 0.549, 1)   -- pale orange #FFC48C
+        R.box, R.head, R.body = box, head, body
+    end
+    function R.show(h)
         pcall(function()
-            if not nf then
-                nf = CreateFrame("GameTooltip", "ZenVCINotice", UIParent, "GameTooltipTemplate")
-                nf:SetFrameStrata("TOOLTIP"); nf:SetFrameLevel(210)
-                local solid = nf:CreateTexture(nil, "BACKGROUND", nil, -8)
-                solid:SetPoint("TOPLEFT", nf, "TOPLEFT", 3, -3); solid:SetPoint("BOTTOMRIGHT", nf, "BOTTOMRIGHT", -3, 3)
-                solid:SetColorTexture(0.04, 0.05, 0.08, 1)
-            end
-            local scale = (type(ZenVCIExportDB) == "table" and tonumber(ZenVCIExportDB._tipScale)) or 1
-            nf:SetOwner(UIParent, "ANCHOR_NONE")
-            nf:SetScale(scale); nf:ClearAllPoints(); nf:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 140 / scale); nf:SetClampedToScreen(true)
-            nf:SetText(QG.tr("DO THIS NOW: RELOAD YOUR CHARACTER"), 1, 0.82, 0)
-            nf:AddLine(QG.tr("Type /RELOAD in the chat box, or say \"voice update reload\" and then \"yes do that\", or click the /RELOAD button on the MIC IS box."), 1, 1, 1, true)
-            nf:AddLine(QG.tr("Until you do, VCFI cannot see your character and its name will not appear on the MIC IS box."), 1, 1, 1, true)
-            nf:Show()
-            if C_Timer and C_Timer.After then C_Timer.After(120, function() if nf then nf:Hide() end end) end
+            R.make()
+            -- VCFI: each part in the player's language, then their own command words in capitals
+            local function words(x) return (x:gsub("{([^:{}]+):([^{}]+)}", function(n, d) return ((tostring(QG.word(n, d)):match("^%s*([^,]+)") or d):upper():gsub("\195([\160-\190])", function(c) return c == "\183" and ("\195" .. c) or ("\195" .. string.char(c:byte() - 32)) end)) end)) end   -- VCFI: accented letters in capitals too
+            R.head:SetText(QG.tr(h)); R.body:SetText(words(QG.tr(R.WAYS)) .. "\n\n" .. words(QG.tr(R.STEPS)))
+            R.box:Show()
         end)
     end
-    local f = CreateFrame("Frame")
-    f:RegisterEvent("PLAYER_LOGIN")
-    f:SetScript("OnEvent", function()
-        local first = false
-        pcall(function() first = type(ZenVCIExportDB) == "table" and ZenVCIExportDB[charKey()] == nil end)
-        if first and C_Timer and C_Timer.After then C_Timer.After(8, show) end
+    -- v289 (user, 2026-12-02: "on a new character that is getting that new player exposition cinematic and voice lore after... how will vcfi know when to
+    -- reload?"). True while the game is playing a cinematic, a movie, a camera scene or a talking head (the voiced lore). Nothing first-run happens then.
+    function R.busy()
+        local b = false
+        pcall(function()
+            if InCinematic and InCinematic() then b = true end
+            if IsInCinematicScene and IsInCinematicScene() then b = true end
+            if MovieFrame and MovieFrame:IsShown() then b = true end
+            if CinematicFrame and CinematicFrame:IsShown() then b = true end
+            if TalkingHeadFrame and TalkingHeadFrame:IsShown() then b = true end
+        end)
+        return b
+    end
+    -- runs fn once the game has been free of all of those for n seconds in a row (a skip counts as the end)
+    function R.whenQuiet(n, fn)
+        local quiet = 0
+        local function tick()
+            if R.busy() then quiet = 0 else quiet = quiet + 1 end
+            if quiet >= n then fn() else C_Timer.After(1, tick) end
+        end
+        C_Timer.After(1, tick)
+    end
+    R.f = CreateFrame("Frame")
+    R.f:RegisterEvent("PLAYER_LOGIN")
+    R.f:SetScript("OnEvent", function(_, ev)
+        if ev ~= "PLAYER_LOGIN" then return end
+        local key, stage = "", nil
+        pcall(function()
+            key = charKey()
+            if type(ZenVCIExportDB) ~= "table" then ZenVCIExportDB = {} end
+            if type(ZenVCIExportDB._firstRun) ~= "table" then ZenVCIExportDB._firstRun = {} end
+            stage = ZenVCIExportDB._firstRun[key]
+        end)
+        if key == "" then return end
+        if stage == 1 then
+            -- reload 1 of 2 is done (by the add-on, or by the player): now the player does 2 of 2. Marked done now, so the next reload ends it.
+            ZenVCIExportDB._firstRun[key] = 2
+            if C_Timer and C_Timer.After then R.whenQuiet(4, function()
+                R.show("RELOAD 1 OF 2 IS DONE\nNOW DO RELOAD 2 OF 2")
+            end) end
+            return
+        end
+        if stage ~= nil then return end   -- reload 2 of 2 was done once: never again
+        if not (C_Timer and C_Timer.After) then return end
+        R.whenQuiet(6, function()
+            -- v288 (user, 2026-12-02: "if character under level 2 AND no tracked quests, then show notice"). The v286/v287 check (no saved record) never
+            -- fired: the add-on saves a new character's record at login, before that check ran. Level and tracked quests are read here, once the game has them.
+            local lvl, watched = 99, 1
+            pcall(function()
+                lvl = UnitLevel("player") or 99
+                if GetNumQuestWatches then watched = GetNumQuestWatches() or 0
+                elseif C_QuestLog and C_QuestLog.GetNumQuestWatches then watched = C_QuestLog.GetNumQuestWatches() or 0 end
+            end)
+            if lvl >= 2 or watched > 0 then return end
+            -- v290 (2026-12-02 test on Baelina: the chat said "the game blocked 'Reload()'"): the game never lets an add-on reload by itself, so the player does
+            -- reload 1 of 2 from the start. Marked now; the reload saves it, so the next login shows 2 of 2. Waits out cinematics and voiced lore as before.
+            ZenVCIExportDB._firstRun[key] = 1
+            R.show("NEW CHARACTER: DO RELOAD 1 OF 2\nDO NOT PRESS ESCAPE")
+        end)
     end)
 end
+
+-- v285 (2026-12-02): the v283/v284 big "LET VCFI DO ITS THING" box was removed from the add-on: the game only learned of it after a reload, too late.
+-- VCFI now shows that box itself, over the game, from the start of its reloads to the end (and only for a new character).
