@@ -219,7 +219,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - Talking to an NPC can no longer raise the tooltip error: the title is read as plain text (VCF and VCFI, 0.10.391; checked outside the game, not yet tried in it)
 - The GO TO map that comes with VCF grew (VCF, 0.10.393)
 
-## Milestone 15: Accuracy, new characters and the tooltip box (2 to 3 December 2026)
+## Milestone 15: Accuracy, new characters and the tooltip box (2 to 4 December 2026)
 
 - Second chance starts ON and the speech model comes inside the installer, to preserve accuracy: one-sound words like loot and foe go through only when the second listener agrees, so noise and barking dogs are less likely to fire them (VCF, 0.10.420)
 - A new character gets a box in the game for reload 1 of 2 and reload 2 of 2, with first steps, after the opening scenes (VCF tried in the game, 0.10.420)
@@ -231,6 +231,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - Colour pickers, the command list, WHAT WAS HEARD and KEY TEST have names a screen reader can read (VCF, 0.10.420)
 - VCFI has all of the above, with the new text in French, German, Spanish and Chinese and the new-character box in the player's own words (VCFI 0.10.420; checked outside the game, not yet tried in it)
 - A new Previous Friend command (VCF and VCFI, 0.10.420)
+- GO TO draws the walked parts of the path in the path colour and the guessed parts in a colour of their own, with its own picker (VCF, 0.10.421)
 
 ## Still to come
 

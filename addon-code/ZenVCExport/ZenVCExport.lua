@@ -49,7 +49,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "296"
+local VERSION = "297"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -8275,11 +8275,14 @@ do
     local function drawPath(f, pts, now, u, r, g, b, al)
         local cfg = type(ZENVC_GOTO) == "table" and ZENVC_GOTO or {}
         local HUE = { up = hex(cfg.up, "ff993d"), down = hex(cfg.down, "b48cff"), drop = hex(cfg.drop, "ff4d4d") }
+        -- v297 (user, 2026-12-04: "if it is an uncertain path, or unknown, can we choose a differing path color for those? so I know which are certain and
+        -- which are exploratory"): a piece GO TO is guessing (a straight line where you have not walked) has its own colour, picked in the Control Panel
+        local GUESS = hex(cfg.guess, "da8436")
         local segs, total = {}, 0
         for i = 1, #pts - 1 do
             local a, c = pts[i], pts[i + 1]
             local len = math.sqrt((c[1] - a[1]) ^ 2 + (c[2] - a[2]) ^ 2)
-            if len > 0 then segs[#segs + 1] = { a = a, c = c, s = total, len = len, hue = a.hue and HUE[a.hue] }; total = total + len end
+            if len > 0 then segs[#segs + 1] = { a = a, c = c, s = total, len = len, hue = a.hue and HUE[a.hue], guess = a.guess }; total = total + len end
         end
         local dash, period = 7 * u, 13 * u
         local n = 0
@@ -8294,8 +8297,8 @@ do
                     local t0, t1 = (s0 - sg.s) / sg.len, (s1 - sg.s) / sg.len
                     ln:SetStartPoint("CENTER", f, sg.a[1] + (sg.c[1] - sg.a[1]) * t0, sg.a[2] + (sg.c[2] - sg.a[2]) * t0)
                     ln:SetEndPoint("CENTER", f, sg.a[1] + (sg.c[1] - sg.a[1]) * t1, sg.a[2] + (sg.c[2] - sg.a[2]) * t1)
-                    local hc = sg.hue
-                    ln:SetThickness((hc and 5 or 4) * u); ln:SetVertexColor(hc and hc[1] or r, hc and hc[2] or g, hc and hc[3] or b, al); ln:Show()
+                    local hc = sg.hue or (sg.guess and GUESS)
+                    ln:SetThickness((sg.hue and 5 or 4) * u); ln:SetVertexColor(hc and hc[1] or r, hc and hc[2] or g, hc and hc[3] or b, al); ln:Show()
                 end
             end
             d = d + period
@@ -8374,6 +8377,15 @@ do
                 end
             end
         end
+        -- v297 walked or guessed: a piece is walked when both its ends are learned cells (the route only joins cells you stepped between). Where you
+        -- stand and the place itself are not cells: the short piece joining them to the walked route counts as walked when it is under 6 yards.
+        for i = 1, #pts - 1 do
+            local a, c2 = pts[i], pts[i + 1]
+            local function near(p, q) return p and q and p.k and math.sqrt(((p[1] - q[1]) * w) ^ 2 + ((p[2] - q[2]) * h) ^ 2) < 6 end
+            local aw = a.k or (i == 1 and near(c2, a))
+            local cw = c2.k or (i + 1 == #pts and near(a, c2))
+            a.guess = not (aw and cw) or nil
+        end
         local left = 0
         for i = 1, #pts - 1 do left = left + math.sqrt(((pts[i + 1][1] - pts[i][1]) * w) ^ 2 + ((pts[i + 1][2] - pts[i][2]) * h) ^ 2) end
         local face = GetPlayerFacing and GetPlayerFacing() or 0
@@ -8417,7 +8429,7 @@ do
                     mp[#mp + 1] = { ax + (sx - ax) * t0, ay + (sy - ay) * t0 }
                     break
                 end
-                mp[#mp + 1] = { sx, sy, hue = p.hue }
+                mp[#mp + 1] = { sx, sy, hue = p.hue, guess = p.guess }
             end
             drawPath(GT.mini, mp, now, 1, r, g, b, 1)
         elseif GT.mini then GT.mini:Hide() end
@@ -8433,7 +8445,7 @@ do
             GT.map:SetFrameLevel((child:GetFrameLevel() or 1) + 60)
             local u = 1 / ((child.GetScale and child:GetScale()) or 1)
             local mp = {}
-            for _, p in ipairs(pts) do mp[#mp + 1] = { (p[1] - px) * child:GetWidth(), -(p[2] - py) * child:GetHeight(), hue = p.hue } end
+            for _, p in ipairs(pts) do mp[#mp + 1] = { (p[1] - px) * child:GetWidth(), -(p[2] - py) * child:GetHeight(), hue = p.hue, guess = p.guess } end
             drawPath(GT.map, mp, now, u, r, g, b, 1); shown = true
         end)
         if not shown and GT.map then GT.map:Hide() end

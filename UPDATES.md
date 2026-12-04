@@ -5,6 +5,33 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.421 (GO TO shows walked and guessed parts of the path in different colours); VCFI stays 0.10.420
+
+Published 2026-12-04 16:46 US Mountain Standard Time
+
+**VCFI is not updated in this release.** Its files here are the same VCFI 0.10.420 as before. VCFI gets this change next.
+
+**GO TO: walked and guessed parts of the path (VCF)**
+- GO TO now draws the parts of the lighted path you have walked before in the path colour, and the guessed parts (straight lines where you have not walked yet) in a colour of their own, so you can tell which parts are known and which are exploring.
+- Choose the guessed colour in the Control Panel, just under the GO TO path colour, or in Setup under GO TO. It starts at #da8436. Reload in the game after changing it.
+- Only the drawing changed. The way GO TO picks its route is the same. The more you walk a way, the more of it turns from guessed to walked.
+- Climbing, going down and drop warnings keep their own colours.
+
+**Helper add-ons:** VCF 297, VCFI 228. Their code is in the add-on-code folder of this page.
+
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `2AF227CAAACBBF39E32D6CA46AB6056875B706093CA3B76DF9FEB411FC529656`
+- VCFI.SETUP.exe: `AC556F422E850A69E410A88C87939E6AA952611664A3D9FF60C6CF99BD3D6367`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.420 and VCFI 0.10.420 (VCFI catches up: more accurate listening, new-character reloads, tooltip box starts big, quest page buttons)
 
 Published 2026-12-03 00:40 US Mountain Standard Time
