@@ -231,7 +231,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - Colour pickers, the command list, WHAT WAS HEARD and KEY TEST have names a screen reader can read (VCF, 0.10.420)
 - VCFI has all of the above, with the new text in French, German, Spanish and Chinese and the new-character box in the player's own words (VCFI 0.10.420; checked outside the game, not yet tried in it)
 - A new Previous Friend command (VCF and VCFI, 0.10.420)
-- GO TO draws the walked parts of the path in the path colour and the guessed parts in a colour of their own, with its own picker (VCF, 0.10.421)
+- GO TO draws the walked parts of the path in the path colour and the guessed parts in a colour of their own, with its own picker (VCF and VCFI, 0.10.421; VCFI checked outside the game)
 
 ## Still to come
 
