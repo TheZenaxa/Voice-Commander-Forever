@@ -5,6 +5,35 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.422 (voice on and voice off need the second listener too); VCFI stays 0.10.421
+
+Published 2026-12-05 10:48 US Mountain Standard Time
+
+**VCFI is not updated in this release.** Its files here are the same VCFI 0.10.421 as before. VCFI gets this change next.
+
+**Voice on and voice off need the second listener too (VCF)**
+- Your wake and sleep phrases (voice on, voice off) now go through only when the second listener hears those words too. Background sounds had been waking VCF and putting it to sleep by themselves.
+- On from the start, to preserve accuracy. Each costs about a third of a second. The tick box is in the Control Panel, Settings > Listening, under the one-sound words box. It needs Second chance ticked; without the second listener, the phrases work as before.
+- If the second listener hears your other phrase instead (voice off when Windows heard voice on), nothing happens.
+- Checked outside the game with spoken test phrases, noise and other words; not yet tried with a real voice in play.
+
+**Also:** the FAQ answer about the colour of the path now mentions the colour for the guessed parts; a new FAQ answer, "VCF went to sleep (or woke up) by itself."; a new glossary word, Wake and sleep check; the GO TO map that comes with VCF grew.
+
+**Helper add-ons:** VCF 297, VCFI 229. Their code is in the add-on-code folder of this page.
+
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `04F9C2D5D70D9403C686BE3A88D4DCF25111B302316BD5488F3B39095B41B26C`
+- VCFI.SETUP.exe: `B4E642DE8BE64E60E9FE6C0BE320F9147BFCFDD12A9C64BC102DBD3A3A76154D`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.421 and VCFI 0.10.421 (VCFI catches up: GO TO shows walked and guessed parts of the path in different colours)
 
 Published 2026-12-04 17:03 US Mountain Standard Time
