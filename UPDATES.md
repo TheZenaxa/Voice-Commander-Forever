@@ -5,6 +5,32 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.422 and VCFI 0.10.422 (VCFI catches up: voice on and voice off need the second listener too)
+
+Published 2026-12-05 11:01 US Mountain Standard Time
+
+**Voice on and voice off need the second listener too (VCFI catches up)**
+- Your wake and sleep phrases now go through only when the second listener hears those words too. Background sounds had been waking the mic and putting it to sleep by themselves.
+- On from the start, to preserve accuracy. Each costs about a third of a second. The tick box is in the Control Panel, Settings > Listening, under the one-sound words box. It needs Second chance ticked; without the second listener, the phrases work as before.
+- If the second listener hears your other phrase instead, nothing happens. VCFI compares with your own wake and sleep phrases, in the language you play in.
+- The new text is in French, German, Spanish and Chinese (not checked by native speakers), with a new FAQ answer, "VCFI went to sleep (or woke up) by itself.", and a new glossary word, Wake and sleep check.
+- Checked outside the game, not yet tried in it.
+
+**Helper add-ons:** VCF 297, VCFI 229. Their code is in the add-on-code folder of this page.
+
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `04F9C2D5D70D9403C686BE3A88D4DCF25111B302316BD5488F3B39095B41B26C`
+- VCFI.SETUP.exe: `8780B16C157756F686A535C328F007A78A9328BD08FE38C680E60FC1A343D744`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.422 (voice on and voice off need the second listener too); VCFI stays 0.10.421
 
 Published 2026-12-05 10:48 US Mountain Standard Time
@@ -2508,17 +2534,6 @@ New in VCF:
 
 - **CLOSE CHAT** clears the text from the chat bar. Then press B on the controller, or say ESCAPE (the default word; use whatever word you've chosen if you changed it), to exit chat mode.
 - **SEND CHAT** sends the text as chat from you.
-
----
-
-## VCF 0.10.43 and VCFI 0.1.12
-
-Published 2026-11-04 16:58 US Mountain Standard Time
-
-First release. VCF and VCFI are still in testing.
-
-- **VCF 0.10.43:** English.
-- **VCFI 0.1.12:** French, German, Spanish, Chinese (Simplified), Chinese (Traditional), Japanese and English.
 
 ---
 

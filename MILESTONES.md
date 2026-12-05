@@ -232,7 +232,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - VCFI has all of the above, with the new text in French, German, Spanish and Chinese and the new-character box in the player's own words (VCFI 0.10.420; checked outside the game, not yet tried in it)
 - A new Previous Friend command (VCF and VCFI, 0.10.420)
 - GO TO draws the walked parts of the path in the path colour and the guessed parts in a colour of their own, with its own picker (VCF and VCFI, 0.10.421; VCFI checked outside the game)
-- Voice on and voice off go through only when the second listener hears them too, so background sounds no longer wake VCF or put it to sleep (VCF, 0.10.422)
+- Voice on and voice off go through only when the second listener hears them too, so background sounds no longer wake VCF or put it to sleep (VCF and VCFI, 0.10.422; VCFI checked outside the game)
 
 ## Still to come
 
