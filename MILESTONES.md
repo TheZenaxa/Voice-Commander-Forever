@@ -233,6 +233,9 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - A new Previous Friend command (VCF and VCFI, 0.10.420)
 - GO TO draws the walked parts of the path in the path colour and the guessed parts in a colour of their own, with its own picker (VCF and VCFI, 0.10.421; VCFI checked outside the game)
 - Voice on and voice off go through only when the second listener hears them too, so background sounds no longer wake VCF or put it to sleep (VCF and VCFI, 0.10.422; VCFI checked outside the game)
+- The hearthstone word follows the Hearthstone to whichever bar slot it is in, or uses it from the bags when it is on no bar (VCF and VCFI, 0.10.423; checked outside the game)
+- Eat, drink and potion press whatever is in their slot, of any kind (VCF and VCFI, 0.10.423; checked outside the game)
+- A one-sound word in your own voice goes through when the second listener hears nothing at all (VCF and VCFI, 0.10.423; checked outside the game)
 
 ## Still to come
 

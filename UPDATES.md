@@ -5,6 +5,42 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.423 and VCFI 0.10.423 (the hearthstone follows your Hearthstone; eat, drink and potion use whatever is in their slot)
+
+Published 2026-12-05 21:43 US Mountain Standard Time
+
+**The hearthstone follows your Hearthstone**
+- The hearthstone word now presses whichever action bar slot your Hearthstone is in, wherever you move it. It no longer says "the hearthstone slot is empty" when the stone sits in another slot.
+- With the Hearthstone on no bar at all, the word uses it straight from your bags.
+- Its outline on the bars moves with it.
+- A Healthstone, or anything else, is never taken for it: the helper knows the Hearthstone by its item number.
+
+**Eat, drink and potion use whatever is in their slot**
+- Saying eat, drink or potion presses that slot whatever is in it, any food, drink or kind of potion. Before, the helper sometimes did not recognise what was there and pressed nothing.
+- An empty slot still says so. Bandage and mount still check what is in their slot.
+
+**One-sound words in your own voice**
+- A one-sound word (drink, eat, loot, foe, self...) needs the second listener to hear it too. When the second listener hears nothing at all but the pitch is your voice, the word now goes through. Before, "drink" was often stopped this way.
+- When the second listener hears other words, or the sound is not a voice, the word is still stopped.
+
+- The FAQ, glossary and Control Panel say so. In VCFI the new text is in French, German, Spanish and Chinese (not checked by native speakers).
+- Checked outside the game, not yet tried in it.
+
+**Helper add-ons:** VCF 298, VCFI 230. Their code is in the add-on-code folder of this page.
+
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `7C3BDDCAFFCD2B92EA2B9F414BECAD0298883A60A2EFD520993C456F48B3388A`
+- VCFI.SETUP.exe: `D714BF298DBB050622824702A537171D978A838ABC6E83D68C1446FD9BF729A4`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.422 and VCFI 0.10.422 (VCFI catches up: voice on and voice off need the second listener too)
 
 Published 2026-12-05 11:01 US Mountain Standard Time
@@ -2521,19 +2557,6 @@ New in VCF:
 
 - The Glossary now has its own entries for **Close chat** and **Send chat**.
 - The Glossary is sorted by topic, then alphabetically within each topic.
-
----
-
-## VCF 0.10.44 and VCFI 0.1.12
-
-Published 2026-11-04 20:40 US Mountain Standard Time
-
-VCF 0.10.44. VCFI is unchanged at 0.1.12. VCF and VCFI are still in testing.
-
-New in VCF:
-
-- **CLOSE CHAT** clears the text from the chat bar. Then press B on the controller, or say ESCAPE (the default word; use whatever word you've chosen if you changed it), to exit chat mode.
-- **SEND CHAT** sends the text as chat from you.
 
 ---
 

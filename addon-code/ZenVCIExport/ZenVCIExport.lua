@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "229"
+local VERSION = "230"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -1306,10 +1306,34 @@ function ZenVCIDed.mem()
     ZenVCIExportDB._dedSlot[k] = ZenVCIExportDB._dedSlot[k] or {}
     return ZenVCIExportDB._dedSlot[k]
 end
+-- v230 (from VCF helper 298; user: "id like the hearthstone slot to follow the item. it is only EVER a HEARTHSTONE"): the bar slot holding the Hearthstone now,
+-- a side bar before the main bar (the main bar changes page with a stance or form), a slot with a key before one without; nil when it is on no bar
+function ZenVCIDed.findHearth()
+    local keyless
+    local n = #ZenVCIDed.BARS
+    for i = 1, n do
+        local pfx = ZenVCIDed.BARS[(i % n) + 1]   -- bar 2 .. bar n, then bar 1 (the main bar) last
+        for k = 1, 12 do
+            local frame = pfx .. k
+            local f = _G[frame]
+            local a = f and (f.action or (f.GetAttribute and f:GetAttribute("action")))
+            if a then
+                local ak, id = GetActionInfo(a)
+                if ak == "item" and id == 6948 then
+                    local key = f.commandName and GetBindingKey and GetBindingKey(f.commandName)
+                    if key then return frame end
+                    keyless = keyless or frame
+                end
+            end
+        end
+    end
+    return keyless
+end
 -- the frame of the slot a kind uses now, or nil
 function ZenVCIDed.home(d)
     local c = ZenVCIDed.choice(d.kind)
     if c == "off" then return nil end
+    if d.kind == "hearth" then local h = ZenVCIDed.findHearth(); if h then return h end end   -- v230 follows the stone; on no bar: the slot it had, shown as empty
     local b, n = c:match("^(%d+):(%d+)$")
     if b then local pfx = ZenVCIDed.BARS[tonumber(b)]; return pfx and (pfx .. n) or nil end
     local m = ZenVCIDed.mem()
@@ -1333,6 +1357,9 @@ function ZenVCIDed.state(d, frame)
     if not a then return "empty" end
     local ak, id = GetActionInfo(a)
     if not ak then return "empty" end
+    -- v230 (from VCF helper 298; user: eat and drink "dont eat nor drink what's placed there"; "potion slot should be using the potion stored in it regardless of
+    -- what kind it is"): eat, drink and potion use whatever is in their slot
+    if d.kind == "eat" or d.kind == "drink" or d.kind == "potion" then return "ok" end
     return ZenVCIDed.accepts(d.kind, ak, id) and "ok" or "wrong"
 end
 -- "a bar I'm not using": once, out of combat, the kind moves to a free slot on a switched-on bar holding nothing of the player's (bar 8 first), with its key
