@@ -5,6 +5,35 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.440 and VCFI 0.10.440 (loot is no longer dropped as a mouth sound)
+
+Published 2026-12-08 03:40 US Mountain Standard Time
+
+**Loot**
+- A clear "loot" could be dropped when it sounded closer to your recorded mouth sounds than to your own takes of it. Now, when the second listener hears "loot" itself, it goes through. This applies to every command, not just loot, and only when you use RECORD MY VOICE.
+- The second listener sometimes writes "loot" as "glute"; that now counts as loot, as "lute" already did.
+- Your recorded mouth sounds are still stopped (all 20 in the test).
+
+**GO TO (VCF)**
+- GO TO now also accepts "go two" and "go too" as "go to". VCFI already had this.
+
+- These changes were checked outside the game, not yet in it.
+
+**Helper add-ons:** VCF 299, VCFI 231 (unchanged). Their code is in the add-on-code folder of this page.
+
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `71B2F41DFFB3D4A73AB6421264C763BED369E66462E4E439708112F06836E484`
+- VCFI.SETUP.exe: `D22B598E4224E275097B39026A50000850F6FE3DF0B7F09EC9E845BB7B11B57D`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.439 and VCFI 0.10.439 (VCFI catches up)
 
 Published 2026-12-08 03:31 US Mountain Standard Time
@@ -2578,41 +2607,6 @@ Only in VCFI:
   - Chinese (Traditional): "吃" or "喝" with the item's name, "喝治療藥水", "喝法力藥水"
   - Japanese: the item's name stays its words.
 - These words have not been checked by native speakers yet. You can change any of them in the Control Panel.
-
----
-
-## VCF 0.10.51 and VCFI 0.1.13
-
-Published 2026-11-05 15:11 US Mountain Standard Time
-
-New in VCF:
-
-**Your spells come from your own spellbook**
-- VCF now takes every class spell from your character's real WoW Forever spellbook. The old built-in class lists (written for a different version of WoW) are gone, so the list only shows what your character can really use.
-- Words you gave to a spell are kept.
-- Passive spells and racials (always on, nothing to press) no longer get a key. The game itself says which ones are passive.
-- Active racials such as Walk on Air, Skysight and Shatter Curse are now in the list.
-
-**Grouped the way the game does it**
-- Spells are grouped like your spellbook: General, one group per talent tree, Talents, and Items.
-- Your character's name is in the group, for example "Warrior Gallagar · Spellbook: Arms".
-- A Hunter's or Warlock's pet commands sit next to the pet's own abilities.
-
-**Updates itself when you reload**
-- Learn a new spell, then /reload twice and keep playing. VCF picks up your character's new spells, talents and items by itself. VCF never reloads your game on its own.
-- The line under the buttons now counts your character's spells and items, and how many are new.
-
-**Food, drink and potions**
-- Food and drink get short words: "eat bread", "eat jerky", "drink water".
-- Health potions: "drink aitch pee" or "drink health pot". Mana potions: "drink em pee", "drink mah nah pot" or "drink man nah pot".
-- Food or drink you no longer carry is switched off and gives up its key, so it never presses a slot that now holds something else.
-
-**Interact (loot, talk, shop, gathering)**
-- VCF keeps its own Interact key. If you give Interact a key of your own in the game, VCF adds it as a second key. Only one is ever sent.
-
-**Other**
-- Close All is removed. It had no key in the game. Say "go back" to close a window.
-- Your character's race now comes from the game.
 
 ---
 
