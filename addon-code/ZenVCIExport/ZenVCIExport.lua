@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "230"
+local VERSION = "231"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -8024,6 +8024,17 @@ do
         local out = { { name = "Back", act = "first", hint = "Say {Select:select} to go back" } }
         local used = {}
         local function add(p)
+            -- v231 (from VCF helper 299) (user: in Razor Hill the list showed only the Valley of Trials Hunter Trainer, near The Den): a title learned in more than one spot gets one row
+            -- per spot, each named by its town, the nearest to you first; choosing a row leads to exactly that one
+            local several = (db().spots[c.id] or {})[p]
+            if type(several) == "table" and type(several[1]) == "table" and #several > 1 then
+                local hc, hx, hy = GT.here(); local list = {}
+                for _, q in ipairs(several) do list[#list + 1] = q end
+                if hc and hc.id == c.id and hx then table.sort(list, function(a, b) return ((a[1] - hx) ^ 2 + (a[2] - hy) ^ 2) < ((b[1] - hx) ^ 2 + (b[2] - hy) ^ 2) end) end
+                used[p] = true
+                for _, q in ipairs(list) do out[#out + 1] = { name = p .. ", " .. (q.sub or c.name), act = "place", city = c, place = p, sx = q[1], sy = q[2], ssub = q.sub, hint = hintPlace(false, true) } end
+                return
+            end
             local x, _, rough, src, sub = GT.spot(c.id, p)
             if x then used[p] = true; out[#out + 1] = { name = p .. (sub and (", " .. sub) or ""), act = "place", city = c, place = p, hint = hintPlace(rough, true) .. (src == "questie" and " (from Questie, until you have been there yourself)" or "") } end
         end
@@ -8328,6 +8339,7 @@ do
         if e.act == "place" then
             local _, hx, hy = GT.here()
             local x, y, rough, src, sub = GT.spot(e.city.id, e.place, hx, hy)
+            if e.sx then x, y, rough, src, sub = e.sx, e.sy, false, nil, e.ssub end   -- v231 the exact spot of the row chosen
             if not x then say1("the " .. e.place .. "'s spot is not known yet: stand at it, say {Go To:go to} and choose Mark where I stand") return end
             GT.setGoal({ id = e.city.id, name = e.place, city = e.city.name, x = x, y = y, rough = rough, said = 0, src = src, sub = sub }, "path to the " .. e.place .. (rough and " (rough spot)" or ""))
         end

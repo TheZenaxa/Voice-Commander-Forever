@@ -5,6 +5,44 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.439 and VCFI 0.10.439 (VCFI catches up)
+
+Published 2026-12-08 03:31 US Mountain Standard Time
+
+**VCFI catches up with VCF**
+Everything VCF gained since 0.10.424 is now in VCFI too:
+- The loudness floor that follows your voice, so quiet background talk does not set off GO TO, assist or foe.
+- Voice profiles, one per person, mic or headset, with NEW VOICE PROFILE and START FRESH.
+- FULL FEATURES: one tick box for every listening check, in the Control Panel and in setup.
+- WORD FINGERPRINTS: LEARN MY WORDS has you say each word 6 times, with LEARN ONE, LEARN ALL and LEARN MY FIGHT WORDS.
+- The finer vowel check.
+- RECORD MY VOICE: optional, opt in only. The recordings stay on your PC, and SAVE A REPORT never includes your voice.
+- The mouth sound check, so a bite, a chew or a sip does not press a command.
+- GO TO opens only when the second listener hears "go to" too, and shows one line per learned spot, nearest first.
+- Jump goes at once, without the one-sound wait.
+- Pet Attack on hunters and warlocks, with two phrases in every language (for example "pet attack" and "sic em" in English, "familier attaque" and "à l'attaque" in French).
+- The new screen text is in French, German, Spanish and Chinese. A few log lines stay in English.
+
+**Limits, said plainly**
+- In Chinese and Japanese, the mouth sound check's "other words" stop and GO TO's second-listener check are off for now, because the second listener can write the same word in a different script and would block real commands.
+- GO TO now also accepts "go two" and "go too" as "go to" in VCFI. VCF gets the same fix in its next build.
+- These changes were checked outside the game, not yet in play with VCFI.
+
+**Helper add-ons:** VCF 299, VCFI 231. Their code is in the add-on-code folder of this page.
+
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `6CE8ED18C38E8B0057618B39FB500E9B294C9563947EDF80FFB7693E54546F59`
+- VCFI.SETUP.exe: `8CACA05D4E6E5D2C036AE15219392ACBA89E57DBB98613A16DB79F22509855F1`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.439 and VCFI 0.10.423
 
 Published 2026-12-07 23:00 US Mountain Standard Time
@@ -2575,20 +2613,6 @@ New in VCF:
 **Other**
 - Close All is removed. It had no key in the game. Say "go back" to close a window.
 - Your character's race now comes from the game.
-
----
-
-## VCF 0.10.45 and VCFI 0.1.13
-
-Published 2026-11-04 23:36 US Mountain Standard Time
-
-New in VCFI:
-
-- **CLOSE CHAT** clears the text from the chat bar. Then press B on the controller, or say ESCAPE (the default word; use whatever word you've chosen if you changed it), to exit chat mode.
-- **SEND CHAT** sends the text as chat from you.
-- Both have spoken words in every VCFI language: French, German, Spanish, Japanese, and Chinese (Simplified and Traditional).
-- The Glossary has entries for Close chat and Send chat, in each screen language.
-- The Glossary is sorted by topic, then alphabetically within each topic, in your screen language.
 
 ---
 
