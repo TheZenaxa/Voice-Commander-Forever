@@ -49,7 +49,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "299"
+local VERSION = "300"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -8379,6 +8379,106 @@ do
     end
     function GT.findAsIGo() return perChar("findc", "findasigo") end
     function GT.ownMap() return perChar("ownc", nil) end
+    -- v300 GO TO TINGS (user, 2026-12-08, their design): while GO TO leads you, sounds placed in your headphones. TURN COMING UP: three rising tings
+    -- (D F A, getting louder) from the side of the turn, about one second before it at your own speed. TURN NOW: one ting (C) from that side. ON THE RIGHT
+    -- WAY: a D major chord from the middle once the turn is done (or you came back from the wrong way). WRONG WAY: a deep tone while you head away from
+    -- the path. ARRIVED: "da da DAHHHH" (G, A, D major). Left and right only. Its own tick box (on to start), an octave (lower, middle, higher), a
+    -- speed (normal, faster, fastest) and a volume (10% to 150%) chosen in the Control Panel; every choice is its own ready-made file in the tings folder, on the Sound Effects channel.
+    function GT.tingCfg()
+        local g = type(ZENVC_GOTO) == "table" and type(ZENVC_GOTO.ting) == "table" and ZENVC_GOTO.ting or {}
+        local oct = (g.oct == "lo" or g.oct == "hi") and g.oct or "mid"
+        local vol = math.floor((tonumber(g.vol) or 100) / 10 + 0.5) * 10
+        local spd = (g.spd == "s2" or g.spd == "s3") and g.spd or "s1"   -- the speed: normal, faster (1.5), fastest (2); the notes keep their pitch
+        return g.on ~= false, oct, math.max(10, math.min(150, vol)), spd
+    end
+    function GT.playTing(kind)
+        local on, oct, vol, spd = GT.tingCfg()
+        if not on then return end
+        pcall(PlaySoundFile, string.format("Interface\\AddOns\\ZenVCExport\\tings\\ting_%s_%s_%s_%03d.mp3", kind, oct, spd, vol), "SFX")
+        if type(ZenVCExportDB) == "table" then ZenVCExportDB._tingLast = date("%H:%M:%S") .. " " .. kind end   -- for checking it works
+    end
+    function GT.along(P, d)   -- the point d yards along the path P (east, north yards from you)
+        if d <= 0 then return P[1][1], P[1][2] end
+        local acc = 0
+        for i = 1, #P - 1 do
+            local a, b = P[i], P[i + 1]
+            local L = math.sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2)
+            if L > 0 and acc + L >= d then local f = (d - acc) / L; return a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f end
+            acc = acc + L
+        end
+        return P[#P][1], P[#P][2]
+    end
+    function GT.bendAt(P, d)   -- how far the path turns at d yards (degrees, + = left), from the 8 yards before it to the 8 after (the walkways are 4-yard squares: a zigzag is no turn)
+        local x0, y0 = GT.along(P, math.max(0, d - 8)); local x1, y1 = GT.along(P, d); local x2, y2 = GT.along(P, d + 8)
+        local ie, inn, oe, on = x1 - x0, y1 - y0, x2 - x1, y2 - y1
+        if ie * ie + inn * inn < 0.09 or oe * oe + on * on < 0.09 then return 0, x1, y1 end
+        return math.deg(math.atan2(ie * on - inn * oe, ie * oe + inn * on)), x1, y1
+    end
+    function GT.ting(pts, px, py, w, h, face, total, t, spd)
+        if not GT.tingCfg() then return end
+        local now = GetTime()
+        local TS = GT.ts
+        if not TS or TS.target ~= t then TS = { target = t }; GT.ts = TS end
+        -- the last 10 yards you walked go in front of the path, so "before the turn" is the way you really came (the path itself starts where you stand)
+        local X, Y = px * w, py * h
+        TS.trail = TS.trail or {}
+        local tr = TS.trail
+        if #tr == 0 or math.sqrt((X - tr[#tr][1]) ^ 2 + (Y - tr[#tr][2]) ^ 2) > 0.5 then tr[#tr + 1] = { X, Y } end
+        local P, base = {}, 0
+        for i = #tr - 1, 1, -1 do
+            base = base + math.sqrt((tr[i + 1][1] - tr[i][1]) ^ 2 + (tr[i + 1][2] - tr[i][2]) ^ 2)
+            if base > 10 then for k = 1, i - 1 do table.remove(tr, 1) end break end
+        end
+        base = 0
+        for i = 1, #tr - 1 do P[#P + 1] = { tr[i][1] - X, -(tr[i][2] - Y) }; base = base + math.sqrt((tr[i + 1][1] - tr[i][1]) ^ 2 + (tr[i + 1][2] - tr[i][2]) ^ 2) end
+        for _, p in ipairs(pts) do P[#P + 1] = { (p[1] - px) * w, -(p[2] - py) * h } end
+        if #P < 2 or total < 1 then return end
+        -- how far you face from the path a few yards ahead
+        local fe, fn = -math.sin(face), math.cos(face)
+        local ax, ay = GT.along(P, base + math.min(6, total))
+        local al = math.sqrt(ax * ax + ay * ay)
+        local off = 0
+        if al > 0.5 then off = math.deg(math.acos(math.max(-1, math.min(1, (ax * fe + ay * fn) / al)))) end
+        -- WRONG WAY: moving, and more than 120 degrees off the path, for over a second and a half; again every 4 seconds while it lasts
+        if spd > 0.5 and off > 120 then
+            TS.wrongSince = TS.wrongSince or now
+            if now - TS.wrongSince > 1.5 and now - (TS.wrongAt or -999) > 4 then TS.wrongAt = now; TS.wasWrong = true; TS.bend = nil; GT.playTing("wrong") end
+            return
+        end
+        TS.wrongSince = nil
+        if TS.wasWrong and off < 45 then TS.wasWrong = nil; TS.pending = nil; GT.playTing("right") return end
+        -- the next turn: the first place within 45 yards where the path bends more than 35 degrees (the sharpest point of that bend). Only once you have
+        -- walked 6 yards (so "before the turn" is the way you came), and not in the last 8 yards (the place itself takes over there)
+        local bend
+        local lim = base >= 6 and math.min(total - 8, 45) or 0
+        local d = 1
+        while d <= lim do
+            local a = GT.bendAt(P, base + d)
+            if math.abs(a) > 35 then
+                local best, bd = a, d
+                for k = d + 1, math.min(d + 8, lim) do local a2 = GT.bendAt(P, base + k); if math.abs(a2) > math.abs(best) and (a2 > 0) == (best > 0) then best, bd = a2, k end end
+                local _, bx, by = GT.bendAt(P, base + bd)
+                bend = { d = bd, left = best > 0, X = px * w + bx, Y = py * h - by }
+                break
+            end
+            d = d + 1
+        end
+        if bend and TS.bend and math.sqrt((bend.X - TS.bend.X) ^ 2 + (bend.Y - TS.bend.Y) ^ 2) < 8 then bend.soon, bend.now, bend.nowAt = TS.bend.soon, TS.bend.now, TS.bend.nowAt end
+        if TS.bend and TS.bend.now and not (bend and bend.now) then TS.pending = TS.pending or TS.bend.nowAt end   -- the turn is behind you
+        TS.bend = bend
+        -- ON THE RIGHT WAY: the turn is done and you face along the path (within 25 degrees), up to 5 seconds after TURN NOW
+        if TS.pending then
+            if off < 25 and now - TS.pending > 0.4 then TS.pending = nil; GT.playTing("right")
+            elseif now - TS.pending > 5 then TS.pending = nil end
+        end
+        if bend then
+            local side = bend.left and "L" or "R"
+            if not bend.now and bend.d <= math.max(1.5, spd * 0.25) then bend.now, bend.nowAt = true, now; GT.playTing("now" .. side)
+            elseif not bend.soon and not bend.now and spd > 0.5 and bend.d / spd <= 1.0 then bend.soon = true; GT.playTing("soon" .. side) end
+        elseif not TS.arriveSoon and spd > 0.5 and math.max(0, total - 6) / spd <= 1.0 then
+            TS.arriveSoon = true; GT.playTing("soonC")   -- the place itself is about a second away, straight ahead
+        end
+    end
     function GT.tick()
         if GT.isOpen() and GT.stamp and GetTime() - GT.stamp > 25 then GT.close(); say1("go to closed: no answer for 25 seconds") end
         if GT.off() then GT.target = nil; if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end; return end   -- v241 switched off in the Control Panel
@@ -8428,8 +8528,11 @@ do
         local left = 0
         for i = 1, #pts - 1 do left = left + math.sqrt(((pts[i + 1][1] - pts[i][1]) * w) ^ 2 + ((pts[i + 1][2] - pts[i][2]) * h) ^ 2) end
         local face = GetPlayerFacing and GetPlayerFacing() or 0
+        GT.tingAcc = (GT.tingAcc or 0) + 1   -- v300 the tings, ten times a second
+        if GT.tingAcc >= 2 then GT.tingAcc = 0; pcall(GT.ting, pts, px, py, w, h, face, left, t, (GetUnitSpeed and GetUnitSpeed("player")) or 0) end
         if math.sqrt(((t.x - px) * w) ^ 2 + ((t.y - py) * h) ^ 2) < 6 then
             local line = "Destination reached: " .. t.name
+            if not (t.leg == "foot" and GT.goal) then GT.playTing("arrive") end   -- v300 da da DAHHHH (not at a doorway on the way)
             if t.leg == "foot" and GT.goal then line = "You are at " .. t.name .. ". Go through"; GT.goal.waiting = true; GT.goal.waitMap = t.id
             elseif t.leg == "transport" and GT.goal then line = line .. ". Take it " .. (GT.goal.far and ("toward the " .. GT.goal.name) or ("to " .. GT.goal.city)); GT.goal = nil end
             say1(line); if ZenVCMsg and ZenVCMsg.queue then pcall(ZenVCMsg.queue, line) end; GT.target = nil; return   -- v247 (user: "a DESTINATION REACHED needs to be said when one reaches their location"), read aloud too

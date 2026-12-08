@@ -5,6 +5,42 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.444 and VCFI 0.10.444: GO TO TINGS
+
+Published 2026-12-08 15:22 US Mountain Standard Time
+
+**GO TO TINGS: sounds that tell you where to turn**
+- While GO TO leads you, sounds in your headphones tell you where to turn, from the side of the turn. Left and right only.
+- TURN COMING UP: three rising tings, about a second before the turn, at your own speed (walking, running or riding).
+- TURN NOW: one higher ting at the turn.
+- ON THE RIGHT WAY: a happy chord from the middle, once you are heading along the path again.
+- WRONG WAY: a deep tone while you head away from the path.
+- ARRIVED: a short fanfare, then "Destination reached" as before.
+- Small bends and zigzags make no sound.
+- On to start with. It has its own tick box, GO TO TINGS, in the Control Panel, Settings, Go to, and in Setup under GO TO.
+- Choose the octave (LOWER OCTAVE, MIDDLE OCTAVE or HIGHER OCTAVE), the speed (NORMAL SPEED, FASTER or FASTEST: only the timing gets quicker, the notes stay the same) and the volume (QUIETER and LOUDER, 10% to 150%). Each change plays the tings on your PC so you can hear it.
+- The game uses a change after a /reload.
+- **The first time:** start VCF (or VCFI) so it puts the new helper in the game, then close the game and start it again once, so the game finds the ting files.
+- The tings play on the game's Sound Effects channel, so its effects volume matters too. Best with headphones.
+
+- FAQ and glossary updated. VCFI has all of this, with the new screen text in French, German, Spanish and Chinese.
+- These changes were checked outside the game, not yet in it.
+
+**Helper add-ons:** VCF 300, VCFI 232. Their code is in the add-on-code folder of this page.
+
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `A448DAFDCB7C1AD4F042602D26F2F2FEF5011F84E4B3218DC01EC3BA105DE1BA`
+- VCFI.SETUP.exe: `70D47BF449D1220629112A7510E7EC2A4B62932F551B031B98290671CB86281D`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.443 and VCFI 0.10.443 (Learning My Voice: READY per word and your trouble words)
 
 Published 2026-12-08 13:09 US Mountain Standard Time
@@ -2558,28 +2594,6 @@ VCFI gets the same as VCF 0.10.55 (with /zenvci in the FAQ).
 Only in VCFI:
 - The new commands' words in your language, for example French "attaquer cible", German "Ziel angreifen", Spanish "atacar objetivo", Japanese "ターゲットを攻撃", Chinese "攻击目标" / "攻擊目標". Their names on the screen and the new FAQ entry are translated too.
 - These words have not been checked by native speakers yet. You can change any of them in the Control Panel.
-
----
-
-## VCF 0.10.53 and VCFI 0.1.16
-
-Published 2026-11-05 16:19 US Mountain Standard Time
-
-### New in VCF 0.10.53
-
-- **Legacy replaces Achievements.** WoW Forever has no achievements: the Legacy System takes their place. Say "legacy" to open the Legacy panel. It uses your game's own Legacy key (Y unless you changed it).
-- **Riding is hidden until learned**, like Archaeology. Riding is a skill with nothing to use. Getting on and off a mount is done by using the mount itself, which will show with your items once you have one.
-
-### New in VCFI 0.1.16
-
-VCFI gets the same as VCF 0.10.53:
-
-- **Legacy replaces Achievements.** Say the word for Legacy in your language to open the Legacy panel, with your game's own Legacy key (Y unless you changed it).
-- **Riding is hidden until learned**, like Archaeology.
-
-Only in VCFI:
-
-- The spoken word for Legacy: French "héritage", German "Vermächtnis", Spanish "legado", Japanese "レガシー", Chinese (Simplified) "传承", Chinese (Traditional) "傳承". The command's name is shown the same way on the screen. These words have not been checked by native speakers yet; you can change them in the Control Panel.
 
 ---
 
