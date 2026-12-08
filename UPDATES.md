@@ -5,6 +5,44 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.443 and VCFI 0.10.443 (Learning My Voice: READY per word and your trouble words)
+
+Published 2026-12-08 13:09 US Mountain Standard Time
+
+**Learning My Voice: a new tab in the Control Panel**
+- See how far VCF has learned YOUR voice, word by word. Each word shows READY (VCF knows how you say it: your word fingerprints picked it at least 29 of the last 30 times you used it in play), LEARNING (for example LEARNING 18 OF 22), or NOT LEARNED (no fingerprints yet).
+- The first time, it fills in from the last 14 days of your logs, so you do not start from zero.
+- This shows what VCF has learned. It does not change what VCF does.
+- The same counts are in LEARN MY WORDS, next to each word you type in. LEARN ALL now skips READY words, so your time goes on the words that still need it.
+- Needs WORD FINGERPRINTS ticked (FULL FEATURES ticks it).
+
+**Your trouble words**
+- YOUR TROUBLE WORDS lists the words that gave trouble in the last 14 days, worst first, READY words included: words VCF stopped and you had to say again within a few seconds, and words your fingerprints often did not pick.
+- Quick repeats of a word that went through (such as autorun) never count, and nothing said while dictating counts.
+- LEARN MY TROUBLE WORDS learns them all, worst first. Or click one word to learn just that one. Learning a word again starts its count again.
+- On the Learning My Voice tab and in LEARN MY WORDS. LEARN MY WORDS, RECORD MY VOICE and the tick boxes are on the new tab too, and stay on the Listening tab as before.
+
+**RECORD MY VOICE**
+- DOG BARKS is now called DOG BARKS & OTHER UNWANTED NOISES. Anything you record there is used the same way: a command that sounds more like your recording than like your own voice saying it is not sent. Recordings you already made keep working.
+
+- FAQ and glossary updated. VCFI has all of this, with the new screen text in French, German, Spanish and Chinese.
+- These changes were checked outside the game, not yet in it.
+
+**Helper add-ons:** VCF 299, VCFI 231 (unchanged). Their code is in the add-on-code folder of this page.
+
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `99CD410CE4A6BFC090034FDCD3489EA3050219D89587A0795249B52646258881`
+- VCFI.SETUP.exe: `1EFB9B8FF0D5F505B4ED12184402E4A1A700548CF3D1382FBF810EB5EEDA961C`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.440 and VCFI 0.10.440 (loot is no longer dropped as a mouth sound)
 
 Published 2026-12-08 03:40 US Mountain Standard Time
@@ -2542,71 +2580,6 @@ VCFI gets the same as VCF 0.10.53:
 Only in VCFI:
 
 - The spoken word for Legacy: French "héritage", German "Vermächtnis", Spanish "legado", Japanese "レガシー", Chinese (Simplified) "传承", Chinese (Traditional) "傳承". The command's name is shown the same way on the screen. These words have not been checked by native speakers yet; you can change them in the Control Panel.
-
----
-
-## VCF 0.10.52 and VCFI 0.1.15
-
-Published 2026-11-05 15:52 US Mountain Standard Time
-
-### New in VCF 0.10.52
-
-**Profession abilities on your bars (ALPHA TESTING)**
-- Cooking, First Aid, Basic Campfire, Smelting and the crafting windows are now found from your game, even though they are not in the spellbook.
-- They show in their own group, "Professions (ALPHA TESTING)". That label goes away once they are proven.
-- They only work from an action bar slot with a key. Type /zenvc bars in the game's chat to see where they would go, then /zenvc bars yes to place them, then /reload twice.
-- Fishing is not part of this test: it keeps its own Professions group and works as before, from a keyboard bar slot with a key.
-
-**FAQ**
-- New entries explain the /zenvc bars, /zenvc bars yes and /zenvc undo lines that sometimes show in the game's chat, and whether /zenvc bars yes is an alternative to reloading twice.
-
-### New in VCFI 0.1.15
-
-VCFI gets everything VCF got today (VCF 0.10.51 and 0.10.52):
-
-**Your spells come from your own spellbook**
-- VCFI now takes every class spell from your character's real WoW Forever spellbook. The old built-in class lists (written for a different version of WoW) are gone, so the list only shows what your character can really use.
-- Words you gave to a spell are kept.
-- Passive spells and racials (always on, nothing to press) no longer get a key. The game itself says which ones are passive.
-- Active racials such as Walk on Air, Skysight and Shatter Curse are now in the list.
-
-**Grouped the way the game does it**
-- Spells are grouped like your spellbook: General, one group per talent tree, Talents, and Items.
-- Your character's name is in the group, for example "Warrior Gallagar · Spellbook: Arms".
-- A Hunter's or Warlock's pet commands sit next to the pet's own abilities.
-
-**Updates itself when you reload**
-- Learn a new spell, then /reload twice and keep playing. VCFI picks up your character's new spells, talents and items by itself. VCFI never reloads your game on its own.
-- The line under the buttons now counts your character's spells and items, and how many are new.
-
-**Food, drink and potions**
-- Food and drink get short words: "eat bread", "eat jerky", "drink water".
-- Health potions: "drink aitch pee" or "drink health pot". Mana potions: "drink em pee", "drink mah nah pot" or "drink man nah pot".
-- Food or drink you no longer carry is switched off and gives up its key, so it never presses a slot that now holds something else.
-
-**Interact (loot, talk, shop, gathering)**
-- VCFI keeps its own Interact key. If you give Interact a key of your own in the game, VCFI adds it as a second key. Only one is ever sent.
-
-**Profession abilities on your bars (ALPHA TESTING)**
-- Cooking, First Aid, Basic Campfire, Smelting and the crafting windows are found from your game and shown in "Professions (ALPHA TESTING)". Use /zenvci bars, then /zenvci bars yes, then /reload twice. Fishing works as before.
-
-**Other**
-- Close All is removed. It had no key in the game. Say "go back" to close a window.
-- Your character's race now comes from the game.
-- New FAQ entries about /zenvci bars, /zenvci bars yes and /zenvci undo.
-
-Only in VCFI:
-
-**Your language**
-- The new group names, messages and FAQ entries are shown in French, German, Spanish and Chinese (Simplified and Traditional). With English chosen, VCFI looks the same as VCF.
-- Food, drink and potion words follow the language VCFI listens in:
-  - French: "manger pain", "boire eau", "boire potion de soins", "boire potion de mana"
-  - German: "Brot essen", "Wasser trinken", "Heiltrank trinken", "Manatrank trinken"
-  - Spanish: "comer pan", "beber agua", "beber poción de salud", "beber poción de maná"
-  - Chinese (Simplified): "吃" or "喝" with the item's name, "喝治疗药水", "喝法力药水"
-  - Chinese (Traditional): "吃" or "喝" with the item's name, "喝治療藥水", "喝法力藥水"
-  - Japanese: the item's name stays its words.
-- These words have not been checked by native speakers yet. You can change any of them in the Control Panel.
 
 ---
 
