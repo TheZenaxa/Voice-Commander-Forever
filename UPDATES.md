@@ -5,6 +5,49 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.439 and VCFI 0.10.423
+
+Published 2026-12-07 23:00 US Mountain Standard Time
+
+**Fewer commands set off by noise and talk**
+- A loudness floor that follows your voice: a phrase far quieter than your recent commands does nothing unless the second listener hears the same words. This stops GO TO, assist and foe being set off by background sound.
+- Mouth sound check: a command with almost no voice in it, like a bite, a chew or a sip, goes through only when the second listener hears words in it that are like the command. "Okay" no longer presses Attack.
+- GO TO opens only when the second listener hears "go to" too, so talk no longer opens the list.
+- Jump goes at once, without the one-sound wait, because it is used while moving.
+
+**Your own voice**
+- Voice profiles: one per person, mic or headset, with NEW VOICE PROFILE and START FRESH.
+- FULL FEATURES: one tick box for every listening check, in the Control Panel and in setup. Ticking a box also ticks what it needs. LEARN MY VOICE is now a choice.
+- WORD FINGERPRINTS: LEARN MY WORDS has you say each word 6 times and keeps every take, with LEARN ONE, LEARN ALL and LEARN MY FIGHT WORDS. Words you never did there learn from play too.
+- TEST MY WORDS starts with your most used words, and every word it hears correctly teaches the loudness floor.
+- The vowel check is finer, and was scaled on real recordings so no more of your own words are stopped.
+- RECORD MY VOICE: optional, opt in only. You choose your own words; DOG BARKS and MOUTH SOUNDS keep noises around you. Those recorded noises then stop commands. The recordings stay on your PC, and VCF records only while that window is open. SAVE A REPORT never includes your voice.
+
+**Pets**
+- On hunters and warlocks the pet's Attack is now Pet Attack, with the words "pet attack" and "sic em". "Attack" stays your own Attack.
+
+**GO TO**
+- A place you learned in more than one spot, like a Hunter Trainer in two towns, now shows one line per spot, nearest first, and leads to exactly the one you choose.
+- The shared GO TO map is refreshed.
+
+- The FAQ and glossary say so.
+- The newest three changes (jump, the mouth sound check's words, GO TO spots) were checked outside the game, not yet in it.
+
+**Helper add-ons:** VCF 299, VCFI 230. Their code is in the add-on-code folder of this page.
+
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `6CE8ED18C38E8B0057618B39FB500E9B294C9563947EDF80FFB7693E54546F59`
+- VCFI.SETUP.exe: `D714BF298DBB050622824702A537171D978A838ABC6E83D68C1446FD9BF729A4`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash <file>`
+
+---
+
 ## VCF 0.10.423 and VCFI 0.10.423 (the hearthstone follows your Hearthstone; eat, drink and potion use whatever is in their slot)
 
 Published 2026-12-05 21:43 US Mountain Standard Time
@@ -2546,17 +2589,6 @@ New in VCFI:
 - Both have spoken words in every VCFI language: French, German, Spanish, Japanese, and Chinese (Simplified and Traditional).
 - The Glossary has entries for Close chat and Send chat, in each screen language.
 - The Glossary is sorted by topic, then alphabetically within each topic, in your screen language.
-
----
-
-## VCF 0.10.45 and VCFI 0.1.12
-
-Published 2026-11-04 23:22 US Mountain Standard Time
-
-New in VCF:
-
-- The Glossary now has its own entries for **Close chat** and **Send chat**.
-- The Glossary is sorted by topic, then alphabetically within each topic.
 
 ---
 
