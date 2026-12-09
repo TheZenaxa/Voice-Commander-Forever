@@ -251,6 +251,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - The list of a place: services by type, name and town, then creatures, then named NPCs, each with its town (VCF 0.10.457, VCFI 0.10.449)
 - PARTY OR RAID, FRIENDS and GUILD MATES sections, kept only while you play (VCF 0.10.457, VCFI 0.10.449)
 - The new GO TO lines in the game in French, German, Spanish, both Chinese and Japanese (VCFI 0.10.450)
+- Japanese players read English in the game: the "language I speak" box is not offered for Japanese (VCFI 0.10.451)
 - A smaller saved file: no friends, guild mates or other players' pets kept (VCF 0.10.457, VCFI 0.10.449)
 
 ## Still to come

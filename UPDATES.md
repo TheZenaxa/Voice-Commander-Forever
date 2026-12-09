@@ -5,6 +5,31 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.457 and VCFI 0.10.451: Japanese players read English in the game
+
+Published 2026-12-09 16:07 US Mountain Standard Time
+
+**VCFI 0.10.451: Japanese players read English in the game**
+- There is no Japanese version of the game, so Japanese players read it in English. Everything they read from VCFI in the game now stays English too, and only what they say is Japanese.
+- The tick box "the box under the outline and the VCFI chat lines in the language I speak" no longer shows when the speaking language is Japanese, and Japanese is never sent to the game, even if the box was ticked before. An English game may not be able to draw Japanese letters, and an empty box where instructions should be helps no one.
+- French, German, Spanish and Chinese keep the tick box.
+- The FAQ answer "In which language does the helper write in the game?" says this, in every screen language.
+- VCF is unchanged: 0.10.457 is still the current one.
+
+After installing: /reload twice.
+
+**Helper add-ons:** VCF 308, VCFI 235 (unchanged). Their code is in the add-on-code folder of this page.
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `DE8AAEDF8B987B5721628B7DE25FF1298FE84A379672CC198BB017175C62D0BC`
+- VCFI.SETUP.exe: `1690B01AEE0B26D1C6D8389B8A951529F89D013EAFFE75F0E80DCA04AADEBFDD`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+---
+
 ## VCF 0.10.457 and VCFI 0.10.450: the new GO TO lines in your language
 
 Published 2026-12-09 15:58 US Mountain Standard Time
@@ -2617,19 +2642,3 @@ If accept or another command stopped working after you said "autorun", click on 
 After updating, /reload in the game twice so autorun gets its new key.
 
 The game's add-on that comes with VCF and VCFI is still version 56.
-
----
-
-## Voice Language Test 1.1.0
-
-Published 2026-11-04 00:26 US Mountain Standard Time
-
-The voice language test, version 1.1.0. Download VOICE.LANGUAGE.TEST.exe and its READ ME below, then run the exe. There is no installer and nothing is uploaded. It saves a report on your desktop, and your own list if you use TEST CUSTOM LIST. You choose whether to email your report to vcfireports@gmail.com.
-
-New in 1.1.0:
-- The license is shown first: click I AGREE to continue.
-- Choose TEST VC WORDS (VCFI's own words) or TEST CUSTOM LIST to type and test your own words, one phrase per line.
-- Your own list works like VCFI's words: 20 phrases or fewer are done in one go; a longer list stops after 20 and offers 10 more at a time. Testing every phrase still shows the thank-you screen.
-- A Finish button on every phrase lets you stop early and save a report of what you have done.
-- Your custom list is saved on your computer for next time, in %APPDATA%\Voice language test\custom list.txt (delete that folder to remove it).
-- The report says which test you chose.
