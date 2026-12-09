@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "234"
+local VERSION = "235"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -8235,7 +8235,7 @@ do
                 used[p] = true
                 for _, q in ipairs(several) do
                     local town = q.sub or c.name
-                    svc[#svc + 1] = { t = p, w = q.who or "", town = town, row = { name = p .. (q.who and (", " .. q.who) or "") .. ", " .. town, act = "place", city = c, place = p,
+                    svc[#svc + 1] = { t = QG.tr(p), w = q.who or "", town = town, row = { name = QG.tr(p) .. (q.who and (", " .. q.who) or "") .. ", " .. town, act = "place", city = c, place = p,
                         sx = q[1], sy = q[2], ssub = q.sub, hint = hintPlace(false, true) } }
                 end
                 return
@@ -8243,7 +8243,7 @@ do
             local x, _, rough, src, sub = GT.spot(c.id, p)
             if x then
                 used[p] = true
-                svc[#svc + 1] = { t = p, w = "", town = sub or c.name, row = { name = p .. ", " .. (sub or c.name), act = "place", city = c, place = p,
+                svc[#svc + 1] = { t = QG.tr(p), w = "", town = sub or c.name, row = { name = QG.tr(p) .. ", " .. (sub or c.name), act = "place", city = c, place = p,
                     hint = hintPlace(rough, true) .. (src == "questie" and " (from Questie, until you have been there yourself)" or "") } }
             end
         end
@@ -8552,9 +8552,9 @@ do
         local words, links = {}, 0
         for i = 2, #path do
             local hp = how[path[i]]
-            if hp and hp.k ~= "exit" then links = links + 1; words[#words + 1] = (hp.k == "Flight" and "the flight" or ("the " .. hp.k:lower())) .. " to " .. hp.to end
+            if hp and hp.k ~= "exit" then links = links + 1; words[#words + 1] = QG.tr((hp.k == "Flight" and "the flight" or ("the " .. hp.k:lower())) .. " to " .. hp.to) end   -- VCFI each piece translated
         end
-        if links > 0 then words[#words + 1] = "then on foot" end
+        if links > 0 then words[#words + 1] = QG.tr("then on foot") end
         local P = { words = table.concat(words, ", ") }
         if #path == 2 then P.direct = true; return P end
         local stop, hop = N[path[2]], how[path[3]]
@@ -8927,7 +8927,7 @@ do
             if not (t.leg == "foot" and GT.goal) then GT.playTing("arrive") end   -- v232 da da DAHHHH (not at a doorway on the way)
             if t.leg == "foot" and GT.goal then line = QG.tr("You are at {0}. Go through"):gsub("{0}", function() return t.name end); GT.goal.waiting = true; GT.goal.waitMap = t.id
             elseif t.leg == "transport" and GT.goal and t.take then
-                line = line .. ". " .. t.take; GT.goal.waiting = true; GT.goal.waitMap = t.id; GT.goal.waitAt = { t.x, t.y }; GT.goal.planMap = nil
+                line = line .. ". " .. QG.tr(t.take); GT.goal.waiting = true; GT.goal.waitMap = t.id; GT.goal.waitAt = { t.x, t.y }; GT.goal.planMap = nil
             elseif t.leg == "transport" and GT.goal then line = line .. ". " .. (GT.goal.far and (QG.tr("Take it toward the {0}"):gsub("{0}", function() return GT.goal.name end)) or (QG.tr("Take it to {0}"):gsub("{0}", function() return GT.goal.city end))); GT.goal = nil end
             say1(line); if ZenVCIMsg and ZenVCIMsg.queue then pcall(ZenVCIMsg.queue, line) end; GT.target = nil; return   -- v247 (user: "a DESTINATION REACHED needs to be said when one reaches their location"), read aloud too
         end

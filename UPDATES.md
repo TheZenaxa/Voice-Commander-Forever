@@ -5,6 +5,29 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.457 and VCFI 0.10.450: the new GO TO lines in your language
+
+Published 2026-12-09 15:58 US Mountain Standard Time
+
+**VCFI 0.10.450: the new GO TO lines in your language**
+- The GO TO lines added in VCFI 0.10.449 showed in English in the game. They are now in French, German, Spanish, Simplified Chinese, Traditional Chinese and Japanese: the PARTY OR RAID, FRIENDS and GUILD MATES sections, THE WAY WITH A DROP (or A SWIM) and ALL ON LAND, the flight, zeppelin and boat lines ("Take the flight to ..."), the trip plan, and the yards line.
+- The services at the top of a place's list show their type in your language and are sorted by those words.
+- VCF is unchanged: 0.10.457 is still the current one. Everything new in VCF 0.10.457 and VCFI 0.10.449 is in the release notes below this one.
+
+After installing: /reload twice.
+
+**Helper add-ons:** VCF 308, VCFI 235. Their code is in the add-on-code folder of this page.
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `DE8AAEDF8B987B5721628B7DE25FF1298FE84A379672CC198BB017175C62D0BC`
+- VCFI.SETUP.exe: `917FDA80055ED475A64EAE31512BFA243D178075F52D4CB6AFF6B006504B6A10`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+---
+
 ## VCF 0.10.457 and VCFI 0.10.449: GO TO keeps learning, better paths, flights and boats, the new place list
 
 Published 2026-12-09 15:48 US Mountain Standard Time
@@ -2592,28 +2615,6 @@ Published 2026-11-06 15:57 US Mountain Standard Time
 If accept or another command stopped working after you said "autorun", click on your desktop (not the game) and press Num Lock once so its light is on.
 
 After updating, /reload in the game twice so autorun gets its new key.
-
-The game's add-on that comes with VCF and VCFI is still version 56.
-
----
-
-## VCF 0.10.61 and VCFI 0.1.21
-
-Published 2026-11-05 21:21 US Mountain Standard Time
-
-### New in VCF 0.10.61 and VCFI 0.1.21
-
-- **Words already in use.** If a newer command comes with words you already use for a command that does something different (for example "heal" on a spell and on an item), your command keeps your words. The newer one gets no words, and its words box says PHRASE "HEAL" IS IN USE, REWORD THIS ONE OR THE OTHER ONE until you reword one of the two. Similar words, like "pee one heal" and "pee two heal", are never affected.
-- **Commands that do the same thing can share words.** For example, Attack Target and the Attack in your spellbook are the same action, so you can give Attack Target the words "attack target, attack foe" even if "attack foe" is already on Attack. Saying the words does it once, never twice.
-- **Attack uses the game's key.** The Attack in your spellbook now uses the key the game gives Attack Target (T by default), not the action bar slot it sits in. This happens for every character the next time VCF reads it from the game.
-- **Hunters:** your pet's Attack command no longer takes your own Attack key. It uses the pet's own key again.
-- If one copy of the same command is on one of VCF's hidden keys and the other on a key the game gave it, your words go to the game's key and the hidden-key copy is removed, which frees that hidden key.
-- **Superfood:** an item that is food and drink in one now gets the words "superfood". You can rename it in RENAME AN ITEM or in the Control Panel.
-- VCF never types its own hidden-key names into the game's chat. If a hidden key isn't ready yet, the command is skipped and the log says why.
-- **Two new FAQ entries:** what the IN USE notice means, and what to do if Loot, Catch or another Interact command stops working after switching controller mode (restart the game).
-
-Only in VCFI:
-- The new texts are shown in French, German, Spanish and Chinese (Simplified and Traditional). Superfood is "superaliment", "Superfood", "superalimento" and 超级食物 / 超級食物. These have not been checked by native speakers yet.
 
 The game's add-on that comes with VCF and VCFI is still version 56.
 
