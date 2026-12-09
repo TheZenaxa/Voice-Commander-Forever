@@ -5,6 +5,33 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.449 and VCFI 0.10.448: clean virus scans for both
+
+Published 2026-12-08 21:22 US Mountain Standard Time
+
+**VCF 0.10.449: a cleaner virus scan, nothing else changed**
+- The VCF 0.10.448 installer got 6 of 68 on VirusTotal. Five of those were one scanner (BitDefender, which Arcabit, Emsisoft, GData and VIPRE also use) making a guess from patterns ("Heur", short for heuristic); the sixth was CTX. None named any real malware.
+- The cause was the order the files are packed in the installer. VCF now packs them in the same order VCFI already did. The program, its files and the helper add-on are exactly as in 0.10.448.
+- VCFI is unchanged: 0.10.448 is still the current one.
+- Everything new in 0.10.448 (JUST FOR FUN CHALLENGE & EXPERIMENT, LEARNING MY PET, faster LOOT, and more) is in the 0.10.448 release notes below this one.
+
+**Virus scans (VirusTotal)**
+- VCF.NET.SETUP.exe (0.10.449): 0 of 67 security vendors flagged it (one more, Rising, timed out). https://www.virustotal.com/gui/file/01826d55f90c4ed1f2c2c0e003529bebf7f8206f028c9ad3e58ad049fed242b5
+- VCFI.SETUP.exe (0.10.448): 0 of 68 security vendors flagged it. https://www.virustotal.com/gui/file/4eef0a2b3f1a608bae66f5fe24ad4a07dd378ab56d6faa5d3364d3054149ee52
+
+**Helper add-ons:** VCF 301, VCFI 233 (unchanged). Their code is in the add-on-code folder of this page.
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `01826D55F90C4ED1F2C2C0E003529BEBF7F8206F028C9AD3E58AD049FED242B5`
+- VCFI.SETUP.exe: `4EEF0A2B3F1A608BAE66F5FE24AD4A07DD378AB56D6FAA5D3364D3054149EE52`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+---
+
 ## VCF 0.10.448 and VCFI 0.10.448: JUST FOR FUN CHALLENGE & EXPERIMENT (more voices, even your pet)
 
 Published 2026-12-08 18:14 US Mountain Standard Time
@@ -2586,25 +2613,6 @@ Only in VCFI:
 - The RENAME AN ITEM button, window and messages are shown in French, German, Spanish and Chinese (Simplified and Traditional). With English chosen, VCFI looks the same as VCF. These texts have not been checked by native speakers yet.
 
 The game's add-on that comes with VCF and VCFI is version 56. Open VCF or VCFI, then restart the game, so it loads.
-
----
-
-## VCF 0.10.56 and VCFI 0.1.17
-
-Published 2026-11-05 18:02 US Mountain Standard Time
-
-### New in VCF 0.10.56
-
-**RENAME AN ITEM: your own words for your items**
-- A new **RENAME AN ITEM** button in the MIC IS box. Click it: VCF reloads the game for you, then opens the Control Panel with a list of the items your character carries that can be used or worn (armor, weapons, trinkets, food, drink).
-- Type your own words next to an item and press Enter. Saying them puts the item on (armor, weapons, trinkets) or uses it (food, drink). For example, give your weapon a name and say it to swap weapons.
-- Tick **Ignore** beside an item you never want to see on the list. **Show ignored items** brings one back.
-- New words work after your next /reload.
-- Closing the Control Panel ends renaming. Click RENAME AN ITEM again to rename more.
-- If you say an item's words when you no longer have it, VCF writes "out of" that item in its log and sends nothing.
-- Each character has its own list. Your item words are not given to other characters through shared profiles; only importing a shared profile back onto the same character brings them back.
-
-The game's add-on that comes with VCF is now version 56. Open VCF, then restart the game, so it loads.
 
 ---
 
