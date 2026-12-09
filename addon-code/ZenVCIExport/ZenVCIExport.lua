@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "232"
+local VERSION = "233"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -5529,8 +5529,17 @@ local function lightUp(list)
                 else
                     local shown = t.SetTrainerService and pcall(t.SetTrainerService, t, e.trainer)
                     if not shown then t:SetText(QG.plain(e.name), 1, 1, 1) end
+                    -- v233 (user: "the level requirement and coin cost wasnt in the mirrored tooltip"): the level it needs, red while you are under it
+                    -- (the game's red, as Already known), and the cost in words, as at a vendor (v191): the box drops the coin pictures GetMoneyString gives
+                    pcall(function()
+                        local lv = GetTrainerServiceLevelReq and tonumber(GetTrainerServiceLevelReq(e.trainer))
+                        if lv and lv > 0 then
+                            local under = lv > ((UnitLevel and UnitLevel("player")) or 0)
+                            t:AddLine("Requires level " .. lv, 1, under and 0.125 or 1, under and 0.125 or 1)
+                        end
+                    end)
                     local cost = GetTrainerServiceCost and GetTrainerServiceCost(e.trainer)
-                    if cost and cost > 0 and GetMoneyString then t:AddLine("Cost: " .. GetMoneyString(cost, true), 1, 1, 1) end
+                    if cost and cost > 0 then t:AddLine("Cost: " .. QG.coinWords(cost), 1, 1, 1) end
                     if e.cat == "available" then t:AddLine("Say {Buy:buy} to train it", 1, 0.74, 0.85)
                     elseif e.cat == "used" then t:AddLine("Already known", 1, 0.125, 0.125)   -- v191 (user: "make Already Known red"): the game's own red, #FF2020
                     else t:AddLine("Not available yet", 0.18, 0.9, 0.84) end

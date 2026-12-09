@@ -5,6 +5,46 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.448 and VCFI 0.10.448: JUST FOR FUN CHALLENGE & EXPERIMENT (more voices, even your pet)
+
+Published 2026-12-08 18:14 US Mountain Standard Time
+
+**JUST FOR FUN CHALLENGE & EXPERIMENT: more than one voice, or your pet, on one character**
+- Up to 4 voices can command one character from one PC and one microphone, for example a couple, a small group, or a family and their dog.
+- It may not work well. Every extra voice lets more unwanted sounds through, and a dog seldom barks the same way twice. It is a challenge and an experiment, just for fun.
+- **Another person:** in the Control Panel, under VOICE PROFILE, click NEW VOICE PROFILE and give it their name. With that profile in use, they do LEARN MY WORDS. Pick your own profile again, then tick ALSO LISTEN FOR next to their name (up to 3).
+- **Your pet:**
+  1. Open LEARN MY WORDS.
+  2. Tick LEARNING MY PET.
+  3. Pick the command (type it in LEARN ONE), and your pet barks for it 6 times. You do not click while it barks; each sound is one take.
+  4. Your pet stays blocked, as always, until you want to play with it: then tick ALSO LISTEN FOR next to your pet under VOICE PROFILE. Untick it and your pet is blocked again. Its learned barks stay saved for next time.
+- For a pet, what words Windows thought it heard does not matter: the command is the one whose takes the sound is nearest to.
+- A sound nearer your own words than your pet's takes counts as you. Only your own voice learns as you play.
+- Your recorded DOG BARKS & OTHER UNWANTED NOISES are never removed by any of this. Your pet's command barks may be there too; they are set aside only for your pet, and only while it is ticked.
+- Checked outside the game with real recorded barks: with the pet unticked, none got through; ticked, most of its barks became its command, and the person's own commands went through as often as without it. Not yet tried in the game.
+
+**Other changes since 0.10.444**
+- **LOOT goes at once, like JUMP.** In background noise the one-sound check was stopping LOOT while fishing. Both are time critical, so they no longer wait for the second listener.
+- **JUMP and LOOT are not held up by the mouth sound check** unless there is almost no voice in them at all.
+- **Fewer near copies of noises.** Once 30 of a kind are kept (barks, or mouth sounds), a new one that is nearly the same as one already kept is not saved, because it teaches nothing new. Any that sound different are still saved.
+- **Trainer tooltips** in the mirrored tooltip now show the level a skill needs and its cost, in words.
+- VCFI: some FAQ answers showed in English; they are now in every language VCFI has.
+- FAQ and glossary updated. VCFI has all of this, with the new screen text in French, German, Spanish and Chinese.
+
+**Helper add-ons:** VCF 301, VCFI 233. Their code is in the add-on-code folder of this page.
+
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `3F01E29189D6B5C286354F924A23811E9BA4D2BEC6F1BB342DF4E776036A3B44`
+- VCFI.SETUP.exe: `4EEF0A2B3F1A608BAE66F5FE24AD4A07DD378AB56D6FAA5D3364D3054149EE52`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+---
+
 ## VCF 0.10.444 and VCFI 0.10.444: GO TO TINGS
 
 Published 2026-12-08 15:22 US Mountain Standard Time
@@ -2565,35 +2605,6 @@ Published 2026-11-05 18:02 US Mountain Standard Time
 - Each character has its own list. Your item words are not given to other characters through shared profiles; only importing a shared profile back onto the same character brings them back.
 
 The game's add-on that comes with VCF is now version 56. Open VCF, then restart the game, so it loads.
-
----
-
-## VCF 0.10.55 and VCFI 0.1.17
-
-Published 2026-11-05 17:12 US Mountain Standard Time
-
-### New in VCF 0.10.55
-
-**The game's own preset keys, by voice**
-Each of these presses the game's own key for it, so it follows you if you change that key in the game:
-- "attack target" (T), "last enemy" (G), "previous enemy" (Shift+Tab), "target pet" (Shift+F1)
-- "open all bags" (Shift+B), "autorun" (Num Lock), "sheathe weapon" (Z)
-- "professions" (K), "reputation" (U), "pee vee pee" for PvP (H), "group finder" (I), "pet journal" (Shift+I), "nameplates" (V)
-
-**Fixes**
-- Find Friend and Next Friend now start on Ctrl+Tab, and Guild Window on J: the game's own keys. (Characters VCF already knew were not affected.)
-- Legacy gets its key Y as soon as VCF opens, on characters that had the old Achievements with no key.
-
-**FAQ**
-- New entry: "Fishing won't work by voice. What can I do?" Fishing by voice has been tested and works through a bar slot that /zenvc bars places.
-
-### New in VCFI 0.1.17
-
-VCFI gets the same as VCF 0.10.55 (with /zenvci in the FAQ).
-
-Only in VCFI:
-- The new commands' words in your language, for example French "attaquer cible", German "Ziel angreifen", Spanish "atacar objetivo", Japanese "ターゲットを攻撃", Chinese "攻击目标" / "攻擊目標". Their names on the screen and the new FAQ entry are translated too.
-- These words have not been checked by native speakers yet. You can change any of them in the Control Panel.
 
 ---
 

@@ -3,6 +3,7 @@
 -- A line not in this table shows in English. Copyright (c) TheZenaxa, all rights reserved.
 ZENVCI_TEXT = {
   ["fr"] = {
+    ["Requires level {0}"] = "Niveau {0} requis",
     ["RELOAD 1 OF 2 IS DONE\nNOW DO RELOAD 2 OF 2"] = "LE RECHARGEMENT 1 SUR 2 EST FAIT\nFAITES MAINTENANT LE RECHARGEMENT 2 SUR 2",
     ["NEW CHARACTER: DO RELOAD 1 OF 2\nDO NOT PRESS ESCAPE"] = "NOUVEAU PERSONNAGE : FAITES LE RECHARGEMENT 1 SUR 2\nN'APPUYEZ PAS SUR ÉCHAP",
     ["THREE WAYS, PICK ONE:\n1. Type /RELOAD in the chat box and press Enter\n2. Say \"VOICE UPDATE RELOAD\", then \"YES DO THAT\"\n3. Click the /RELOAD button on the MIC IS box"] = "TROIS FAÇONS, CHOISISSEZ-EN UNE :\n1. Tapez /RELOAD dans la zone de chat et appuyez sur Entrée\n2. Dites \"VOIX RECHARGER\", puis \"OUI FAIS-LE\"\n3. Cliquez sur le bouton /RELOAD de la fenêtre MIC IS",
@@ -475,6 +476,7 @@ ZENVCI_TEXT = {
     ["Until you do, VCFI cannot see your character and its name will not appear on the MIC IS box."] = "Tant que vous ne l'avez pas fait, VCFI ne peut pas voir votre personnage et son nom n'apparaîtra pas dans la fenêtre MIC IS.",
   },
   ["de"] = {
+    ["Requires level {0}"] = "Benötigt Stufe {0}",
     ["RELOAD 1 OF 2 IS DONE\nNOW DO RELOAD 2 OF 2"] = "NEULADEN 1 VON 2 IST ERLEDIGT\nJETZT NEULADEN 2 VON 2",
     ["NEW CHARACTER: DO RELOAD 1 OF 2\nDO NOT PRESS ESCAPE"] = "NEUER CHARAKTER: NEULADEN 1 VON 2\nNICHT ESCAPE DRÜCKEN",
     ["THREE WAYS, PICK ONE:\n1. Type /RELOAD in the chat box and press Enter\n2. Say \"VOICE UPDATE RELOAD\", then \"YES DO THAT\"\n3. Click the /RELOAD button on the MIC IS box"] = "DREI WEGE, WÄHLE EINEN:\n1. Tippe /RELOAD ins Chatfeld und drücke Enter\n2. Sag \"STIMME NEU LADEN\", dann \"JA MACH DAS\"\n3. Klicke im MIC-IS-Fenster auf den /RELOAD-Knopf",
@@ -947,6 +949,7 @@ ZENVCI_TEXT = {
     ["Until you do, VCFI cannot see your character and its name will not appear on the MIC IS box."] = "Solange du das nicht tust, kann VCFI deinen Charakter nicht sehen, und sein Name erscheint nicht im MIC-IS-Fenster.",
   },
   ["es"] = {
+    ["Requires level {0}"] = "Requiere nivel {0}",
     ["RELOAD 1 OF 2 IS DONE\nNOW DO RELOAD 2 OF 2"] = "LA RECARGA 1 DE 2 ESTÁ HECHA\nAHORA HAZ LA RECARGA 2 DE 2",
     ["NEW CHARACTER: DO RELOAD 1 OF 2\nDO NOT PRESS ESCAPE"] = "PERSONAJE NUEVO: HAZ LA RECARGA 1 DE 2\nNO PULSES ESCAPE",
     ["THREE WAYS, PICK ONE:\n1. Type /RELOAD in the chat box and press Enter\n2. Say \"VOICE UPDATE RELOAD\", then \"YES DO THAT\"\n3. Click the /RELOAD button on the MIC IS box"] = "TRES FORMAS, ELIGE UNA:\n1. Escribe /RELOAD en el cuadro de chat y pulsa Intro\n2. Di \"VOZ RECARGAR\" y luego \"SÍ HAZLO\"\n3. Haz clic en el botón /RELOAD de la ventana MIC IS",
@@ -1419,6 +1422,7 @@ ZENVCI_TEXT = {
     ["Until you do, VCFI cannot see your character and its name will not appear on the MIC IS box."] = "Hasta que lo hagas, VCFI no puede ver tu personaje y su nombre no aparecerá en la ventana MIC IS.",
   },
   ["zh-CN"] = {
+    ["Requires level {0}"] = "需要等级 {0}",
     ["RELOAD 1 OF 2 IS DONE\nNOW DO RELOAD 2 OF 2"] = "第 1 次重载（共 2 次）已完成\n现在进行第 2 次重载",
     ["NEW CHARACTER: DO RELOAD 1 OF 2\nDO NOT PRESS ESCAPE"] = "新角色：进行第 1 次重载（共 2 次）\n不要按 ESC",
     ["THREE WAYS, PICK ONE:\n1. Type /RELOAD in the chat box and press Enter\n2. Say \"VOICE UPDATE RELOAD\", then \"YES DO THAT\"\n3. Click the /RELOAD button on the MIC IS box"] = "三种方法，选一种：\n1. 在聊天框中输入 /RELOAD 并按回车\n2. 说“语音重新加载”，然后说“是的执行”\n3. 点击 MIC IS 窗口上的 /RELOAD 按钮",
@@ -1891,6 +1895,7 @@ ZENVCI_TEXT = {
     ["Until you do, VCFI cannot see your character and its name will not appear on the MIC IS box."] = "在你这样做之前，VCFI 看不到你的角色，它的名字也不会出现在 MIC IS 窗口上。",
   },
   ["ja"] = {
+    ["Requires level {0}"] = "レベル {0} が必要",
     ["RELOAD 1 OF 2 IS DONE\nNOW DO RELOAD 2 OF 2"] = "リロード 1/2 が完了\n次はリロード 2/2 をしてください",
     ["NEW CHARACTER: DO RELOAD 1 OF 2\nDO NOT PRESS ESCAPE"] = "新しいキャラクター：リロード 1/2 をしてください\nESC キーは押さないでください",
     ["THREE WAYS, PICK ONE:\n1. Type /RELOAD in the chat box and press Enter\n2. Say \"VOICE UPDATE RELOAD\", then \"YES DO THAT\"\n3. Click the /RELOAD button on the MIC IS box"] = "3 つの方法から 1 つ選んでください：\n1. チャット欄に /RELOAD と入力して Enter\n2.「音声リロード」と言ってから「はいそうして」と言う\n3. MIC IS ボックスの /RELOAD ボタンをクリック",
@@ -2363,6 +2368,7 @@ ZENVCI_TEXT = {
     ["Until you do, VCFI cannot see your character and its name will not appear on the MIC IS box."] = "これを行うまで、VCFI はキャラクターを認識できず、その名前は MIC IS ボックスに表示されません。",
   },
   ["zh-TW"] = {
+    ["Requires level {0}"] = "需要等級 {0}",
     ["RELOAD 1 OF 2 IS DONE\nNOW DO RELOAD 2 OF 2"] = "第 1 次重新載入（共 2 次）已完成\n現在進行第 2 次重新載入",
     ["NEW CHARACTER: DO RELOAD 1 OF 2\nDO NOT PRESS ESCAPE"] = "新角色：進行第 1 次重新載入（共 2 次）\n不要按 ESC",
     ["THREE WAYS, PICK ONE:\n1. Type /RELOAD in the chat box and press Enter\n2. Say \"VOICE UPDATE RELOAD\", then \"YES DO THAT\"\n3. Click the /RELOAD button on the MIC IS box"] = "三種方法，選一種：\n1. 在聊天框中輸入 /RELOAD 並按 Enter\n2. 說「語音重新載入」，然後說「是的執行」\n3. 點擊 MIC IS 視窗上的 /RELOAD 按鈕",
