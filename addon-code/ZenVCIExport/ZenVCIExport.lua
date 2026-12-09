@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "233"
+local VERSION = "234"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -7538,17 +7538,36 @@ do
         -- v249 the way from one map to the next: where you stood when you left a map, and where you came in
         local taxi = false; pcall(function() taxi = UnitOnTaxi("player") end)
         local nowT = GetTime()
-        local left = (GT.lastMap and GT.lastMap.id ~= c.id and not taxi and nowT - GT.lastMap.t < 12) and GT.lastMap or nil
+        local w, h = GT.size(c.id)
+        -- v302 (user, 2026-12-08, walking to the Cooking Trainer: "that's through a lake", "it's a dead end wall"; then "only flight is the way we cannot path
+        -- ourselves", "only include swimming IF the player swam it", "link the flight paths and zeppelins and boats ... a to b and a to c and b to c"):
+        -- walkways are what you walked or swam yourself. A flight path, or anything faster than feet or a mount (a zeppelin, a boat, being flung), is
+        -- never a walkway: the steps break there, and a flight, zeppelin or boat is kept as a LINK between two stops instead (GT.noteRide).
+        local fast = false
+        local lp = GT.lastPos
+        if lp and lp.id == c.id and nowT > lp.t then
+            local d = math.sqrt(((x - lp.x) * w) ^ 2 + ((y - lp.y) * h) ^ 2)
+            if d / (nowT - lp.t) > 26 then fast = true end   -- yards a second: running about 7, a fast mount about 14, Plainsrunning on one about 22
+        end
+        GT.lastPos = { id = c.id, x = x, y = y, t = nowT }
+        pcall(GT.noteRide, c, x, y, taxi, fast, nowT)
+        if taxi or fast then GT.lastCell = nil; GT.fallT0 = nil; GT.fallSteps = nil return end   -- (map positions are level: a fall itself is never "fast")
+        local swim = false
+        pcall(function() swim = IsSwimming and IsSwimming() or false end)
+        local left = (GT.lastMap and GT.lastMap.id ~= c.id and nowT - GT.lastMap.t < 12) and GT.lastMap or nil
         local prevCell = GT.lastCell
         if left then prevCell = nil end
-        local w, h = GT.size(c.id)
         local ix, iy = math.floor(x * w / CELL), math.floor(y * h / CELL)
         local k = key(ix, iy)
         -- v241 (user: "can we detect elevation changes ... I have very bad depth perception", "if it is a ramp, the line hue color changes"): the height,
-        -- if this game gives it to add-ons (DB._goto.zLook says), and drops: a step taken while falling
+        -- if this game gives it to add-ons (DB._goto.zLook says)
         local z
         pcall(function() local _, _, zz = UnitPosition("player"); z = zz end)
-        local falling = IsFalling and IsFalling()
+        local falling = IsFalling and IsFalling() or false
+        -- v302 a DROP is a fall of a second or more (about 10 yards; a jump is shorter), timed from leaving the ground to landing. The steps taken
+        -- while in the air are kept until you land, and only then marked as a drop (a way down only), or as ordinary steps after a jump.
+        if falling and not GT.fallT0 then GT.fallT0 = nowT; GT.fallSteps = {} end
+        local landed = (not falling) and GT.fallT0
         writeAll(function()
             GT.noteMap(c)
             if left then
@@ -7558,7 +7577,7 @@ do
             end
             local wk = db().walk[c.id] or { cells = {}, steps = {}, n = 0 }; db().walk[c.id] = wk
             if not wk.cells[k] then
-                if wk.n >= 8000 then return end
+                if wk.n >= 60000 then return end   -- v305 (was 8000, set for the capitals only: The Barrens and Durotar were full and learned nothing new)
                 wk.cells[k] = true; wk.n = wk.n + 1
             end
             local zl = db().zLook or { seen = 0, real = 0 }; db().zLook = zl
@@ -7572,11 +7591,99 @@ do
                 local a, b = last.k, k
                 wk.steps[a] = wk.steps[a] or {}; wk.steps[a][b] = true
                 wk.steps[b] = wk.steps[b] or {}; wk.steps[b][a] = true
-                if falling or last.falling then wk.drop = wk.drop or {}; wk.drop[a .. ">" .. b] = true end
+                local uk = (a < b) and (a .. ">" .. b) or (b .. ">" .. a)
+                if falling or last.falling then
+                    if GT.fallSteps and GT.writing == sharedDb() then GT.fallSteps[#GT.fallSteps + 1] = { c.id, a, b } end
+                elseif wk.drop then wk.drop[a .. ">" .. b] = nil; wk.drop[b .. ">" .. a] = nil end   -- walked on foot both ways: not a drop after all
+                -- v302 swum: a step taken swimming is marked as water, so GO TO can offer an all-on-land way. Walked on foot later, it is not water.
+                if swim or last.swim then wk.swim = wk.swim or {}; wk.swim[uk] = true
+                elseif wk.swim then wk.swim[uk] = nil end
+                -- v302 how often each step is walked (up to 50): of two ways about as long, the one you use wins
+                wk.use = wk.use or {}
+                if (wk.use[uk] or 0) < 50 then wk.use[uk] = (wk.use[uk] or 0) + 1 end
+            end
+            if landed and GT.fallSteps and nowT - GT.fallT0 >= 1.0 then
+                for _, st in ipairs(GT.fallSteps) do
+                    local wd = db().walk[st[1]]
+                    if wd then wd.drop = wd.drop or {}; wd.drop[st[2] .. ">" .. st[3]] = true end
+                end
             end
         end)
+        if landed then GT.fallT0 = nil; GT.fallSteps = nil end
         GT.lastMap = { id = c.id, x = x, y = y, t = nowT }
-        GT.lastCell = { id = c.id, k = k, ix = ix, iy = iy, falling = falling }
+        GT.lastCell = { id = c.id, k = k, ix = ix, iy = iy, falling = falling, swim = swim }
+    end
+    -- v302 LINKS: a flight, zeppelin or boat you took, kept as a link between the two stops (both ways: flight masters, zeppelins and boats go back and
+    -- forth). GO TO plans with them across maps, one link after another (A to B, then B to C).
+    -- A flight is from where the flight path starts to where it ends. A zeppelin or boat is from the learned Zeppelin or Boat spot you stood at (within
+    -- 30 yards, in the last 3 minutes) when you began moving faster than feet can, to where you were moving at walking speed again for 3 seconds.
+    function GT.stopNear(c, x, y)
+        local w, h = GT.size(c.id)
+        local sp = db().spots[c.id]
+        if not sp then return end
+        for _, kind in ipairs({ "Zeppelin", "Boat" }) do
+            local l = sp[kind]
+            if type(l) == "table" then
+                local list = type(l[1]) == "number" and { l } or l
+                for _, q in ipairs(list) do
+                    if type(q) == "table" and type(q[1]) == "number" and math.sqrt(((q[1] - x) * w) ^ 2 + ((q[2] - y) * h) ^ 2) < 30 then return kind end
+                end
+            end
+        end
+    end
+    function GT.noteRide(c, x, y, taxi, fast, nowT)
+        local R = GT.ride
+        if taxi then
+            if not (R and R.kind == "Flight") then GT.ride = { kind = "Flight", m = GT.lastFoot and GT.lastFoot.m or c.id, x = GT.lastFoot and GT.lastFoot.x or x, y = GT.lastFoot and GT.lastFoot.y or y, sub = GT.lastFoot and GT.lastFoot.sub } end
+            return
+        end
+        if R and R.kind == "Flight" then GT.addLink(R, c, x, y); GT.ride = nil end
+        if fast then
+            if not GT.ride and GT.nearStop and nowT - GT.nearStop.t < 180 then
+                GT.ride = { kind = GT.nearStop.kind, m = GT.nearStop.m, x = GT.nearStop.x, y = GT.nearStop.y, sub = GT.nearStop.sub }
+            end
+            if GT.ride then GT.ride.slowSince = nil end
+            return
+        end
+        if GT.ride then
+            GT.ride.slowSince = GT.ride.slowSince or nowT
+            if nowT - GT.ride.slowSince >= 3 then
+                local w, h = GT.size(c.id)
+                local far = (GT.ride.m ~= c.id) or math.sqrt(((GT.ride.x - x) * w) ^ 2 + ((GT.ride.y - y) * h) ^ 2) > 200
+                if far then GT.addLink(GT.ride, c, x, y) end
+                GT.ride = nil
+            end
+            return
+        end
+        GT.nsAcc = (GT.nsAcc or 0) + 1
+        if GT.nsAcc >= 10 or not GT.lastFoot then
+            GT.nsAcc = 0
+            local sub; pcall(function() sub = GetSubZoneText() end)
+            if type(sub) ~= "string" or sub == "" then sub = c.name end
+            GT.lastFoot = { m = c.id, x = x, y = y, sub = sub }
+            local kind = GT.stopNear(c, x, y)
+            if kind then GT.nearStop = { kind = kind, m = c.id, x = x, y = y, t = nowT, sub = sub } end
+        else
+            GT.lastFoot.m, GT.lastFoot.x, GT.lastFoot.y = c.id, x, y
+        end
+    end
+    function GT.addLink(R, c, x, y)
+        local sub; pcall(function() sub = GetSubZoneText() end)
+        if type(sub) ~= "string" or sub == "" then sub = c.name end
+        writeAll(function()
+            local L = db().links or {}; db().links = L
+            local w1, h1 = GT.size(R.m); local w2, h2 = GT.size(c.id)
+            for _, l in ipairs(L) do
+                local same = l.k == R.kind and l.fm == R.m and l.tm == c.id
+                    and math.sqrt(((l.fx - R.x) * w1) ^ 2 + ((l.fy - R.y) * h1) ^ 2) < 40 and math.sqrt(((l.tx - x) * w2) ^ 2 + ((l.ty - y) * h2) ^ 2) < 40
+                local back = l.k == R.kind and l.tm == R.m and l.fm == c.id
+                    and math.sqrt(((l.tx - R.x) * w1) ^ 2 + ((l.ty - R.y) * h1) ^ 2) < 40 and math.sqrt(((l.fx - x) * w2) ^ 2 + ((l.fy - y) * h2) ^ 2) < 40
+                if same or back then l.n = (l.n or 1) + 1; if same then l.tn = sub end; if back then l.fn = sub end; return end
+            end
+            if #L >= 1000 then return end   -- v305 (was 300)
+            L[#L + 1] = { k = R.kind, fm = R.m, fx = R.x, fy = R.y, tm = c.id, tx = x, ty = y, tn = sub, fn = R.sub or GT.nameOf(R.m), n = 1 }
+        end)
+        pcall(say1, "go to learned: the " .. (R.kind == "Flight" and "flight" or R.kind:lower()) .. " to " .. sub)
     end
     -- v239 (user: "can the helper ... note the locations ... as I get to them? ... I dont want to have to micro manage this map learning thing"): a place is
     -- learned when you use it (mailbox, bank, Auction House, flight master, stable, or talking to an NPC with a title such as Warrior Trainer or Innkeeper),
@@ -7585,7 +7692,7 @@ do
         ["Gryphon Master"] = "Flight Master", ["Hippogryph Master"] = "Flight Master", ["Bat Handler"] = "Flight Master", ["Stable Master"] = "Stable Master",
         ["Battlemaster"] = "Battlemasters", ["Guild Master"] = "Guild Master", ["Weapon Master"] = "Weapon Master",
         ["Zeppelin Master"] = "Zeppelin", ["Harbor Master"] = "Boat", ["Harbormaster"] = "Boat", ["Ferryman"] = "Boat" }
-    function GT.learnPlace(name, quiet)
+    function GT.learnPlace(name, quiet, who)
         local c, x, y = GT.here()
         if not (c and x and type(name) == "string" and name ~= "") then return end
         local s = db().spots; s[c.id] = s[c.id] or {}
@@ -7595,10 +7702,10 @@ do
         if type(sub) ~= "string" or sub == "" or sub == c.name then sub = nil end
         for _, q in ipairs(l) do
             local w, h = GT.size(c.id)
-            if math.sqrt(((q[1] - x) * w) ^ 2 + ((q[2] - y) * h) ^ 2) < 15 then q[1], q[2] = x, y; q.sub = sub or q.sub; s[c.id][name] = l; return end   -- the same one: the newest spot
+            if math.sqrt(((q[1] - x) * w) ^ 2 + ((q[2] - y) * h) ^ 2) < 15 then q[1], q[2] = x, y; q.sub = sub or q.sub; q.who = who or q.who; s[c.id][name] = l; return end   -- the same one: the newest spot
         end
-        if #l >= 5 then table.remove(l, 1) end
-        l[#l + 1] = { x, y, sub = sub }; s[c.id][name] = l
+        if #l >= 50 then table.remove(l, 1) end   -- v305 (was 5: a zone with more mailboxes than that forgot the oldest)
+        l[#l + 1] = { x, y, sub = sub, who = who }; s[c.id][name] = l
         if not GT.toldNew then GT.toldNew = {} end
         if not quiet and not GT.toldNew[c.id .. name] then GT.toldNew[c.id .. name] = true; pcall(say1, "go to learned: the " .. name .. " of " .. c.name) end
     end
@@ -7633,10 +7740,18 @@ do
     function GT.learnKind(kind, name, extra)
         local c, x, y = GT.here()
         if not (c and x and type(name) == "string" and name ~= "") then return end
+        -- v307 (user, 2026-12-09: "players move... the guildmate and friend list really are temporary uses, and dont need to be saved perm"; "it just helps
+        -- to find them in a crowd"): friends and guild mates are kept only while you play (a reload or logout clears them), never in the saved file
+        if kind == "friends" or kind == "guild" or kind == "group" then
+            GT.tmp = GT.tmp or {}; GT.tmp[kind] = GT.tmp[kind] or {}
+            local t = GT.tmp[kind]; t[c.id] = t[c.id] or {}
+            t[c.id][name] = { x, y, g = extra and extra.g, guild = extra and extra.guild, sub = extra and extra.sub }
+            return
+        end
         local k = db()[kind] or {}; db()[kind] = k
         k[c.id] = k[c.id] or {}
         local old = k[c.id][name]
-        k[c.id][name] = { x, y, g = extra and extra.g, guild = extra and extra.guild }
+        k[c.id][name] = { x, y, g = extra and extra.g, guild = extra and extra.guild, cr = extra and extra.cr or (old and old.cr), sub = extra and extra.sub or (old and old.sub) }
         if not old and kind == "npcs" and GT.peopleNew then GT.peopleNew = GT.peopleNew + 1 end
     end
     -- v249 (user: "I dont want the people I dont have on my list"): only NPCs, friends and guild mates are learned. Players who are neither, and every
@@ -7662,6 +7777,7 @@ do
     -- a learned friend or guild mate is shown only while still one
     function GT.valid(kind, name, r)
         if kind == "friends" then return GT.isFriend(r.g) end
+        if kind == "group" then local yes = false; pcall(function() yes = (UnitInParty and UnitInParty(name)) or (UnitInRaid and UnitInRaid(name) ~= nil) end); return yes and true or false end
         if kind == "guild" then local mine = GT.myGuild(); return mine ~= nil and r.guild == mine and GT.rosterHas(name) end
         return true
     end
@@ -7678,6 +7794,10 @@ do
     end
     function GT.kindTable(kind, id)
         local out = {}
+        if kind == "friends" or kind == "guild" or kind == "group" then   -- v307 this session only (v308 and the party or raid)
+            for n, r in pairs(((GT.tmp or {})[kind] or {})[id] or {}) do out[n] = r end
+            return out
+        end
         local known = {}
         if kind == "npcs" then
             -- the NPCs Questie lists for this city (quest givers, and everyone with a title) come with VCF
@@ -7687,6 +7807,34 @@ do
         for n, r in pairs(((db()[kind] or {})[id]) or {}) do if type(r) == "table" and (known[n] or not (kind == "npcs" and petLike(n))) then out[n] = r end end
         return out
     end
+    -- v307 (user: "we dont necessarily need to keep thousands of other players' and pets' names"): once, the saved file loses every friend and guild mate
+    -- spot, the places learned from other players' pets ("Name's Pet"), and pet and totem names in the NPC and old people lists. NPCs, places and paths stay.
+    function GT.clean307()
+        if ZenVCIExportDB._gotoClean307 then return end
+        local roots = { ZenVCIExportDB._goto }
+        for _, o in pairs(ZenVCIExportDB._gotoOwn or {}) do roots[#roots + 1] = o end
+        local n = 0
+        for _, r in ipairs(roots) do
+            if type(r) == "table" then
+                if r.friends then r.friends = nil; n = n + 1 end
+                if r.guild then r.guild = nil; n = n + 1 end
+                for _, m in pairs(r.spots or {}) do
+                    if type(m) == "table" then
+                        for name in pairs(m) do
+                            if type(name) == "string" and (name:find("'s Pet$") or name:find("'s Minion$") or name:find("'s Companion$") or name:find("'s Guardian$")) then m[name] = nil; n = n + 1 end
+                        end
+                    end
+                end
+                for _, key in ipairs({ "npcs", "people" }) do
+                    for _, m in pairs(r[key] or {}) do
+                        if type(m) == "table" then for name in pairs(m) do if type(name) == "string" and petLike(name) then m[name] = nil; n = n + 1 end end end
+                    end
+                end
+            end
+        end
+        ZenVCIExportDB._gotoClean307 = date("%Y-%m-%d %H:%M:%S") .. " removed " .. n
+    end
+    do local f = CreateFrame("Frame"); f:RegisterEvent("PLAYER_LOGIN"); f:SetScript("OnEvent", function() pcall(GT.clean307) end) end
     -- v225 (2026-12-02, same fix as VCF helper 280; user: a BUZZING noise only while something is targeted; the game's tooltip HealthBar failed with "a secret number
     -- value, while execution tainted by" this add-on): about once a second learnNear put the TARGET into a hidden tooltip of our own built from the game's template
     -- (GT.scan:SetUnit). That template carries a health bar, and filling it from add-on code makes the game's health code fail. The unit's tooltip lines are now read
@@ -7725,10 +7873,12 @@ do
                 local g = UnitGUID(u) or ""
                 if UnitIsPlayer(u) then   -- v249 players: only friends and guild mates, and only while they are close
                     if not near or UnitIsUnit(u, "player") then return end
-                    local ex = { g = g }
+                    local psub; pcall(function() psub = GetSubZoneText() end)
+                    if type(psub) ~= "string" or psub == "" or psub == c.name then psub = nil end
+                    local ex = { g = g, sub = psub }
                     if GT.isFriend(g) then GT.learnKind("friends", UnitName(u), ex) end
                     local mine, theirs; pcall(function() mine = GetGuildInfo("player"); theirs = GetGuildInfo(u) end)
-                    if mine and theirs == mine then GT.learnKind("guild", UnitName(u), { g = g, guild = mine }) end
+                    if mine and theirs == mine then GT.learnKind("guild", UnitName(u), { g = g, guild = mine, sub = psub }) end
                     return
                 end
                 if g:find("^GameObject") then
@@ -7737,9 +7887,32 @@ do
                 end
                 if not near then return end
                 if isCompanion(u) then return end   -- v249 no pets, companions, minions or guardians
-                GT.learnKind("npcs", UnitName(u))
+                -- v234 (from VCF helper 306) (user: "THEN list the creatures ... and THEN the named npcs", "I also want the town"): creature = one you can attack; the town is where you met it
+                local cr = UnitCanAttack and UnitCanAttack("player", u) and true or nil
+                local sub; pcall(function() sub = GetSubZoneText() end)
+                if type(sub) ~= "string" or sub == "" or sub == c.name then sub = nil end
+                GT.learnKind("npcs", UnitName(u), { cr = cr, sub = sub })
                 local tx = GT.unitLine(u, 2)   -- v225 read as data, never through a tooltip frame (see GT.unitLine)
-                if type(tx) == "string" and tx ~= "" and not GT.isLevel(tx) then local tl = tx:gsub("^<", ""):gsub(">$", ""); GT.learnPlace(TITLE[tl] or tl, true) end
+                if type(tx) == "string" and tx ~= "" and not GT.isLevel(tx) then local tl = tx:gsub("^<", ""):gsub(">$", ""); GT.learnPlace(TITLE[tl] or tl, true, UnitName(u)) end
+            end)
+        end
+    end
+    -- v308 (user: "OH, and party or raid groups"): your party or raid members, wherever the game puts them on the map you are in, about once a second
+    function GT.learnGroup()
+        local c = GT.here()
+        if not c then return end
+        local units = {}
+        local raid = IsInRaid and IsInRaid()
+        if raid then for i = 1, 40 do units[#units + 1] = "raid" .. i end elseif IsInGroup and IsInGroup() then for i = 1, 4 do units[#units + 1] = "party" .. i end end
+        for _, u in ipairs(units) do
+            pcall(function()
+                if not UnitExists(u) or UnitIsUnit(u, "player") then return end
+                local v = C_Map.GetPlayerMapPosition(c.id, u)
+                if not (v and v.GetXY) then return end
+                local x, y = v:GetXY()
+                if not (x and y) or (x == 0 and y == 0) then return end
+                GT.tmp = GT.tmp or {}; GT.tmp.group = GT.tmp.group or {}; GT.tmp.group[c.id] = GT.tmp.group[c.id] or {}
+                GT.tmp.group[c.id][UnitName(u)] = { x, y }
             end)
         end
     end
@@ -7771,8 +7944,10 @@ do
         return best
     end
     -- the route: learned steps from the cell nearest you to the cell nearest the place (A*), else a straight line; points in map x, y
-    function GT.route(id, px, py, tx, ty)
+    -- v302 avoid: the ALL-ON-LAND way (no drop, no swim), offered when the best way has one; the third answer says what the way found has
+    function GT.route(id, px, py, tx, ty, avoid)
         local w, h = GT.size(id)
+        local has = {}
         local wk = db().walk[id]
         local pts = { { px, py } }
         local rough = true
@@ -7791,13 +7966,30 @@ do
                     local ca, cb = cellXY(cur)
                     for n in pairs(wk.steps[cur] or {}) do
                         local na, nb = cellXY(n)
-                        local nc = cost[cur] + math.sqrt((na - ca) ^ 2 + (nb - cb) ^ 2)
-                        if not cost[n] or nc < cost[n] then cost[n] = nc; came[n] = cur; open[n] = true end
+                        -- v302 (user: "I want the pathing to learn more about what a good path is"; "not just loop because I was looping the time I searched
+                        -- for the place ... these paths are upgrading as they are learned"): the route is the SHORTEST way through everything walked, so a search
+                        -- loop is only followed while it is the only known way, and a shorter way replaces it the first time you walk it. A step walked once
+                        -- costs a quarter more than one walked often, so of two ways about as long, the one you use wins. Back UP a drop you only ever came down costs 1000 times: used only if
+                        -- there is no other way at all (25 times was tested and still lost to a 220-yard way round).
+                        local len = math.sqrt((na - ca) ^ 2 + (nb - cb) ^ 2)
+                        local uk = (cur < n) and (cur .. ">" .. n) or (n .. ">" .. cur)
+                        local used = (wk.use and wk.use[uk]) or 1
+                        local m = 1 + 0.25 / used
+                        if wk.drop and wk.drop[n .. ">" .. cur] and not wk.drop[cur .. ">" .. n] then m = 1000 end
+                        local skip = avoid and ((wk.drop and (wk.drop[n .. ">" .. cur] or wk.drop[cur .. ">" .. n])) or (wk.swim and wk.swim[uk]))
+                        local nc = cost[cur] + len * m
+                        if not skip and (not cost[n] or nc < cost[n]) then cost[n] = nc; came[n] = cur; open[n] = true end
                     end
                 end
                 if cost[g] then
                     local chain, k = {}, g
                     while k do table.insert(chain, 1, k); k = came[k] end
+                    for j = 1, #chain - 1 do
+                        local a, b = chain[j], chain[j + 1]
+                        if wk.drop and wk.drop[a .. ">" .. b] then has.drop = true end
+                        if wk.swim and wk.swim[(a < b) and (a .. ">" .. b) or (b .. ">" .. a)] then has.swim = true end
+                        local a1, b1 = cellXY(a); local a2, b2 = cellXY(b); has.len = (has.len or 0) + math.sqrt((a2 - a1) ^ 2 + (b2 - b1) ^ 2) * CELL
+                    end
                     local step = math.max(1, math.floor(#chain / 60))   -- at most about 60 corners drawn
                     for i = 1, #chain, step do
                         local a, b = cellXY(chain[i]); local q = { (a + 0.5) * CELL / w, (b + 0.5) * CELL / h }
@@ -7811,7 +8003,7 @@ do
             end
         end
         pts[#pts + 1] = { tx, ty }
-        return pts, rough
+        return pts, rough, has
     end
     -- v261 (user, 2026-11-30: "exploration first ... IF the player has questie enabled, then anything GO TO can't find, it'll ask questie rather than return don't know yet"):
     -- QUESTIE AS THE FALLBACK. VCF always keeps learning its own places, NPCs and walkways. Only when a place or NPC is not known from your own exploration, and the QuestieDB
@@ -8029,41 +8221,63 @@ do
     local CLASSES = { "Warrior Trainer", "Hunter Trainer", "Shaman Trainer", "Druid Trainer", "Mage Trainer", "Priest Trainer", "Rogue Trainer", "Warlock Trainer", "Paladin Trainer" }
     local PROFS = { "First Aid Trainer", "Cooking Trainer", "Fishing Trainer", "Blacksmithing Trainer", "Leatherworking Trainer", "Tailoring Trainer",
         "Mining Trainer", "Herbalism Trainer", "Alchemy Trainer", "Enchanting Trainer", "Engineering Trainer", "Skinning Trainer", "Riding Trainer" }
+    -- v306 (user, 2026-12-09): the Place list. First the SERVICES this place has (inn, mailbox, auction house, bank, flight masters, trainers, repairs,
+    -- tradesfolk: everything with a title), alphabetical by type, then the NPC's name, then the town. Then the CREATURES (ones you can attack), then the
+    -- named NPCs, each alphabetical with its town. Friends and guild mates are their own sections ("friends in a category, guildmates in a category").
     function GT.placesFor(c)
         local out = { { name = "Back", act = "first", hint = "Say {Select:select} to go back" } }
-        local used = {}
+        local used, svc = {}, {}
         local function add(p)
-            -- v231 (from VCF helper 299) (user: in Razor Hill the list showed only the Valley of Trials Hunter Trainer, near The Den): a title learned in more than one spot gets one row
-            -- per spot, each named by its town, the nearest to you first; choosing a row leads to exactly that one
+            if used[p] then return end
+            if type(p) ~= "string" or p:find("'s Pet$") or p:find("'s Minion$") or p:find("'s Companion$") or p:find("'s Guardian$") then return end   -- old rows learned from players' pets
             local several = (db().spots[c.id] or {})[p]
-            if type(several) == "table" and type(several[1]) == "table" and #several > 1 then
-                local hc, hx, hy = GT.here(); local list = {}
-                for _, q in ipairs(several) do list[#list + 1] = q end
-                if hc and hc.id == c.id and hx then table.sort(list, function(a, b) return ((a[1] - hx) ^ 2 + (a[2] - hy) ^ 2) < ((b[1] - hx) ^ 2 + (b[2] - hy) ^ 2) end) end
+            if type(several) == "table" and type(several[1]) == "table" then
                 used[p] = true
-                for _, q in ipairs(list) do out[#out + 1] = { name = p .. ", " .. (q.sub or c.name), act = "place", city = c, place = p, sx = q[1], sy = q[2], ssub = q.sub, hint = hintPlace(false, true) } end
+                for _, q in ipairs(several) do
+                    local town = q.sub or c.name
+                    svc[#svc + 1] = { t = p, w = q.who or "", town = town, row = { name = p .. (q.who and (", " .. q.who) or "") .. ", " .. town, act = "place", city = c, place = p,
+                        sx = q[1], sy = q[2], ssub = q.sub, hint = hintPlace(false, true) } }
+                end
                 return
             end
             local x, _, rough, src, sub = GT.spot(c.id, p)
-            if x then used[p] = true; out[#out + 1] = { name = p .. (sub and (", " .. sub) or ""), act = "place", city = c, place = p, hint = hintPlace(rough, true) .. (src == "questie" and " (from Questie, until you have been there yourself)" or "") } end
+            if x then
+                used[p] = true
+                svc[#svc + 1] = { t = p, w = "", town = sub or c.name, row = { name = p .. ", " .. (sub or c.name), act = "place", city = c, place = p,
+                    hint = hintPlace(rough, true) .. (src == "questie" and " (from Questie, until you have been there yourself)" or "") } }
+            end
         end
         for _, l in ipairs({ TOPS, CLASSES, PROFS }) do for _, p in ipairs(l) do add(p) end end
-        local function folks(kind, tag)
-            local names = {}
-            for n, r in pairs(GT.kindTable(kind, c.id)) do if GT.valid(kind, n, r) then names[#names + 1] = n end end
-            table.sort(names)
-            for _, n in ipairs(names) do out[#out + 1] = { name = n .. tag, act = "spot", kind = kind, city = c, place = n, hint = "Say {Select:select} to light the path" } end
-        end
-        folks("friends", " (friend)"); folks("guild", " (guild)"); folks("npcs", "")   -- v249 friends, then guild mates, then the other NPCs
-        local rest = {}
-        for n in pairs(db().spots[c.id] or {}) do if not used[n] then rest[#rest + 1] = n end end
+        for n in pairs(db().spots[c.id] or {}) do add(n) end
         local fa = GT.findAsIGo()
-        for n in pairs(not fa and ROUGH[c.id] or {}) do if not used[n] and not (db().spots[c.id] or {})[n] then rest[#rest + 1] = n end end
-        local shp = not fa and type(ZENVCI_GOTO_NPCS) == "table" and ZENVCI_GOTO_NPCS.places and ZENVCI_GOTO_NPCS.places[c.id] or {}
-        local have = {}; for _, n in ipairs(rest) do have[n] = true end
-        for n in pairs(shp) do if not used[n] and not have[n] then rest[#rest + 1] = n end end
-        table.sort(rest)
-        for _, p in ipairs(rest) do add(p) end
+        for n in pairs(not fa and ROUGH[c.id] or {}) do add(n) end
+        for n in pairs(not fa and type(ZENVCI_GOTO_NPCS) == "table" and ZENVCI_GOTO_NPCS.places and ZENVCI_GOTO_NPCS.places[c.id] or {}) do add(n) end
+        local lo = string.lower
+        local hc, hx, hy = GT.here()
+        local function far(r) if not (r.row.sx and hc and hc.id == c.id and hx) then return 0 end; return (r.row.sx - hx) ^ 2 + (r.row.sy - hy) ^ 2 end
+        table.sort(svc, function(a, b)
+            if a.t ~= b.t then return lo(a.t) < lo(b.t) end
+            if a.w ~= b.w then return lo(a.w) < lo(b.w) end
+            if a.town ~= b.town then return lo(a.town) < lo(b.town) end
+            return far(a) < far(b)
+        end)
+        local shown = {}
+        for _, r in ipairs(svc) do if not shown[r.row.name] then shown[r.row.name] = true; out[#out + 1] = r.row end end   -- the same words twice: only the nearest
+        -- creatures, then named NPCs
+        local crs, npcs = {}, {}
+        for n, r in pairs(GT.kindTable("npcs", c.id)) do
+            local row = { name = n .. ", " .. (r.sub or c.name), act = "spot", kind = "npcs", city = c, place = n, hint = "Say {Select:select} to light the path" }
+            if r.cr then crs[#crs + 1] = row else npcs[#npcs + 1] = row end
+        end
+        table.sort(crs, function(a, b) return lo(a.name) < lo(b.name) end); table.sort(npcs, function(a, b) return lo(a.name) < lo(b.name) end)
+        for _, r in ipairs(crs) do out[#out + 1] = r end
+        for _, r in ipairs(npcs) do out[#out + 1] = r end
+        -- the sections
+        local function valids(kind) local n = 0; for nm, r in pairs(GT.kindTable(kind, c.id)) do if GT.valid(kind, nm, r) then n = n + 1 end end; return n end
+        local nf, ng, np = valids("friends"), valids("guild"), valids("group")
+        if np > 0 then out[#out + 1] = { name = "Party or raid (" .. np .. ")", act = "group", kind = "group", city = c, hint = "Say {Select:select} for your party or raid members on this map" } end
+        if nf > 0 then out[#out + 1] = { name = "Friends (" .. nf .. ")", act = "group", kind = "friends", city = c, hint = "Say {Select:select} for your friends go to has seen here" } end
+        if ng > 0 then out[#out + 1] = { name = "Guild mates (" .. ng .. ")", act = "group", kind = "guild", city = c, hint = "Say {Select:select} for your guild mates go to has seen here" } end
         local function count(kind) local n = 0; for _ in pairs((db()[kind] or {})[c.id] or {}) do n = n + 1 end; return n end
         local na = 0; for _, r in pairs((db().areas or {})[c.id] or {}) do if r[3] >= 5 then na = na + 1 end end
         if na > 0 then out[#out + 1] = { name = "Areas (" .. na .. ")", act = "group", kind = "areas", city = c, hint = "Say {Select:select} for the areas you have walked" } end
@@ -8231,10 +8445,32 @@ do
             else say1(t.name .. " is in " .. t.city .. ". On foot or public transport? {Move Down:move down} and say {Select:select}") end
             return
         end
-        GT.goal = nil; GT.target = t
-        GT.close()
+        GT.goal = nil
         said = tostring(said or "path"):gsub("%. It turns off when you get there$", "")
-        say1(said .. origin .. (where and (", " .. where) or "") .. ". It turns off when you get there")
+        GT.offerWay(t, said .. origin .. (where and (", " .. where) or ""))
+    end
+    -- v302 (user, 2026-12-08: "if the route is a DROP, then give the option of which path- the drop or all on land? a parachute cloak and possible trinkets
+    -- ... can reduce fall speed making drops available to some but not always and not all"; swims the same): when the best known way has a drop or a swim
+    -- and an all-on-land way is known too, the list asks which. Otherwise it just leads, and says when the only known way has a drop or a swim.
+    function GT.offerWay(t, said)
+        local c, px, py = GT.here()
+        local function lead(extra) GT.target = t; GT.close(); say1(said .. (extra or "") .. ". It turns off when you get there") end
+        if not (c and px and c.id == t.id) then return lead() end
+        local _, rough, has = GT.route(t.id, px, py, t.x, t.y)
+        if rough or not has or not (has.drop or has.swim) then return lead() end
+        local what = (has.drop and has.swim) and "a drop and a swim" or (has.drop and "a drop" or "a swim")
+        local _, rough2, has2 = GT.route(t.id, px, py, t.x, t.y, true)
+        if rough2 or not has2 or not has2.len then return lead(". The only known way has " .. what) end
+        local out = {
+            { name = "Cancel", act = "cancel", hint = "Say {Select:select} to close this list" },
+            { name = "The way with " .. what .. ", " .. math.floor((has.len or 0) + 0.5) .. " yards", act = "way", t = t, avoid = false, said = said,
+              hint = "Say {Select:select} to be led the way with " .. what },
+            { name = "All on land, " .. math.floor(has2.len + 0.5) .. " yards", act = "way", t = t, avoid = true, said = said,
+              hint = "Say {Select:select} to be led the way with no drop and no swim" },
+        }
+        GT.target = nil
+        GT.page = 1; build(out); mark.kind, mark.i = "goto", 2; lightUp(GT.lines)
+        say1("the way to " .. t.name .. " has " .. what .. ". The way with " .. what .. " or all on land? {Move Down:move down} and say {Select:select}")
     end
     function GT.exitToward(from, to)
         local ex = db().exits or {}
@@ -8251,14 +8487,116 @@ do
             end
         end
     end
+    -- v302 (user: "link the flight paths and zeppelins and boats as needed... not just a to a but a to b and a to c and b to c etc"): the trip, planned
+    -- over every flight, zeppelin and boat you have taken (each a link between two stops, used both ways) and the ways between maps you have walked.
+    -- Times are guessed: walking 7 yards a second (the way is longer than the straight line), a flight 30 yards a second plus 20 seconds to start and land,
+    -- a zeppelin or boat 150 seconds with its wait. The cheapest chain wins, so a long trip may be flight, flight, zeppelin, then on foot.
+    function GT.worldXY(m, x, y)
+        local cont, wx, wy
+        pcall(function()
+            local ci, v = C_Map.GetWorldPosFromMapPos(m, CreateVector2D(x, y))
+            if ci and v then cont = ci; wx, wy = v:GetXY() end
+        end)
+        return cont, wx, wy
+    end
+    function GT.plan(g, c, px, py)
+        local N, E = {}, {}
+        local function node(m, x, y) N[#N + 1] = { m = m, x = x, y = y }; E[#N] = {}; return #N end
+        local function edge(a, b, cost, hop) E[a][#E[a] + 1] = { b, cost, hop } end
+        node(c.id, px, py); node(g.id, g.x, g.y)
+        for _, l in ipairs(db().links or {}) do
+            if type(l) == "table" and l.fm and l.tm then
+                local a, b = node(l.fm, l.fx, l.fy), node(l.tm, l.tx, l.ty)
+                local cost = 150
+                if l.k == "Flight" then
+                    cost = 60
+                    local c1, x1, y1 = GT.worldXY(l.fm, l.fx, l.fy); local c2, x2, y2 = GT.worldXY(l.tm, l.tx, l.ty)
+                    if c1 and c1 == c2 and x1 and x2 then cost = math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) / 30 + 20 end
+                end
+                edge(a, b, cost, { k = l.k, to = l.tn or GT.nameOf(l.tm) }); edge(b, a, cost, { k = l.k, to = l.fn or GT.nameOf(l.fm) })
+            end
+        end
+        for a, t in pairs(db().exits or {}) do
+            for b, pt in pairs(t) do
+                local back = db().exits[b] and db().exits[b][a]
+                if type(pt) == "table" and type(back) == "table" then
+                    local i, j = node(a, pt[1], pt[2]), node(b, back[1], back[2])
+                    edge(i, j, 3, { k = "exit", to = GT.nameOf(b) })
+                end
+            end
+        end
+        if #N > 2100 then return nil end   -- v305 (was 400)
+        for i = 1, #N do
+            local w, h = GT.size(N[i].m)
+            for j = 1, #N do
+                if i ~= j and N[j].m == N[i].m then
+                    local d = math.sqrt(((N[j].x - N[i].x) * w) ^ 2 + ((N[j].y - N[i].y) * h) ^ 2)
+                    edge(i, j, d * 1.3 / 7, nil)
+                end
+            end
+        end
+        local dist, prev, how, done = { [1] = 0 }, {}, {}, {}
+        while true do
+            local u, best
+            for i = 1, #N do if not done[i] and dist[i] and (not best or dist[i] < best) then u, best = i, dist[i] end end
+            if not u or u == 2 then break end
+            done[u] = true
+            for _, e in ipairs(E[u]) do
+                local v, nd = e[1], best + e[2]
+                if not dist[v] or nd < dist[v] then dist[v], prev[v], how[v] = nd, u, e[3] end
+            end
+        end
+        if not dist[2] then return nil end
+        local path, k = {}, 2
+        while k do table.insert(path, 1, k); k = prev[k] end
+        local words, links = {}, 0
+        for i = 2, #path do
+            local hp = how[path[i]]
+            if hp and hp.k ~= "exit" then links = links + 1; words[#words + 1] = (hp.k == "Flight" and "the flight" or ("the " .. hp.k:lower())) .. " to " .. hp.to end
+        end
+        if links > 0 then words[#words + 1] = "then on foot" end
+        local P = { words = table.concat(words, ", ") }
+        if #path == 2 then P.direct = true; return P end
+        local stop, hop = N[path[2]], how[path[3]]
+        if not hop then P.direct = (path[2] == 2); if P.direct then return P end end
+        if hop and hop.k == "exit" then
+            P.target = { id = c.id, name = "the way out of " .. c.name .. " toward " .. hop.to, city = c.name, x = stop.x, y = stop.y, rough = false, said = 0, leg = "foot" }
+        elseif hop then
+            local stopName = hop.k == "Flight" and "flight master" or hop.k:lower()
+            P.target = { id = c.id, name = "the " .. stopName, city = c.name, x = stop.x, y = stop.y, rough = false, said = 0, leg = "transport",
+                take = (hop.k == "Flight" and "Take the flight to " or ("Take the " .. hop.k:lower() .. " to ")) .. hop.to }
+        end
+        if not P.target then return nil end
+        return P
+    end
     -- each second: while a goal is in another map, light the next leg of the way
     function GT.leg()
         local g = GT.goal; if not g then return end
         local c, px, py = GT.here(); if not c then return end
-        if c.id == g.id and not (g.far and g.mode == "transport") then GT.target = { id = g.id, name = g.name, city = g.city, x = g.x, y = g.y, rough = g.rough, said = 0 }; GT.goal = nil; return end
-        if g.waiting and g.waitMap == c.id then return end
-        g.waiting = nil
+        local function final()
+            local t = { id = g.id, name = g.name, city = g.city, x = g.x, y = g.y, rough = g.rough, said = 0 }
+            GT.goal = nil; GT.offerWay(t, "path to " .. g.name)
+        end
+        if c.id == g.id and not (g.far and g.mode == "transport") then return final() end
+        if g.waiting and g.waitMap == c.id then
+            -- v302 at a stop: wait until the flight, zeppelin or boat has taken you (another map, or 150 yards away)
+            if not g.waitAt then return end
+            local w, h = GT.size(c.id)
+            if math.sqrt(((g.waitAt[1] - px) * w) ^ 2 + ((g.waitAt[2] - py) * h) ^ 2) < 150 then return end
+        end
+        local onTaxi = false; pcall(function() onTaxi = UnitOnTaxi("player") end)
+        if onTaxi then return end
+        g.waiting = nil; g.waitAt = nil
         if GT.target and GT.target.leg and GT.target.id == c.id then return end
+        if g.mode == "transport" and g.planMap ~= c.id then   -- v305 planned once per zone entered (with 1000 links a plan takes a quarter second)
+            g.planMap = c.id
+            local P = GT.plan(g, c, px, py)
+            if P then
+                if not g.toldPlan and P.words ~= "" then g.toldPlan = true; say1("the way to " .. g.name .. ": " .. P.words) end
+                if P.direct then return final() end
+                GT.target = P.target; return
+            end
+        end
         if g.mode == "foot" then
             local ex = GT.exitToward(c.id, g.id)
             if not ex then
@@ -8284,6 +8622,10 @@ do
         if not e then return end
         if e.act == "stop" then GT.target = nil; GT.goal = nil; GT.close(); say1("the path is off") return end
         if e.act == "cancel" then GT.close(); say1("go to closed") return end
+        if e.act == "way" then
+            e.t.avoid = e.avoid or nil; GT.target = e.t; GT.close()
+            say1(e.said .. (e.avoid and ", all on land" or "") .. ". It turns off when you get there") return
+        end
         if e.act == "mode" then
             GT.goal = e.goal; GT.goal.mode = e.mode; GT.goal.waiting = nil; GT.target = nil
             GT.close(); say1((e.mode == "foot" and "on foot to " or "by public transport to ") .. e.goal.name .. (e.goal.where and (", " .. e.goal.where) or (" in " .. e.goal.city)))
@@ -8327,11 +8669,15 @@ do
         if e.act == "group" then
             local out = { { name = "Back", act = "city", city = e.city, hint = "Say {Select:select} to go back" } }
             local names = {}
-            for n, r in pairs((db()[e.kind] or {})[e.city.id] or {}) do if e.kind ~= "areas" or r[3] >= 5 then names[#names + 1] = n end end
-            table.sort(names)
+            local src = (e.kind == "friends" or e.kind == "guild" or e.kind == "group") and GT.kindTable(e.kind, e.city.id) or ((db()[e.kind] or {})[e.city.id] or {})
+            for n, r in pairs(src) do
+                if (e.kind ~= "areas" or r[3] >= 5) and ((e.kind ~= "friends" and e.kind ~= "guild" and e.kind ~= "group") or GT.valid(e.kind, n, r)) then names[#names + 1] = n end
+            end
+            table.sort(names, function(a, b) return a:lower() < b:lower() end)
             for _, n in ipairs(names) do
+                local town = (e.kind == "friends" or e.kind == "guild" or e.kind == "group") and type(src[n]) == "table" and src[n].sub
                 out[#out + 1] = (e.kind == "areas") and { name = n, act = "area", city = e.city, area = n, hint = "Say {Select:select} to light the path to the middle of " .. n }
-                    or { name = n, act = "spot", kind = e.kind, city = e.city, place = n, hint = "Say {Select:select} to light the path" }
+                    or { name = n .. (town and (", " .. town) or ""), act = "spot", kind = e.kind, city = e.city, place = n, hint = "Say {Select:select} to light the path" }
             end
             GT.page = 1; build(out); mark.i = 1; lightUp(GT.lines) return
         end
@@ -8519,10 +8865,10 @@ do
         end
         if bend then
             local side = bend.left and "L" or "R"
-            if not bend.now and bend.d <= math.max(1.5, spd * 0.25) then bend.now, bend.nowAt = true, now; GT.playTing("now" .. side)
-            elseif not bend.soon and not bend.now and spd > 0.5 and bend.d / spd <= 1.0 then bend.soon = true; GT.playTing("soon" .. side) end
-        elseif not TS.arriveSoon and spd > 0.5 and math.max(0, total - 6) / spd <= 1.0 then
-            TS.arriveSoon = true; GT.playTing("soonC")   -- the place itself is about a second away, straight ahead
+            -- v304 (user, 2026-12-09: "keep the turn signals right when we do need to turn, not too soon or we turn into ramp rails or trees, boulders"):
+            -- only TURN NOW, at the bend itself (a quarter second of reaction time ahead of it). The TURN COMING UP tings are gone: in twisty places the
+            -- turn ahead kept changing and the tings conflicted.
+            if not bend.now and bend.d <= math.max(1.5, spd * 0.25) then bend.now, bend.nowAt = true, now; GT.playTing("now" .. side) end
         end
     end
     function GT.tick()
@@ -8531,7 +8877,7 @@ do
         if not GT.noLearn() then
             pcall(GT.learn)
             GT.areaAcc = (GT.areaAcc or 0) + 1
-            if GT.areaAcc >= 20 then GT.areaAcc = 0; pcall(GT.learnArea); pcall(GT.learnNear) end   -- about once a second
+            if GT.areaAcc >= 20 then GT.areaAcc = 0; pcall(GT.learnArea); pcall(GT.learnNear); pcall(GT.learnGroup) end   -- about once a second
         end
         GT.qAcc = (GT.qAcc or 0) + 1   -- v261 Questie is asked about the map you are in about once a second, whether or not VCF is learning
         if GT.qAcc >= 20 then GT.qAcc = 0; pcall(GT.qEnsure) end
@@ -8542,7 +8888,7 @@ do
         if not (c and px and c.id == t.id) then if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end; return end
         local w, h = GT.size(t.id)
         local now = GetTime()
-        if not GT.routeAt or now - GT.routeAt > 1.5 then GT.pts, GT.rough = GT.route(t.id, px, py, t.x, t.y); GT.routeAt = now end
+        if not GT.routeAt or now - GT.routeAt > 1.5 then GT.pts, GT.rough = GT.route(t.id, px, py, t.x, t.y, t.avoid); GT.routeAt = now end
         if GT.rough and GT.noRough() then   -- v244 only known walkways: nothing drawn where none is known
             if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end
             if not t.toldRough then t.toldRough = true; say1("no known path to " .. t.name .. " yet. Tick Use pathing even for unknown areas in the Control Panel for a straight line") end
@@ -8580,13 +8926,14 @@ do
             local line = QG.tr("Destination reached: {0}"):gsub("{0}", function() return t.name end)
             if not (t.leg == "foot" and GT.goal) then GT.playTing("arrive") end   -- v232 da da DAHHHH (not at a doorway on the way)
             if t.leg == "foot" and GT.goal then line = QG.tr("You are at {0}. Go through"):gsub("{0}", function() return t.name end); GT.goal.waiting = true; GT.goal.waitMap = t.id
+            elseif t.leg == "transport" and GT.goal and t.take then
+                line = line .. ". " .. t.take; GT.goal.waiting = true; GT.goal.waitMap = t.id; GT.goal.waitAt = { t.x, t.y }; GT.goal.planMap = nil
             elseif t.leg == "transport" and GT.goal then line = line .. ". " .. (GT.goal.far and (QG.tr("Take it toward the {0}"):gsub("{0}", function() return GT.goal.name end)) or (QG.tr("Take it to {0}"):gsub("{0}", function() return GT.goal.city end))); GT.goal = nil end
             say1(line); if ZenVCIMsg and ZenVCIMsg.queue then pcall(ZenVCIMsg.queue, line) end; GT.target = nil; return   -- v247 (user: "a DESTINATION REACHED needs to be said when one reaches their location"), read aloud too
         end
         if now - (t.said or 0) > 12 then
             t.said = now
-            local nx, ny = pts[2] and pts[2][1] or t.x, pts[2] and pts[2][2] or t.y
-            local msg = t.name .. ": " .. math.floor(left + 0.5) .. " yards. Next: " .. where(face, (nx - px) * w, -(ny - py) * h)
+            local msg = t.name .. ": " .. math.floor(left + 0.5) .. " yards"   -- v234 (from VCF helper 304) no "Next: ..." (user: in twisty places the way ahead kept changing)
             for i = 1, math.min(#pts - 1, 6) do   -- a slope or a drop in the next stretch
                 local hu = pts[i].hue
                 if hu then msg = msg .. ((hu == "drop" and ". A drop ahead") or (hu == "up" and ". The way goes up ahead") or ". The way goes down ahead"); break end

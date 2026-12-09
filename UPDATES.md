@@ -5,6 +5,35 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.457 and VCFI 0.10.449: GO TO keeps learning, better paths, flights and boats, the new place list
+
+Published 2026-12-09 15:48 US Mountain Standard Time
+
+**GO TO, in both VCF and VCFI**
+- **It keeps learning.** A big zone like The Barrens or Durotar could fill up at 8,000 learned spots, and after that nothing new you walked was kept. Each zone now holds up to 60,000. Flights, zeppelins and boats can hold 1,000 links, one place name up to 50 spots (the oldest goes first), and a trip is planned over up to about 2,100 stops.
+- **Better paths.** GO TO only leads along ways your characters have walked or swum themselves, and takes the SHORTEST of them, so the paths get better as you play. A ledge you fell or jumped down is a way down only. When the best way has a drop or a swim and an all-on-land way is known too, the list asks: THE WAY WITH A DROP (or A SWIM) or ALL ON LAND, each with its length.
+- **Flights, zeppelins and boats.** Each one you take is kept as a link between its two stops, and works both ways. PUBLIC TRANSPORT plans the whole trip over the links you know, one after another, and says which one to take at each stop.
+- **Turn signals.** TURN COMING UP is gone: in twisty places the turn ahead kept changing. TURN NOW plays right at the turn, not before it, so you do not turn into a rail, a tree or a boulder. ON THE RIGHT WAY, WRONG WAY and ARRIVED are as before. The spoken line now says only the place and the yards.
+- **The list of a place,** each row with its town: first the services that place has (inn, mailbox, auction house, bank, flight masters, trainers, repairs and tradesfolk), alphabetical by type, then name, then town. Then the creatures, then the named NPCs, each alphabetical.
+- **PARTY OR RAID, FRIENDS and GUILD MATES** are their own sections, to find them in a crowd. They are kept only while you play: a reload or logout clears them, and they are never saved.
+- **A smaller saved file.** Once, at the first login with this version, the helper removes saved friend and guild mate spots, places it once learned from other players' pets ("Name's Pet"), and pet and totem names. Your NPCs, places and paths stay.
+- **The map that comes with VCF and VCFI** (for players who untick "Learn paths from my own exploration") is refreshed, with flight, zeppelin and boat links.
+- The FAQ and glossary say all of this.
+
+After installing: /reload twice.
+
+**Helper add-ons:** VCF 308, VCFI 234. Their code is in the add-on-code folder of this page.
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `DE8AAEDF8B987B5721628B7DE25FF1298FE84A379672CC198BB017175C62D0BC`
+- VCFI.SETUP.exe: `D3C88D06026444078A0F15E5CA681CCF5E7ADB7747678523E127520DB89FD5BB`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+---
+
 ## VCF 0.10.449 and VCFI 0.10.448: clean virus scans for both
 
 Published 2026-12-08 21:22 US Mountain Standard Time
@@ -2587,32 +2616,6 @@ Only in VCFI:
 - The new texts are shown in French, German, Spanish and Chinese (Simplified and Traditional). Superfood is "superaliment", "Superfood", "superalimento" and 超级食物 / 超級食物. These have not been checked by native speakers yet.
 
 The game's add-on that comes with VCF and VCFI is still version 56.
-
----
-
-## VCF 0.10.58 and VCFI 0.1.18
-
-Published 2026-11-05 20:16 US Mountain Standard Time
-
-### New in VCF 0.10.58
-
-- **Ignoring a named item now frees its key.** In RENAME AN ITEM, ticking Ignore on an item you gave words to also removes those words and frees its key, so items you no longer use don't use up keys.
-
-### New in VCFI 0.1.18
-
-VCFI gets RENAME AN ITEM (as in VCF 0.10.56 and 0.10.58):
-
-- A new **RENAME AN ITEM** button in the MIC IS box. Click it: VCFI reloads the game for you, then opens the Control Panel with a list of the items your character carries that can be used or worn (armor, weapons, trinkets, food, drink).
-- Type your own words next to an item and press Enter. Saying them puts the item on (armor, weapons, trinkets) or uses it (food, drink). For example, give your weapon a name and say it to swap weapons.
-- Tick **Ignore** beside an item you never want to see on the list; its words are removed and its key is freed. **Show ignored items** brings one back.
-- New words work after your next /reload. Closing the Control Panel ends renaming; click RENAME AN ITEM again to rename more.
-- If you say an item's words when you no longer have it, VCFI writes "out of" that item in its log and sends nothing.
-- Each character has its own list. Your item words are not given to other characters through shared profiles; only importing a shared profile back onto the same character brings them back.
-
-Only in VCFI:
-- The RENAME AN ITEM button, window and messages are shown in French, German, Spanish and Chinese (Simplified and Traditional). With English chosen, VCFI looks the same as VCF. These texts have not been checked by native speakers yet.
-
-The game's add-on that comes with VCF and VCFI is version 56. Open VCF or VCFI, then restart the game, so it loads.
 
 ---
 

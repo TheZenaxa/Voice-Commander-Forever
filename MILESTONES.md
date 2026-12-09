@@ -237,6 +237,21 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - Eat, drink and potion press whatever is in their slot, of any kind (VCF and VCFI, 0.10.423; checked outside the game)
 - A one-sound word in your own voice goes through when the second listener hears nothing at all (VCF and VCFI, 0.10.423; checked outside the game)
 
+## Milestone 16: GO TO TINGS, more voices, and GO TO that keeps learning (8 to 9 December 2026)
+
+- GO TO TINGS: sounds in your headphones while GO TO leads you, with octave, speed and volume choices (VCF and VCFI, 0.10.444)
+- JUST FOR FUN CHALLENGE & EXPERIMENT: up to 4 voices on one character, even your pet (VCF and VCFI, 0.10.448)
+- LEARNING MY PET, off unless you choose it (VCF and VCFI, 0.10.448)
+- LOOT goes at once, like JUMP (VCF and VCFI, 0.10.448)
+- A clean virus scan for VCF (0.10.449)
+- GO TO keeps learning in big zones: up to 60,000 spots a zone (VCF 0.10.457, VCFI 0.10.449)
+- GO TO leads only along ways you walked or swam, takes the shortest, and asks THE WAY WITH A DROP or ALL ON LAND (VCF 0.10.457, VCFI 0.10.449)
+- Flights, zeppelins and boats you have taken are planned into the trip, one after another (VCF 0.10.457, VCFI 0.10.449)
+- TURN NOW plays right at the turn; TURN COMING UP is gone (VCF 0.10.457, VCFI 0.10.449)
+- The list of a place: services by type, name and town, then creatures, then named NPCs, each with its town (VCF 0.10.457, VCFI 0.10.449)
+- PARTY OR RAID, FRIENDS and GUILD MATES sections, kept only while you play (VCF 0.10.457, VCFI 0.10.449)
+- A smaller saved file: no friends, guild mates or other players' pets kept (VCF 0.10.457, VCFI 0.10.449)
+
 ## Still to come
 
 Built, waiting for the author to try them in the game (VCF):
@@ -247,6 +262,7 @@ Built, waiting for the author to try them in the game (VCF):
 
 Not built yet:
 
+- GO TO lets go of ways it no longer uses, so the saved map stays small
 - Item sets: several items under one word (later)
 - Gear sets (the Equipment Manager) by voice
 - The Legacy panel by voice
