@@ -516,6 +516,7 @@ ZENVCI_TEXT = {
     ["path to where {0} is seen"] = "chemin vers l'endroit où {0} est vu",
     ["path to where {0} is seen. It turns off when you get there"] = "chemin vers l'endroit où {0} est vu. Il s'éteint quand vous y arrivez",
     ["{0} seen here"] = "{0} vu ici",
+    ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "aucun chemin parcouru n'est encore connu : c'est une ligne droite, et elle peut traverser des endroits dangereux",
   },
   ["de"] = {
     ["Requires level {0}"] = "Benötigt Stufe {0}",
@@ -1031,6 +1032,7 @@ ZENVCI_TEXT = {
     ["path to where {0} is seen"] = "Weg dorthin, wo {0} gesehen wird",
     ["path to where {0} is seen. It turns off when you get there"] = "Weg dorthin, wo {0} gesehen wird. Er geht aus, wenn du ankommst",
     ["{0} seen here"] = "{0} hier gesehen",
+    ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "noch kein gelaufener Weg bekannt: das ist eine gerade Linie, und sie kann durch gefährliches Gebiet führen",
   },
   ["es"] = {
     ["Requires level {0}"] = "Requiere nivel {0}",
@@ -1546,6 +1548,7 @@ ZENVCI_TEXT = {
     ["path to where {0} is seen"] = "camino a donde se ve {0}",
     ["path to where {0} is seen. It turns off when you get there"] = "camino a donde se ve {0}. Se apaga cuando llegas",
     ["{0} seen here"] = "{0} visto aquí",
+    ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "aún no se conoce ningún camino recorrido: es una línea recta, y puede cruzar terreno peligroso",
   },
   ["zh-CN"] = {
     ["Requires level {0}"] = "需要等级 {0}",
@@ -2061,6 +2064,7 @@ ZENVCI_TEXT = {
     ["path to where {0} is seen"] = "前往{0}出现的地方的路线",
     ["path to where {0} is seen. It turns off when you get there"] = "前往{0}出现的地方的路线。到达后会关闭",
     ["{0} seen here"] = "在这里看到{0}",
+    ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "还不知道走过的路：这是一条直线，可能会穿过危险的地方",
   },
   ["ja"] = {
     ["Requires level {0}"] = "レベル {0} が必要",
@@ -2576,6 +2580,7 @@ ZENVCI_TEXT = {
     ["path to where {0} is seen"] = "{0} が見られる場所への道",
     ["path to where {0} is seen. It turns off when you get there"] = "{0} が見られる場所への道。着くと消えます",
     ["{0} seen here"] = "ここで {0} を見ました",
+    ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "まだ歩いた道がわかりません。これは直線で、危険な場所を通ることがあります",
   },
   ["zh-TW"] = {
     ["Requires level {0}"] = "需要等級 {0}",
@@ -3091,5 +3096,6 @@ ZENVCI_TEXT = {
     ["path to where {0} is seen"] = "前往{0}出現的地方的路線",
     ["path to where {0} is seen. It turns off when you get there"] = "前往{0}出現的地方的路線。到達後會關閉",
     ["{0} seen here"] = "在這裡看到{0}",
+    ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "還不知道走過的路：這是一條直線，可能會穿過危險的地方",
   },
 }

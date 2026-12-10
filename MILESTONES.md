@@ -258,6 +258,10 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - GO TO looks about 100 yards around you for a walked way to start on (VCF 0.10.458, VCFI 0.10.452)
 - The map that comes with VCF and VCFI includes creatures and NPCs, and each zone's real size is recorded for the tidy (VCF 0.10.458, VCFI 0.10.452)
 - 51 FAQ answers and 85 command names back in your language (VCFI 0.10.452)
+- Creatures grouped by what they are: Plainstrider, Lion, Centaur, each kind listed under its type (VCF 0.10.459, VCFI 0.10.453)
+- GO TO says when the way is only a straight line, and the tings stay quiet on it (VCF 0.10.459, VCFI 0.10.453)
+- TURN NOW comes from the side the path turns on the minimap, half a second before the turn (VCF 0.10.459, VCFI 0.10.453)
+- No more blocks in a fight from GO TO learning creatures (VCF 0.10.459, VCFI 0.10.453)
 
 ## Still to come
 

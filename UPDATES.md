@@ -5,6 +5,45 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.459 and VCFI 0.10.453: creatures grouped by type, tings match the minimap, no blocks in a fight
+
+Published 2026-12-09 18:21 US Mountain Standard Time
+
+**GO TO: creatures grouped by what they are**
+- In GO TO's Place list, creatures of the same type now share one line: Greater, Ornery and Fleeting Plainstrider are all under Plainstrider, and Savannah Highmane and Savannah Huntress are under Lion.
+- The type comes from what the creature is in the game data, not from a guess at its name. Every Kolkar is under Centaur, and the Kolkar Packhound is under Hyena.
+- Choose the type, and each spot starts with its kind: "Ornery, level 17, The Barrens, 340 yards".
+- A type shows once you have seen two kinds of it. The list knows the creatures of the original game by their English names.
+
+**GO TO: a warning on a straight line**
+- When GO TO knows no walked way to a place yet, it says so as the path starts: "no walked way is known yet: this is a straight line, and it can cross dangerous ground".
+
+**GO TO TINGS**
+- TURN NOW now comes from the same side the lighted path turns on the minimap. Before, coming in at an angle could give a ting from the wrong side.
+- TURN NOW plays half a second before the turn (about 3.5 yards at a run). Before, it was a quarter second.
+- On a straight line, when GO TO does not know the way yet, the tings stay quiet. ARRIVED and "Destination reached" still play.
+
+**Fixed: blocked in a fight**
+- The helper no longer asks the game how close a creature is during combat. The game forbids that in a fight, and it caused "blocked" messages.
+
+**FAQ, glossary and Setup** are updated for all of this, in both, and VCFI has them in your language.
+
+After installing: /reload twice.
+
+**Helper add-ons:** VCF 313, VCFI 240. Their code is in the add-on-code folder of this page.
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `977C7AE017AB9119EEAE210732D372664F53F2218B26B0490CA4B9685A0ADD80`
+- VCFI.SETUP.exe: `43F33792D21F112A96B1FC4DCE96F977E1B9D49CE46B090116ACF7C56FD5F729`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.458 and VCFI 0.10.452: GO TO creature spots with levels, 100 yards to find a path, dungeon maps
 
 Published 2026-12-09 17:03 US Mountain Standard Time
@@ -2649,22 +2688,5 @@ Published 2026-11-06 16:38 US Mountain Standard Time
 
 - **Autorun works again in VCFI.** The autorun change in 0.1.22 used a name VCFI's add-on does not know, so autorun did nothing. It now has its own hidden key, as intended.
 - The protection added in 0.1.21 that stops a hidden key's name from ever being typed into chat now works in VCFI too.
-
-The game's add-on that comes with VCF and VCFI is still version 56.
-
----
-
-## VCF 0.10.63 and VCFI 0.1.23
-
-Published 2026-11-06 16:07 US Mountain Standard Time
-
-### New in VCF 0.10.63 and VCFI 0.1.23
-
-- **A new FAQ entry:** "Accept (or another voice command) does nothing." If ACCEPT doesn't work, make sure the Num Lock key on the keyboard is shown to be ON. Some hidden keys are on the number pad, and they only work while Num Lock is on.
-
-Also included from 0.10.62 / 0.1.22: autorun no longer presses Num Lock. It has its own hidden key. After updating, /reload in the game twice so autorun gets it.
-
-Only in VCFI:
-- The new FAQ entry is shown in French, German, Spanish and Chinese (Simplified and Traditional). These have not been checked by native speakers yet.
 
 The game's add-on that comes with VCF and VCFI is still version 56.

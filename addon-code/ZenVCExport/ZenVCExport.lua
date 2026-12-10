@@ -49,7 +49,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "310"
+local VERSION = "313"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -7864,7 +7864,10 @@ do
         for _, u in ipairs({ "target", "mouseover", "softinteract", "softfriend" }) do
             pcall(function()
                 if not UnitExists(u) then return end
-                local near = CheckInteractDistance and CheckInteractDistance(u, 3)
+                -- v311, 2026-12-09: the game forbids CheckInteractDistance in combat; asking it set off three blocks in the Barrens (taint log 17:41, 17:43,
+                -- 17:44). In combat it is not asked: only the creature you target is learned (seen where you stand), and NPCs and players wait until the fight ends.
+                local fight = InCombatLockdown and InCombatLockdown()
+                local near = (not fight) and CheckInteractDistance and CheckInteractDistance(u, 3)
                 local g = UnitGUID(u) or ""
                 if UnitIsPlayer(u) then   -- v249 players: only friends and guild mates, and only while they are close
                     if not near or UnitIsUnit(u, "player") then return end
@@ -7880,7 +7883,7 @@ do
                     if u == "softinteract" then GT.learnKind("things", UnitName(u)) end   -- the soft target only reaches things close by
                     return
                 end
-                if not near then return end
+                if not near and not (fight and u == "target" and UnitCanAttack and UnitCanAttack("player", u)) then return end
                 if isCompanion(u) then return end   -- v249 no pets, companions, minions or guardians
                 -- v306 (user: "THEN list the creatures ... and THEN the named npcs", "I also want the town"): creature = one you can attack; the town is where you met it
                 local cr = UnitCanAttack and UnitCanAttack("player", u) and true or nil
@@ -8227,6 +8230,251 @@ do
         if type(r[1]) == "number" then return { { r[1], r[2], sub = r.sub } } end
         return {}
     end
+    -- v313, user 2026-12-09: "if they are a TYPE, then group them then adjectives", then "find those with same nouns, like LIONS or PLAINSTRIDERS")
+    GT.NOUNS = {   -- v313) what each creature IS, from its model in the game data (Savannah Highmane: Lion; Kolkar Wrangler: Centaur). Made by crnoun.py
+        [ [=[Air Elemental]=] ] = [=[Dust Devil|Thundering Exile|Wind Howler]=],
+        [ [=[Ancient]=] ] = [=[Blackened Ancient|Charred Ancient|Crazed Ancient|Vengeful Ancient|Withered Ancient]=],
+        [ [=[Apothecary]=] ] = [=[Apothecary Falthis|Apothecary Helbrim|Apothecary Jorell]=],
+        [ [=[Apprentice]=] ] = [=[Apprentice Honeywell|Apprentice Kryten|Apprentice Soren]=],
+        [ [=[Archmage]=] ] = [=[Archmage Arugal|Archmage Ataeric|Archmage Malin|Archmage Tervosh]=],
+        [ [=[Bael'dun]=] ] = [=[Bael'dun Appraiser|Bael'dun Digger|Bael'dun Excavator|Bael'dun Foreman|Bael'dun Officer|Bael'dun Rifleman|Bael'dun Soldier]=],
+        [ [=[Banshee]=] ] = [=[Blind Mary|Cursed Highborne|Lost Soul|Melisara|Nightlash|Nissa Agamand|Sharlindra|Wailing Ancestor|Wailing Death|Wailing Highborne]=],
+        [ [=[Baron]=] ] = [=[Baron Revilgaz|Baron Vardus]=],
+        [ [=[Basilisk]=] ] = [=[Blackened Basilisk|Cold Eye Basilisk|Crystal Spine Basilisk|Gritjaw Basilisk|Hulking Gritjaw Basilisk|Ironjaw Basilisk|Jadespine Basilisk|Saltstone Basilisk|Saltstone Crystalhide|Saltstone Gazer|Scale Belly|Scorched Basilisk|Singed Basilisk|Stone Maw Basilisk|Thrashtail Basilisk]=],
+        [ [=[Bat]=] ] = [=[Blind Hunter|Blood Seeker|Greater Kraul Bat|Kraul Bat|Riding Bat|Shrike Bat|Vile Bat]=],
+        [ [=[Bear]=] ] = [=[Ashenvale Bear|Bjarn|Black Bear|Black Bear Patriarch|Diseased Black Bear|Diseased Grizzly|Elder Ashenvale Bear|Elder Black Bear|Elder Gray Bear|Ferocious Grizzled Bear|Giant Ashenvale Bear|Giant Grizzled Bear|Gray Bear|Grimclaw|Grizzled Black Bear|Grizzled Thistle Bear|Ice Claw Bear|Mangeclaw|Ol' Sooty|Rabid Thistle Bear|Thistle Bear|Vicious Gray Bear|Young Black Bear|Young Forest Bear]=],
+        [ [=[Bishop]=] ] = [=[Bishop DeLavey|Bishop Farthing]=],
+        [ [=[Blackrock]=] ] = [=[Blackrock Champion|Blackrock Gladiator|Blackrock Grunt|Blackrock Hunter|Blackrock Outrunner|Blackrock Renegade|Blackrock Scout|Blackrock Sentry|Blackrock Shadowcaster|Blackrock Summoner|Blackrock Tracker]=],
+        [ [=[Bloodsail]=] ] = [=[Bloodsail Deckhand|Bloodsail Elder Magus|Bloodsail Mage|Bloodsail Raider|Bloodsail Sea Dog|Bloodsail Swabby|Bloodsail Swashbuckler|Bloodsail Warlock]=],
+        [ [=[Bloodscalp]=] ] = [=[Bloodscalp Axe Thrower|Bloodscalp Beastmaster|Bloodscalp Berserker|Bloodscalp Headhunter|Bloodscalp Hunter|Bloodscalp Mystic|Bloodscalp Scavenger|Bloodscalp Scout|Bloodscalp Shaman|Bloodscalp Warrior|Bloodscalp Witch Doctor]=],
+        [ [=[Boar]=] ] = [=[Agam'ar|Agathelos the Raging|Battleboar|Bellygrub|Bristleback Battleboar|Corrupted Mottled Boar|Crag Boar|Dire Mottled Boar|Elder Crag Boar|Elder Mottled Boar|Elder Mountain Boar|Goretusk|Great Goretusk|Large Crag Boar|Longsnout|Mangy Mountain Boar|Mottled Boar|Mountain Boar|Porcine Entourage|Princess|Raging Agam'ar|Rockhide Boar|Rotting Agam'ar|Scarred Crag Boar|Small Crag Boar|Stonetusk Boar|Tamed Battleboar|Thistle Boar|Young Goretusk|Young Thistle Boar]=],
+        [ [=[Bog Beast]=] ] = [=[Blackmoss the Fetid|Bogling|Cleansed Timberling|Decaying Horror|Elder Lake Creeper|Elder Lake Skulker|Elder Timberling|Fen Creeper|Fen Dweller|Fen Lord|Lake Creeper|Lake Skulker|Mire Lord|Oakenscowl|Rethiel the Greenwarden|Rotting Behemoth|Shadethicket Bark Ripper|Shadethicket Moss Eater|Shadethicket Oracle|Shadethicket Raincaller|Shadethicket Stone Mover|Shadethicket Wood Shaper|Sloth|Sludge|Swampwalker|Swampwalker Elder|Tangled Horror|The Husk|Timberling|Timberling Bark Ripper|Timberling Mire Beast|Timberling Trampler|Withervine Bark Ripper|Withervine Creeper|Withervine Mire Beast|Withervine Rager]=],
+        [ [=[Bonepaw]=] ] = [=[Magram Bonepaw|Maraudine Bonepaw|Rabid Bonepaw|Starving Bonepaw]=],
+        [ [=[Brave]=] ] = [=[Brave Cloudmane|Brave Darksky|Brave Dawneagle|Brave Greathoof|Brave Ironhorn|Brave Leaping Deer|Brave Lightninghorn|Brave Proudsnout|Brave Rainchaser|Brave Rockhorn|Brave Running Wolf|Brave Strongbash|Brave Swiftwind|Brave Wildrunner|Brave Windfeather]=],
+        [ [=[Brother]=] ] = [=[Brother Kristoff|Brother Neals|Brother Nimetz]=],
+        [ [=[Brute]=] ] = [=[Mosshide Brute|Redridge Brute|Riverpaw Brute|Rot Hide Brute|Shadowhide Brute]=],
+        [ [=[Burning]=] ] = [=[Burning Blade Acolyte|Burning Blade Adept|Burning Blade Apprentice|Burning Blade Augur|Burning Blade Bruiser|Burning Blade Cultist|Burning Blade Fanatic|Burning Blade Felsworn|Burning Blade Invoker|Burning Blade Neophyte|Burning Blade Reaver|Burning Blade Shadowmage|Burning Blade Summoner|Burning Blade Thug]=],
+        [ [=[Buzzard]=] ] = [=[Buzzard|Elder Mesa Buzzard|Giant Buzzard|Mesa Buzzard|Mountain Buzzard|Starving Buzzard|Young Mesa Buzzard]=],
+        [ [=[Cannoneer]=] ] = [=[Cannoneer Smythe|Cannoneer Whessan]=],
+        [ [=[Captain]=] ] = [=[Captain Fairmount|Captain Garran Vimes|Captain Greenskin|Captain Hecklebury Smotts|Captain Ironhill|Captain Keelhaul|Captain Melrache|Captain Nials|Captain Perrine|Captain Rugelfuss|Captain Stillwater|Captain Stoutfist|Captain Vachon]=],
+        [ [=[Captured]=] ] = [=[Captured Farmer|Captured Mountaineer|Captured Scarlet Zealot]=],
+        [ [=[Caretaker]=] ] = [=[Caretaker Alaric|Caretaker Caice|Caretaker Folsom|Caretaker Nevlin|Caretaker Smithers|Caretaker Weston]=],
+        [ [=[Cat]=] ] = [=[Bhag'thera|Broken Tooth|Crag Stalker|Frostsaber Companion|Ghost Saber|Jaguero Stalker|King Bangalash|Korra|Mist|Moonstalker|Moonstalker Matriarch|Moonstalker Runt|Moonstalker Sire|Nightsaber Stalker|Ridge Huntress|Ridge Stalker|Ridge Stalker Patriarch|Shadowclaw|Sin'Dall|Swamp Jaguar|Twilight Runner]=],
+        [ [=[Cenarion]=] ] = [=[Cenarion Botanist|Cenarion Caretaker|Cenarion Druid|Cenarion Protector]=],
+        [ [=[Centaur]=] ] = [=[Barak Kodobane|Galak Centaur|Galak Marauder|Galak Mauler|Galak Outrunner|Galak Scout|Galak Stormer|Galak Windchaser|Galak Wrangler|Gelkis Earthcaller|Gelkis Marauder|Gelkis Mauler|Gelkis Outrunner|Gelkis Scout|Gelkis Stamper|Gelkis Windchaser|Hezrul Bloodmark|Kolkar Battle Lord|Kolkar Bloodcharger|Kolkar Centaur|Kolkar Destroyer|Kolkar Drudge|Kolkar Marauder|Kolkar Mauler|Kolkar Outrunner|Kolkar Pack Runner|Kolkar Scout|Kolkar Stormer|Kolkar Windchaser|Kolkar Wrangler|Magram Marauder|Magram Mauler|Magram Outrunner|Magram Pack Runner|Magram Scout|Magram Stormer|Magram Windchaser|Magram Wrangler|Maraudine Marauder|Maraudine Mauler|Maraudine Scout|Maraudine Stormer|Maraudine Windchaser|Maraudine Wrangler|Verog the Dervish]=],
+        [ [=[Chef]=] ] = [=[Chef Breanna|Chef Grual|Chef Jessen]=],
+        [ [=[Chief]=] ] = [=[Chief Engineer Hinderweir VII|Chief Hawkwind]=],
+        [ [=[Chimaera]=] ] = [=[Fledgling Chimaera|Young Chimaera]=],
+        [ [=[Clerk]=] ] = [=[Clerk Daltry|Clerk Horrace Whitesteed|Clerk Lendry]=],
+        [ [=[Combat]=] ] = [=[Combat Master Criton|Combat Master Szigeti]=],
+        [ [=[Commander]=] ] = [=[Commander Aggro'gosh|Commander Amaren|Commander Samaul]=],
+        [ [=[Consort]=] ] = [=[Highperch Consort|Pridewing Consort]=],
+        [ [=[Corporal]=] ] = [=[Corporal Kaleb|Corporal Keeshan|Corporal Sethman]=],
+        [ [=[Cougar]=] ] = [=[Flatland Cougar|Flatland Prowler|Mountain Cougar|Needles Cougar]=],
+        [ [=[Courser]=] ] = [=[Antlered Courser|Great Courser]=],
+        [ [=[Coyote]=] ] = [=[Coyote|Crag Coyote|Elder Crag Coyote|Feral Crag Coyote|Rabid Crag Coyote]=],
+        [ [=[Crab]=] ] = [=[Barbed Crustacean|Silithid Protector|Skittering Crustacean|Snapping Crustacean]=],
+        [ [=[Crawler]=] ] = [=[Clattering Crawler|Corrupted Surf Crawler|Encrusted Surf Crawler|Encrusted Tide Crawler|Monstrous Crawler|Pygmy Surf Crawler|Pygmy Tide Crawler|Raging Reef Crawler|Reef Crawler|Sand Crawler|Sea Crawler|Shore Crawler|Silt Crawler|Southern Sand Crawler|Spined Crawler|Surf Crawler|Tide Crawler|Young Reef Crawler]=],
+        [ [=[Creeper]=] ] = [=[Darkfang Creeper|Deepmoss Creeper|Elder Moss Creeper|Forest Moss Creeper|Giant Moss Creeper|Giant Plains Creeper|Mist Creeper|Plains Creeper]=],
+        [ [=[Crocolisk]=] ] = [=[Corrupted Dreadmaw Crocolisk|Deadmire|Deviate Crocolisk|Dreadmaw Crocolisk|Drywallow Crocolisk|Drywallow Daggermaw|Drywallow Snapper|Drywallow Vicejaw|Elder Saltwater Crocolisk|Giant Wetlands Crocolisk|Large Loch Crocolisk|Loch Crocolisk|Mottled Drywallow Crocolisk|River Crocolisk|Saltwater Crocolisk|Sawtooth Crocolisk|Sawtooth Snapper|Sewer Beast|Snapjaw Crocolisk|Wetlands Crocolisk|Young Sawtooth Crocolisk|Young Wetlands Crocolisk]=],
+        [ [=[Dabyrie]=] ] = [=[Dabyrie Laborer|Dabyrie Militia]=],
+        [ [=[Dalaran]=] ] = [=[Dalaran Apprentice|Dalaran Brewmaster|Dalaran Conjuror|Dalaran Mage|Dalaran Miner|Dalaran Protector|Dalaran Shield Guard|Dalaran Spellscribe|Dalaran Summoner|Dalaran Theurgist|Dalaran Warder|Dalaran Watcher|Dalaran Wizard|Dalaran Worker]=],
+        [ [=[Dark]=] ] = [=[Dark Iron Ambusher|Dark Iron Bombardier|Dark Iron Demolitionist|Dark Iron Dwarf|Dark Iron Insurgent|Dark Iron Raider|Dark Iron Saboteur|Dark Iron Sapper|Dark Iron Shadowcaster|Dark Iron Supplier|Dark Iron Tunneler|Dark Strand Cultist|Dark Strand Fanatic|Dark Strand Voidcaller]=],
+        [ [=[Darkhound]=] ] = [=[Cursed Darkhound|Decrepit Darkhound|Ravenous Darkhound]=],
+        [ [=[Deathguard]=] ] = [=[Deathguard Abraham|Deathguard Bartholomew|Deathguard Bartrand|Deathguard Burgess|Deathguard Cyrus|Deathguard Dillinger|Deathguard Gavin|Deathguard Humbert|Deathguard Lawrence|Deathguard Linnea|Deathguard Morris|Deathguard Mort|Deathguard Oliver|Deathguard Phillip|Deathguard Randolph|Deathguard Royann|Deathguard Saltain|Deathguard Samsa|Deathguard Simmer|Deathguard Terrence]=],
+        [ [=[Deathstalker]=] ] = [=[Deathstalker Adamant|Deathstalker Erland|Deathstalker Faerleia|Deathstalker Lesh|Deathstalker Vincent]=],
+        [ [=[Deer]=] ] = [=[Deer|Fawn]=],
+        [ [=[Defias]=] ] = [=[Defias Ambusher|Defias Bandit|Defias Blackguard|Defias Captive|Defias Conjurer|Defias Convict|Defias Cutpurse|Defias Digger|Defias Enchanter|Defias Evoker|Defias Footpad|Defias Henchman|Defias Highwayman|Defias Inmate|Defias Insurgent|Defias Knuckleduster|Defias Looter|Defias Magician|Defias Messenger|Defias Miner|Defias Night Blade|Defias Night Runner|Defias Overseer|Defias Pathstalker|Defias Pillager|Defias Pirate|Defias Prisoner|Defias Renegade Mage|Defias Rioter|Defias Rogue Wizard|Defias Smuggler|Defias Squallshaper|Defias Strip Miner|Defias Taskmaster|Defias Thug|Defias Trapper|Defias Watchman|Defias Wizard|Defias Worker]=],
+        [ [=[Deputy]=] ] = [=[Deputy Feldon|Deputy Rainer|Deputy Willem]=],
+        [ [=[Dragon]=] ] = [=[Blink Dragon|Fey Dragon|Wily Fey Dragon]=],
+        [ [=[Dragonmaw]=] ] = [=[Dragonmaw Battlemaster|Dragonmaw Bonewarder|Dragonmaw Centurion|Dragonmaw Grunt|Dragonmaw Raider|Dragonmaw Scout|Dragonmaw Shadowwarder|Dragonmaw Swamprunner]=],
+        [ [=[Dragonspawn]=] ] = [=[Blue Dragonspawn|Elder Dragonkin|Firemane Ash Tail|Firemane Flamecaller|Firemane Scout|Red Dragonspawn|Scalebane Captain|Scalebane Lieutenant|Scalebane Royal Guard|Wyrmkin Dreamwalker|Wyrmkin Firebrand]=],
+        [ [=[Drake]=] ] = [=[Blacklash|Brimgore|Hematus|Jade|Narillasanz|Scorched Guardian]=],
+        [ [=[Druid)]=] ] = [=[Aquatic Form (Night Elf Druid)|Aquatic Form (Tauren Druid)|Bear Form (Night Elf Druid)|Bear Form (Tauren Druid)]=],
+        [ [=[Dryad]=] ] = [=[Anilia|Daughter of Cenarius|Illiyana|Laughing Sister|Mirkfallon Dryad|Shael'dryn|Tarindrella|Therylune|Therysil]=],
+        [ [=[Dun]=] ] = [=[Dun Garok Mountaineer|Dun Garok Priest|Dun Garok Rifleman]=],
+        [ [=[Duskbat]=] ] = [=[Duskbat|Greater Duskbat|Mangy Duskbat|Vampiric Duskbat]=],
+        [ [=[Earth Elemental]=] ] = [=[Elemental Slave|Enraged Stone Spirit|Fam'retor Guardian|Furious Stone Spirit|Gelkis Rumbler|Prismatic Exile|Rok'Alim the Pounder|Rumbler|Rumbling Exile|Stone Fury|Stone Rumbler|Thundering Boulderkin]=],
+        [ [=[Elemental]=] ] = [=[Befouled Water Elemental|Earth Elemental|Enraged Rock Elemental|Greater Rock Elemental|Lesser Rock Elemental|Lesser Water Elemental|Rock Elemental|Water Elemental]=],
+        [ [=[Ent]=] ] = [=[Darnassian Protector|Force of Nature|Treant]=],
+        [ [=[Executor]=] ] = [=[Executor Arren|Executor Zygand]=],
+        [ [=[Farmer]=] ] = [=[Farmer Furlbrow|Farmer Getz|Farmer Kalaba|Farmer Kent|Farmer Ray|Farmer Saldean|Farmer Solliden]=],
+        [ [=[Felhound]=] ] = [=[Felhunter|Felslayer|Felstalker|Mana Eater]=],
+        [ [=[Fire Elemental]=] ] = [=[Ambassador Infernus|Burning Destroyer|Burning Exile|Burning Ravager|Fire Elemental|Living Flame|Rogue Flame Spirit]=],
+        [ [=[Fizzle]=] ] = [=[Fizzle Brassbolts|Fizzle Darkstorm]=],
+        [ [=[Flesh Golem]=] ] = [=[Flesh Golem|Minion of Morganth|Putridius]=],
+        [ [=[Foreman]=] ] = [=[Foreman Bonds|Foreman Cozzle|Foreman Jerris|Foreman Marcrid|Foreman Oslow]=],
+        [ [=[Forsaken]=] ] = [=[Forsaken Assassin|Forsaken Bodyguard|Forsaken Courier|Forsaken Dark Stalker|Forsaken Herbalist|Forsaken Infiltrator|Forsaken Intruder|Forsaken Scout|Forsaken Seeker|Forsaken Thug]=],
+        [ [=[Frenzy]=] ] = [=[Coastal Frenzy|Loch Frenzy|Reef Frenzy|Sharptooth Frenzy]=],
+        [ [=[Frostmane]=] ] = [=[Frostmane Headhunter|Frostmane Hideskinner|Frostmane Novice|Frostmane Seer|Frostmane Shadowcaster|Frostmane Snowstrider|Frostmane Troll|Frostmane Troll Whelp]=],
+        [ [=[Furbolg]=] ] = [=[Agal|Blackwood Pathfinder|Blackwood Shaman|Blackwood Totemic|Blackwood Ursa|Blackwood Warrior|Blackwood Windtalker|Bloodtooth Guard|Carnivous the Breaker|Dal Bloodclaw|Foulweald Den Watcher|Foulweald Pathfinder|Foulweald Shaman|Foulweald Totemic|Foulweald Ursa|Foulweald Warrior|Gnarlpine Ambusher|Gnarlpine Augur|Gnarlpine Avenger|Gnarlpine Defender|Gnarlpine Gardener|Gnarlpine Pathfinder|Gnarlpine Shaman|Gnarlpine Totemic|Gnarlpine Ursa|Gnarlpine Warrior|Greenpaw|Krolg|Ran Bloodtooth|Thistlefur Avenger|Thistlefur Den Watcher|Thistlefur Pathfinder|Thistlefur Shaman|Thistlefur Totemic|Thistlefur Ursa|Ursal the Mauler]=],
+        [ [=[Ghost]=] ] = [=[Haunting Vision|Lillith Nefara|Lordaeron Citizen|Ravenclaw Apparition|Spirit of Old|Unfettered Spirit|Unseen|Writhing Highborne]=],
+        [ [=[Ghoul]=] ] = [=[Bone Chewer|Brain Eater|Chucky "Ten Thumbs"|Fetid Corpse|Flesh Eater|Foreman Thistlenettle|Foulmane|Freezing Ghoul|Ghoul|Gregor Agamand|Insane Ghoul|Ivar the Foul|Jon-Jon the Crow|Karrel Grayves|Leprithus|Lord Malathrom|Maury "Club Foot" Wilkins|Plague Spreader|Ravenclaw Drudger|Ravenclaw Servant|Ravenclaw Slave|Rotted One|Rotting Ghoul|Searing Ghoul|Slavering Ghoul|Soulless Ghoul|Undead Dynamiter|Undead Excavator|Zanzil Hunter|Zanzil Zombie]=],
+        [ [=[Giant]=] ] = [=[Anathemus|Dagun the Ravenous|Deepstrider Giant|Deepstrider Searcher|Fozruk|Gorlash|Mok'rash|Negolash|Thenan]=],
+        [ [=[Giraffe]=] ] = [=[Barrens Giraffe|Wandering Barrens Giraffe]=],
+        [ [=[Gnoll]=] ] = [=[Ardo Dirtpaw|Fedfennel|Grimtooth|Gruff Swiftbite|Hogger|Lieutenant Fangore|Maggot Eye|Mosshide Alpha|Mosshide Fenrunner|Mosshide Gnoll|Mosshide Mistweaver|Mosshide Mongrel|Mosshide Mystic|Mosshide Trapper|Mudsnout Gnoll|Mudsnout Shaman|Palemane Poacher|Palemane Skinner|Palemane Tanner|Rabid Shadowhide Gnoll|Raging Rot Hide|Redridge Alpha|Redridge Basher|Redridge Drudger|Redridge Mongrel|Redridge Poacher|Redridge Thrasher|Riverpaw Bandit|Riverpaw Gnoll|Riverpaw Herbalist|Riverpaw Miner|Riverpaw Mongrel|Riverpaw Outrunner|Riverpaw Overseer|Riverpaw Runt|Riverpaw Scout|Riverpaw Shaman|Riverpaw Taskmaster|Rohh the Silent|Rot Hide Bruiser|Rot Hide Gladerunner|Rot Hide Gnoll|Rot Hide Graverobber|Rot Hide Mongrel|Rot Hide Plague Weaver|Rot Hide Savage|Sergeant Brashclaw|Shadowhide Assassin|Shadowhide Darkweaver|Shadowhide Gnoll|Shadowhide Slayer|Shadowhide Warrior|Snarlmane|Southsea Brigand|Venture Co. Builder|Venture Co. Deforester|Venture Co. Drudger|Venture Co. Hireling|Venture Co. Laborer|Venture Co. Logger|Venture Co. Peon|Venture Co. Taskmaster|Venture Co. Worker|Yowler]=],
+        [ [=[Gnome]=] ] = [=[Gnome Pit Boss|Gnome Pit Crewman]=],
+        [ [=[Goblin]=] ] = [=[Goblin Craftsman|Goblin Engineer|Goblin Pit Boss|Goblin Pit Crewman|Goblin Shipbuilder|Goblin Woodcarver|XT:4|XT:9]=],
+        [ [=[Golem]=] ] = [=[Cracked Golem|Harvest Golem|Obsidian Golem|Rusty Harvest Golem|Siege Golem|Stone Golem|War Golem]=],
+        [ [=[Gorilla]=] ] = [=[Elder Mistvale Gorilla|Enraged Silverback Gorilla|Jungle Thunderer|King Mukla|Konda|Mistvale Gorilla|Mokk the Savage|Silverback Patriarch|Skymane Gorilla]=],
+        [ [=[Grand]=] ] = [=[Grand Admiral Jes-Tereth|Grand Inquisitor Isillien]=],
+        [ [=[Grell]=] ] = [=[Grell|Grellkin|Licillin|Vicious Grell|Vile Familiar|Wild Grell]=],
+        [ [=[Gryphon]=] ] = [=[Granistad|Kurdros|Razorbeak Gryphon|Razorbeak Skylord|Riding Gryphon|Trained Razorbeak|Wild Gryphon]=],
+        [ [=[Guard]=] ] = [=[Guard Adams|Guard Ashlock|Guard Berton|Guard Byron|Guard Clarke|Guard Edward|Guard Hiett|Guard Howe|Guard Jarad|Guard Kahil|Guard Lana|Guard Lasiter|Guard Narrisha|Guard Parker|Guard Pearce|Guard Tark|Guard Thomas]=],
+        [ [=[Guardian]=] ] = [=[Minor Water Guardian|Summoned Guardian]=],
+        [ [=[Hammerfall]=] ] = [=[Hammerfall Grunt|Hammerfall Guardian|Hammerfall Peon]=],
+        [ [=[Harpy]=] ] = [=[Bloodfeather Fury|Bloodfeather Harpy|Bloodfeather Matriarch|Bloodfeather Rogue|Bloodfeather Sorceress|Bloodfeather Wind Witch|Bloodfury Ambusher|Bloodfury Harpy|Bloodfury Roguefeather|Bloodfury Slayer|Bloodfury Storm Witch|Bloodfury Windcaller|Dustwind Harpy|Dustwind Pillager|Dustwind Savage|Dustwind Storm Witch|Grenka Bloodscreech|Screeching Harpy|Screeching Roguefeather|Screeching Windcaller|Serena Bloodfeather|Windfury Harpy|Windfury Matriarch|Windfury Sorceress|Windfury Wind Witch|Witchwing Ambusher|Witchwing Harpy|Witchwing Roguefeather|Witchwing Slayer|Witchwing Windcaller]=],
+        [ [=[Harvest Golem]=] ] = [=[Compact Harvest Reaper|Foe Reaper 4000|Harvest Reaper|Harvest Watcher|Remote-Controlled Golem|Servo]=],
+        [ [=[High]=] ] = [=[High Executor Darthalia|High Executor Hadrec|High Inquisitor Whitemane|High Priest Thel'danis|High Protector Lorik|High Protector Tarsen]=],
+        [ [=[High Elf]=] ] = [=[Braelyn Firehand|Caledra Dawnbreeze|Captain Thalo'thas Brightsun|Dark Strand Adept|Dark Strand Assassin|Dark Strand Enforcer|Dark Strand Excavator|Fiora Longears|Garek|Gilthares Firebough|Highvale Marksman|Highvale Outrunner|Highvale Ranger|Highvale Scout|Theramore Infiltrator|Vyrin Swiftwind]=],
+        [ [=[Hillsbrad]=] ] = [=[Hillsbrad Apprentice Blacksmith|Hillsbrad Councilman|Hillsbrad Farmer|Hillsbrad Farmhand|Hillsbrad Footman|Hillsbrad Foreman|Hillsbrad Miner|Hillsbrad Peasant|Hillsbrad Sentry|Hillsbrad Tailor]=],
+        [ [=[Horse]=] ] = [=[Fel Steed|Horse|Old Blanchy|Riding Horse (Brown)|Riding Horse (Chestnut)|Riding Horse (Palomino)|Riding Horse (Pinto)|Shadow Charger]=],
+        [ [=[Hunter]=] ] = [=[Ley Hunter|Mage Hunter]=],
+        [ [=[Hydra]=] ] = [=[Aku'mai|Gesharahan|Mystlash Flayer|Mystlash Hydra|Strashaz Hydra|Trigore the Lasher]=],
+        [ [=[Hyena]=] ] = [=[Bonepaw Hyena|Galak Packhound|Hecklefang Hyena|Hecklefang Snarler|Hecklefang Stalker|Kolkar Packhound|Pesterhide Hyena|Pesterhide Snarler|Scarlet Tracking Hound|Steelsnap|Tamed Hyena]=],
+        [ [=[Infernal]=] ] = [=[Infernal|Lesser Infernal]=],
+        [ [=[Jailor]=] ] = [=[Jailor Borhuin|Jailor Eston|Jailor Marlgen]=],
+        [ [=[Keeper]=] ] = [=[Cenarion Vindicator|Gatekeeper Kordurus|Keeper Albagorm|Keeper Bel'dugur|Keeper Bel'varil|Keeper Ordanus|Mirkfallon Keeper|Son of Cenarius]=],
+        [ [=[Kobold]=] ] = [=[Drywhisker Digger|Drywhisker Kobold|Drywhisker Surveyor|Feeboz|Geomancer Flintdagger|Goldtooth|Gravelsnout Digger|Gravelsnout Forager|Gravelsnout Kobold|Gravelsnout Surveyor|Gravelsnout Vermin|Grizlak|Kobold Digger|Kobold Geomancer|Kobold Laborer|Kobold Miner|Kobold Tunneler|Kobold Vermin|Kobold Worker|Master Digger|Narg the Taskmaster|Ruklar the Trapper|Sleeby|Tunnel Rat Digger|Tunnel Rat Forager|Tunnel Rat Geomancer|Tunnel Rat Kobold|Tunnel Rat Scout|Tunnel Rat Surveyor|Tunnel Rat Vermin|Windshear Digger|Windshear Geomancer|Windshear Overlord|Windshear Stonecutter|Windshear Tunnel Rat|Windshear Vermin|Znort]=],
+        [ [=[Kodo]=] ] = [=[Aged Kodo|Ancient Kodo|Arra'chea|Barrens Kodo|Dying Kodo|Greater Barrens Kodo|Kodo Bull|Kodo Calf|Kodo Matriarch|Lakota'mani|Lost Barrens Kodo|Wooly Kodo]=],
+        [ [=[Kul]=] ] = [=[Kul Tiras Marine|Kul Tiras Sailor]=],
+        [ [=[Kurzen]=] ] = [=[Kurzen Commando|Kurzen Elite|Kurzen Headshrinker|Kurzen Jungle Fighter|Kurzen Medicine Man|Kurzen Shadow Hunter|Kurzen Subchief|Kurzen Witch Doctor|Kurzen Wrangler]=],
+        [ [=[Leopard]=] ] = [=[Juvenile Snow Leopard|Snow Leopard]=],
+        [ [=[Lieutenant]=] ] = [=[Lieutenant Benedict|Lieutenant Caldwell|Lieutenant Doren|Lieutenant Farren Orinelle|Lieutenant Valorcall]=],
+        [ [=[Lion]=] ] = [=[Echeyakee|Feral Mountain Lion|Hulking Mountain Lion|Mountain Lion|Savannah Highmane|Savannah Huntress|Savannah Matriarch|Savannah Patriarch|Savannah Prowler|Starving Mountain Lion]=],
+        [ [=[Lizard]=] ] = [=[Elder Thunder Lizard|Raging Thunder Lizard|Thunder Lizard]=],
+        [ [=[Lobstrok]=] ] = [=[Makrura Clacker|Makrura Elder|Makrura Shellhide|Muckshell Clacker|Muckshell Pincer|Muckshell Razorclaw|Muckshell Scrabbler|Murkshallow Softshell]=],
+        [ [=[Lord]=] ] = [=[Lord Aliden Perenolde|Lord Gregor Lescovar|Lord Maldazzar]=],
+        [ [=[Lost One]=] ] = [=[Lost One Chieftain|Lost One Cook|Lost One Fisherman|Lost One Hunter|Lost One Muckdweller|Lost One Mudlurker|Lost One Riftseeker|Lost One Seer|Magtoor]=],
+        [ [=[Lurker]=] ] = [=[Carrion Lurker|Cliff Lurker|Darkfang Lurker|Forest Lurker|Webwood Lurker|Wildthorn Lurker|Wood Lurker]=],
+        [ [=[Magistrate]=] ] = [=[Magistrate Bluntnose|Magistrate Burnside|Magistrate Henry Maleb|Magistrate Sevren|Magistrate Solomon]=],
+        [ [=[Marshal]=] ] = [=[Marshal Dughan|Marshal Haggard|Marshal Marris|Marshal McBride|Marshal Redpath]=],
+        [ [=[Master]=] ] = [=[Master Gadrin|Master Vornal]=],
+        [ [=[Menethil]=] ] = [=[Menethil Guard|Menethil Sentry]=],
+        [ [=[Miner]=] ] = [=[Miner Grothor|Miner Grumnal|Miner Hackett|Miner Johnson]=],
+        [ [=[Morgan]=] ] = [=[Morgan Pestle|Morgan Stern|Morgan the Collector]=],
+        [ [=[Mountaineer]=] ] = [=[Mountaineer Angst|Mountaineer Barleybrew|Mountaineer Barn|Mountaineer Bludd|Mountaineer Brokk|Mountaineer Cobbleflint|Mountaineer Cragg|Mountaineer Dalk|Mountaineer Dokkin|Mountaineer Droken|Mountaineer Fazgard|Mountaineer Flint|Mountaineer Ganin|Mountaineer Gravelgaw|Mountaineer Grugelm|Mountaineer Gwarth|Mountaineer Haggil|Mountaineer Haggis|Mountaineer Hammerfall|Mountaineer Harn|Mountaineer Janha|Mountaineer Kadrell|Mountaineer Kalmir|Mountaineer Kamdar|Mountaineer Langarr|Mountaineer Luxst|Mountaineer Modax|Mountaineer Morlic|Mountaineer Morran|Mountaineer Naarh|Mountaineer Ozmok|Mountaineer Pebblebitty|Mountaineer Rharen|Mountaineer Rockgar|Mountaineer Roghan|Mountaineer Stenn|Mountaineer Stormpike|Mountaineer Swarth|Mountaineer Thalos|Mountaineer Thar|Mountaineer Tyraw|Mountaineer Uthan|Mountaineer Veek|Mountaineer Wallbang|Mountaineer Wuar|Mountaineer Yuttha|Mountaineer Zaren|Mountaineer Zwarn]=],
+        [ [=[Murloc]=] ] = [=[Blindlight Muckdweller|Blindlight Murloc|Blindlight Oracle|Bluegill Forager|Bluegill Muckdweller|Bluegill Murloc|Bluegill Oracle|Bluegill Puddlejumper|Bluegill Raider|Bluegill Warrior|Brack|Deeb|Gobbler|Greymist Coastrunner|Greymist Hunter|Greymist Netter|Greymist Oracle|Greymist Raider|Greymist Seer|Greymist Tidehunter|Greymist Warrior|Marsh Flesheater|Marsh Inkspewer|Marsh Murloc|Marsh Oracle|Mirefin Coastrunner|Mirefin Muckdweller|Mirefin Murloc|Mirefin Oracle|Mirefin Puddlejumper|Mirefin Warrior|Muad|Murkgill Forager|Murkgill Hunter|Murkgill Lord|Murkgill Oracle|Murkgill Warrior|Murloc|Murloc Coastrunner|Murloc Flesheater|Murloc Forager|Murloc Hunter|Murloc Lurker|Murloc Minor Oracle|Murloc Minor Tidecaller|Murloc Netter|Murloc Nightcrawler|Murloc Oracle|Murloc Raider|Murloc Scout|Murloc Shorestriker|Murloc Streamrunner|Murloc Tidecaller|Murloc Tidehunter|Murloc Warrior|Mutanus the Devourer|Old Murk-Eye|Saltscale Forager|Saltscale Hunter|Saltscale Oracle|Saltscale Tide Lord|Saltscale Warrior|Saltspittle Muckdweller|Saltspittle Oracle|Saltspittle Puddlejumper|Saltspittle Warrior|Slark|Swamp Talker|Torn Fin Coastrunner|Torn Fin Muckdweller|Torn Fin Oracle|Torn Fin Tidehunter|Vile Fin Lakestalker|Vile Fin Minor Oracle|Vile Fin Muckdweller|Vile Fin Oracle|Vile Fin Puddlejumper|Vile Fin Shorecreeper|Vile Fin Shredder|Vile Fin Tidecaller|Vile Fin Tidehunter]=],
+        [ [=[Myrmidon]=] ] = [=[Blackfathom Myrmidon|Slitherblade Myrmidon|Stormscale Myrmidon|Strashaz Myrmidon|Wrathtail Myrmidon]=],
+        [ [=[Mystic]=] ] = [=[Redridge Mystic|Riverpaw Mystic|Rot Hide Mystic]=],
+        [ [=[Naga]=] ] = [=[Blackfathom Oracle|Blackfathom Sea Witch|Blackfathom Tide Priestess|Daggerspine Marauder|Daggerspine Raider|Daggerspine Screamer|Daggerspine Shorehunter|Daggerspine Shorestalker|Daggerspine Siren|Lady Sarevess|Lord Sakrasis|Naga Explorer|Prince Nazjak|Ruuzel|Slitherblade Naga|Slitherblade Oracle|Slitherblade Razortail|Slitherblade Sea Witch|Slitherblade Tidehunter|Slitherblade Warrior|Stormscale Siren|Stormscale Warrior|Stormscale Wave Rider|Strashaz Serpent Guard|Strashaz Siren|Strashaz Warrior|Wrathtail Priestess|Wrathtail Razortail|Wrathtail Sea Witch|Wrathtail Wave Rider|Zanzil Naga]=],
+        [ [=[Nightmare]=] ] = [=[Illusionary Nightmare|Riding Horse (Felsteed)]=],
+        [ [=[Nightsaber]=] ] = [=[Elder Nightsaber|Feral Nightsaber|Mangy Nightsaber|Nightsaber|Young Nightsaber]=],
+        [ [=[Novice]=] ] = [=[Novice Elreth|Novice Thaivand]=],
+        [ [=[Ogre]=] ] = [=[Boss Tho'grun|Boulderfist Brute|Boulderfist Enforcer|Boulderfist Lord|Boulderfist Magus|Boulderfist Mauler|Boulderfist Ogre|Boulderfist Shaman|Chok'sul|Crushridge Brute|Crushridge Enforcer|Crushridge Mage|Crushridge Mauler|Crushridge Ogre|Crushridge Plunderer|Crushridge Warmonger|Do'gol|Draz'Zilb|Dustbelcher Brute|Dustbelcher Lord|Dustbelcher Mauler|Dustbelcher Mystic|Dustbelcher Ogre|Dustbelcher Ogre Mage|Dustbelcher Shaman|Dustbelcher Warrior|Dustbelcher Wyrmhunter|Foulbelly|Glommus|Grel'borg the Miser|Hamhock|Kor'gresh Coldrage|Kovork|Lo'Grosh|Mai'Zoth|Mo'grosh Brute|Mo'grosh Enforcer|Mo'grosh Mystic|Mo'grosh Ogre|Mo'grosh Shaman|Molok the Crusher|Mosh'Ogg Brute|Mosh'Ogg Butcher|Mosh'Ogg Lord|Mosh'Ogg Mauler|Mosh'Ogg Shaman|Mosh'Ogg Spellcrafter|Mosh'Ogg Warmonger|Mosh'Ogg Witch Doctor|Muckrake|Mudcrush Durtfeet|Mug'thol|Ogron|Or'Kalar|Overlord Mok'Morokk|Ruul Onestone|Splinter Fist Enslaver|Splinter Fist Fire Weaver|Splinter Fist Firemonger|Splinter Fist Ogre|Splinter Fist Taskmaster|Splinter Fist Warrior|Targ|Tharg|Venture Co. Enforcer|Zzarc' Vul]=],
+        [ [=[Ol']=] ] = [=[Ol' Beasley|Ol' Emma]=],
+        [ [=[Ooze]=] ] = [=[Acidic Swamp Ooze|Black Ooze|Bubbling Swamp Ooze|Corrosive Swamp Ooze|Crimson Ooze|Devouring Ooze|Emerald Ooze|Jade Ooze|Monstrous Ooze|Swamp Ooze]=],
+        [ [=[Owl]=] ] = [=[Strigid Hunter|Strigid Owl|Strigid Screecher]=],
+        [ [=[Owlbeast]=] ] = [=[Primitive Owlbeast|Savage Owlbeast|Vicious Owlbeast]=],
+        [ [=[Panther]=] ] = [=[Elder Shadowmaw Panther|Kurzen War Panther|Panther|Shadow Panther|Shadowmaw Panther|Skullsplitter Panther|Young Panther]=],
+        [ [=[Patriarch]=] ] = [=[Highperch Patriarch|Pridewing Patriarch]=],
+        [ [=[Pilot]=] ] = [=[Pilot Bellowfiz|Pilot Hammerfoot|Pilot Stonegear|Pilot Wizzlecrank]=],
+        [ [=[Plainstrider]=] ] = [=[Adult Plainstrider|Elder Plainstrider|Fleeting Plainstrider|Greater Plainstrider|Ornery Plainstrider|Plainstrider]=],
+        [ [=[Prairie Dog]=] ] = [=[Prairie Dog|Snufflenose Gopher]=],
+        [ [=[Private]=] ] = [=[Private Hallan|Private Hendel|Private Thorsen]=],
+        [ [=[Privateer]=] ] = [=[Privateer Bloads|Privateer Groy]=],
+        [ [=[Prospector]=] ] = [=[Prospector Ironband|Prospector Stormpike]=],
+        [ [=[Pyrewood]=] ] = [=[Pyrewood Armorer|Pyrewood Elder|Pyrewood Leatherworker|Pyrewood Sentry|Pyrewood Tailor|Pyrewood Watcher]=],
+        [ [=[Quilboar]=] ] = [=["Squealer" Thornmantle|Bristleback Geomancer|Bristleback Hunter|Bristleback Interloper|Bristleback Quilboar|Bristleback Shaman|Bristleback Thornweaver|Bristleback Water Seeker|Death's Head Acolyte|Death's Head Adept|Death's Head Priest|Death's Head Sage|Death's Head Seer|Death's Head Ward Keeper|Earthcaller Halmgar|Elder Mystic Razorsnout|Kreenig Snarlsnout|Kuz|Lok Orcbane|Mangletooth|Nak|Overlord Ramtusk|Quilguard Champion|Razorfen Beast Trainer|Razorfen Beastmaster|Razorfen Defender|Razorfen Dustweaver|Razorfen Earthbreaker|Razorfen Geomancer|Razorfen Groundshaker|Razorfen Handler|Razorfen Quilguard|Razorfen Spearhide|Razorfen Totemic|Razorfen Warden|Razorfen Warrior|Razormane Battleguard|Razormane Defender|Razormane Dustrunner|Razormane Geomancer|Razormane Hunter|Razormane Mystic|Razormane Pathfinder|Razormane Quilboar|Razormane Scout|Razormane Seer|Razormane Stalker|Razormane Thornweaver|Razormane Warfrenzy|Razormane Water Seeker|Ward Guardian]=],
+        [ [=[Ram]=] ] = [=[Ram|Riding Ram (Black)|Riding Ram (Blue)|Riding Ram (Brown)|Riding Ram (Gray)|Riding Ram (White)]=],
+        [ [=[Raptor]=] ] = [=[Bloodfen Lashtail|Bloodfen Raptor|Bloodfen Razormaw|Bloodfen Screecher|Bloodfen Scytheclaw|Bloodtalon Scythemaw|Bloodtalon Taillasher|Corrupted Bloodtalon Scythemaw|Deviate Creeper|Deviate Guardian|Deviate Ravager|Deviate Slayer|Deviate Stalker|Elder Razormaw|Highland Fleshstalker|Highland Lashtail|Highland Raptor|Highland Razormaw|Highland Scytheclaw|Highland Strider|Highland Thrasher|Ishamuhale|Jungle Stalker|Lashtail Raptor|Mottled Raptor|Mottled Razormaw|Mottled Screecher|Mottled Scytheclaw|Razormaw Matriarch|Sarltooth|Stranglethorn Raptor|Sunscale Lashtail|Sunscale Screecher|Sunscale Scytheclaw|Tethis|Young Jungle Stalker|Young Lashtail Raptor|Young Stranglethorn Raptor]=],
+        [ [=[Sara]=] ] = [=[Sara Balloo|Sara Pierce|Sara Timberlain]=],
+        [ [=[Satyr]=] ] = [=[Aligar the Tormentor|Balizar the Umbrage|Bleakheart Hellcaller|Bleakheart Satyr|Bleakheart Shadowstalker|Bleakheart Trickster|Caedakar the Vicious|Delmanis the Hated|Deth'ryll Satyr|Fallenroot Hellcaller|Fallenroot Rogue|Fallenroot Satyr|Fallenroot Shadowstalker|Felmusk Felsworn|Felmusk Rogue|Felmusk Satyr|Felmusk Shadowstalker|Geltharis|Hatefury Betrayer|Hatefury Felsworn|Hatefury Hellcaller|Hatefury Rogue|Hatefury Shadowstalker|Hatefury Trickster|Lord Melenas|Xavian Betrayer|Xavian Felsworn|Xavian Hellcaller|Xavian Rogue|Zenn Foulhoof]=],
+        [ [=[Scalebane]=] ] = [=[Firemane Scalebane|Green Scalebane|Red Scalebane]=],
+        [ [=[Scarlet]=] ] = [=[Scarlet Abbot|Scarlet Adept|Scarlet Augur|Scarlet Avenger|Scarlet Beastmaster|Scarlet Bodyguard|Scarlet Cavalier|Scarlet Centurion|Scarlet Champion|Scarlet Chaplain|Scarlet Commander Mograine|Scarlet Conjuror|Scarlet Convert|Scarlet Defender|Scarlet Disciple|Scarlet Diviner|Scarlet Evoker|Scarlet Executioner|Scarlet Friar|Scarlet Gallant|Scarlet Guardsman|Scarlet High Clerist|Scarlet Hunter|Scarlet Initiate|Scarlet Interrogator|Scarlet Invoker|Scarlet Judge|Scarlet Knight|Scarlet Lumberjack|Scarlet Mage|Scarlet Magician|Scarlet Magus|Scarlet Missionary|Scarlet Monk|Scarlet Myrmidon|Scarlet Neophyte|Scarlet Paladin|Scarlet Preserver|Scarlet Protector|Scarlet Scout|Scarlet Scryer|Scarlet Sentinel|Scarlet Sentry|Scarlet Smith|Scarlet Soldier|Scarlet Sorcerer|Scarlet Spellbinder|Scarlet Torturer|Scarlet Vanguard|Scarlet Warrior|Scarlet Wizard|Scarlet Worker|Scarlet Zealot]=],
+        [ [=[Scorpid]=] ] = [=[Armored Scorpid|Clattering Scorpid|Corrupted Scorpid|Sarkoth|Scorpashi Lasher|Scorpashi Snapper|Scorpashi Venomlash|Scorpid Reaver|Scorpid Terror|Scorpid Worker|Silithid Creeper|Silithid Swarmer|Venomtail Scorpid]=],
+        [ [=[Seer]=] ] = [=[Seer Graytongue|Seer Wiserunner]=],
+        [ [=[Senator]=] ] = [=[Senator Barin Redstone|Senator Mehr Stonehallow]=],
+        [ [=[Sentinel]=] ] = [=[Sentinel Arynia Cloudsbreak|Sentinel Elissa Starbreeze|Sentinel Glynda Nal'Shea|Sentinel Kyra Starsong|Sentinel Melyria Frostshadow|Sentinel Selarin|Sentinel Shayla Nightbreeze|Sentinel Thenysil|Sentinel Tysha Moonblade|Sentinel Velene Starstrike]=],
+        [ [=[Sentry]=] ] = [=[Sentry Point Captain|Sentry Point Guard]=],
+        [ [=[Sergeant]=] ] = [=[Sergeant Malthus|Sergeant Yohwa]=],
+        [ [=[Serpent]=] ] = [=[Cloud Serpent|Dalaran Serpent|Deviate Adder|Elder Cloud Serpent|Venomous Cloud Serpent]=],
+        [ [=[Shadow]=] ] = [=[Shadow Priest Allister|Shadow Priest Sarvis]=],
+        [ [=[Shadowforge]=] ] = [=[Shadowforge Archaeologist|Shadowforge Chanter|Shadowforge Commander|Shadowforge Darkcaster|Shadowforge Darkweaver|Shadowforge Digger|Shadowforge Relic Hunter|Shadowforge Ruffian|Shadowforge Surveyor|Shadowforge Tunneler|Shadowforge Warrior]=],
+        [ [=[Shredder]=] ] = [=[Venture Co. Shredder|Wizzlecrank's Shredder]=],
+        [ [=[Silithid]=] ] = [=[Silithid Harvester|Silithid Hive Drone|Silithid Invader|Silithid Ravager|Silithid Searcher|Silithid Swarm]=],
+        [ [=[Skeleton]=] ] = [=[Bloodmage Thalnos|Captain Dargol|Commander Felstrom|Cracked Skull Soldier|Darkeye Bonecaster|Devlin Agamand|Eliza's Guard|Hand of Ravenclaw|Mor'Ladim|Puppet of Helcular|Rattlecage Skeleton|Rattlecage Soldier|Ravenclaw Champion|Ravenclaw Guardian|Ravenclaw Raider|Ravenclaw Regent|Skeletal Acolyte|Skeletal Executioner|Skeletal Fiend|Skeletal Fiend (Enraged Form)|Skeletal Flayer|Skeletal Healer|Skeletal Horror|Skeletal Mage|Skeletal Miner|Skeletal Raider|Skeletal Sorcerer|Skeletal Terror|Skeletal Warder|Skeletal Warlord|Skeletal Warrior|Stephen Bhartec]=],
+        [ [=[Skullsplitter]=] ] = [=[Skullsplitter Axe Thrower|Skullsplitter Beastmaster|Skullsplitter Berserker|Skullsplitter Headhunter|Skullsplitter Hunter|Skullsplitter Mystic|Skullsplitter Scout|Skullsplitter Spiritchaser|Skullsplitter Warrior|Skullsplitter Witch Doctor]=],
+        [ [=[Slime]=] ] = [=[Black Slime|Blood of Agamaggan|Corrosive Sap Beast|Devouring Ectoplasm|Evolving Ectoplasm|Green Sludge|Jade Sludge|Rotting Slime|Sap Beast|Sludge Beast|Vile Slime]=],
+        [ [=[Snake]=] ] = [=[Adder|Moccasin|Serpentbloom Snake|Snake]=],
+        [ [=[Snapclaw]=] ] = [=[Makrura Snapclaw|Muckshell Snapclaw|Murkshallow Snapclaw]=],
+        [ [=[Snapjaw]=] ] = [=[Aku'mai Snapjaw|Mudrock Snapjaw|Oasis Snapjaw|Saltwater Snapjaw|Snapjaw]=],
+        [ [=[Sorceress]=] ] = [=[Daggerspine Sorceress|Slitherblade Sorceress|Stormscale Sorceress|Strashaz Sorceress|Wrathtail Sorceress]=],
+        [ [=[Southsea]=] ] = [=[Southsea Cannoneer|Southsea Cutthroat|Southsea Privateer]=],
+        [ [=[Southshore]=] ] = [=[Southshore Crier|Southshore Guard]=],
+        [ [=[Spider]=] ] = [=[Black Widow Hatchling|Carrion Recluse|Cave Stalker|Chatter|Darkfang Spider|Darkfang Venomspitter|Darkmist Lurker|Darkmist Recluse|Darkmist Silkspinner|Darkmist Spider|Darkmist Widow|Deathstrike Tarantula|Deepmoss Hatchling|Deepmoss Matriarch|Deepmoss Venomspitter|Deepmoss Webspinner|Forest Spider|Giant Darkfang Spider|Giant Webwood Spider|Githyiss the Vile|Greater Tarantula|Green Recluse|Leech Stalker|Leech Widow|Mine Spider|Moss Stalker|Mother Fang|Naraxis|Night Web Matriarch|Night Web Spider|Plague Lurker|Pygmy Venom Web Spider|Sorrow Spinner|Tarantula|Venom Mist Lurker|Venom Web Spider|Vicious Night Web Spider|Webwood Silkspinner|Webwood Spider|Webwood Venomfang|Wildthorn Stalker|Wildthorn Venomspitter|Witherbark Broodguard|Young Night Web Spider]=],
+        [ [=[Spirit]=] ] = [=[Forlorn Spirit|Haunting Spirit|Tormented Spirit]=],
+        [ [=[Sprite]=] ] = [=[Dark Sprite|Rascal Sprite|Shadow Sprite|Vile Sprite]=],
+        [ [=[Stag]=] ] = [=[Elder Shadowhorn Stag|Shadowhorn Stag|Wild Buck]=],
+        [ [=[Stallion)]=] ] = [=[Riding Horse (Black Stallion)|Riding Horse (White Stallion)]=],
+        [ [=[Stonard]=] ] = [=[Stonard Cartographer|Stonard Explorer|Stonard Grunt|Stonard Hunter|Stonard Orc|Stonard Scout|Stonard Shaman|Stonard Wayfinder]=],
+        [ [=[Stone Golem]=] ] = [=[Brutus|Stone Behemoth|Stone Keeper|Stone Steward]=],
+        [ [=[Stormwind]=] ] = [=[Stormwind City Guard|Stormwind City Patroller|Stormwind Guard|Stormwind Royal Guard]=],
+        [ [=[Stromgarde]=] ] = [=[Stromgarde Cavalryman|Stromgarde Defender|Stromgarde Troll Hunter|Stromgarde Vindicator]=],
+        [ [=[Supervisor]=] ] = [=[Supervisor Fizsprocket|Supervisor Lugwizzle]=],
+        [ [=[Syndicate]=] ] = [=[Syndicate Assassin|Syndicate Conjuror|Syndicate Enforcer|Syndicate Footpad|Syndicate Highwayman|Syndicate Magus|Syndicate Mercenary|Syndicate Pathstalker|Syndicate Prowler|Syndicate Rogue|Syndicate Saboteur|Syndicate Sentry|Syndicate Shadow Mage|Syndicate Spy|Syndicate Thief|Syndicate Watchman|Syndicate Wizard]=],
+        [ [=[Tallstrider]=] ] = [=[Foreststrider|Foreststrider Fledgling|Giant Foreststrider|Mazzranache|Strider Clutchmother]=],
+        [ [=[Theramore]=] ] = [=[Theramore Deserter|Theramore Guard|Theramore Lieutenant|Theramore Marine|Theramore Practicing Guard|Theramore Preserver|Theramore Skirmisher]=],
+        [ [=[Thomas]=] ] = [=[Thomas Arlento|Thomas Booker]=],
+        [ [=[Threshadon]=] ] = [=[Deep Pool Threshfin|Deep Sea Threshadon|Deviate Lurker|Isha Awak|Old Serra'kis|Young Threshadon]=],
+        [ [=[Thresher]=] ] = [=[Darkshore Thresher|Elder Darkshore Thresher|Elder Murk Thresher|Murk Thresher|Young Murk Thresher]=],
+        [ [=[Thunder Lizard]=] ] = [=[Cliff Stormer|Lightning Hide|Owatanka|Raging Cliff Stormer|Skum|Stormhide|Stormsnout|Thunderhead]=],
+        [ [=[Tiger]=] ] = [=[Bloodscalp Tiger|Durotar Tiger|Elder Stranglethorn Tiger|Kurzen War Tiger|Stranglethorn Tiger|Stranglethorn Tigress|Young Stranglethorn Tiger]=],
+        [ [=[Tirisfal]=] ] = [=[Tirisfal Farmer|Tirisfal Farmhand]=],
+        [ [=[Troglodyte]=] ] = [=[Berserk Trogg|Brawler|Burly Rockjaw Trogg|Gnasher|Gravelflint Bonesnapper|Gravelflint Geomancer|Gravelflint Scout|Grawmug|Hammerspine|Murdaloc|Rockjaw Ambusher|Rockjaw Backbreaker|Rockjaw Bonesnapper|Rockjaw Raider|Rockjaw Skullthumper|Rockjaw Trogg|Stonesplinter Bonesnapper|Stonesplinter Digger|Stonesplinter Geomancer|Stonesplinter Scout|Stonesplinter Seer|Stonesplinter Shaman|Stonesplinter Skullthumper|Stonesplinter Trogg|Stonevault Bonesnapper|Stonevault Brawler|Stonevault Cave Hunter|Stonevault Cave Lurker|Stonevault Geomancer|Stonevault Oracle|Stonevault Rockchewer|Stonevault Seer|Stonevault Shaman]=],
+        [ [=[Troll]=] ] = [=[Zanzil Witch Doctor|Zanzil the Outcast]=],
+        [ [=[Turtle]=] ] = [=[Aku'mai Fisher|Ghamoo-ra|Kresh|Mudrock Borer|Mudrock Burrower|Mudrock Spikeshell|Mudrock Tortoise|Sparkleshell Borer|Sparkleshell Snapper|Sparkleshell Tortoise]=],
+        [ [=[Twilight]=] ] = [=[Twilight Acolyte|Twilight Aquamancer|Twilight Disciple|Twilight Elementalist|Twilight Lord Kelris|Twilight Loreseeker|Twilight Reaver|Twilight Shadowmage|Twilight Thug]=],
+        [ [=[Venture]=] ] = [=[Venture Co. Engineer|Venture Co. Foreman|Venture Co. Geologist|Venture Co. Lumberjack|Venture Co. Machine Smith|Venture Co. Mechanic|Venture Co. Mercenary|Venture Co. Miner|Venture Co. Operator|Venture Co. Overseer|Venture Co. Strip Miner|Venture Co. Supervisor|Venture Co. Surveyor|Venture Co. Tinkerer|Venture Co. Workboss]=],
+        [ [=[Vilebranch]=] ] = [=[Vilebranch Aman'zasi Guard|Vilebranch Axe Thrower|Vilebranch Berserker|Vilebranch Blood Drinker|Vilebranch Headhunter|Vilebranch Hideskinner|Vilebranch Scalper|Vilebranch Shadow Hunter|Vilebranch Shadowcaster|Vilebranch Soothsayer|Vilebranch Soul Eater|Vilebranch Warrior|Vilebranch Witch Doctor]=],
+        [ [=[Vulture]=] ] = [=[Carrion Horror|Carrion Vulture|Dire Condor|Dread Flyer|Dread Ripper|Dread Swoop|Fleshripper|Freed Druid of the Talon|Greater Fleshripper|Salt Flats Scavenger|Salt Flats Vulture|Swoop|Taloned Swoop|Vultros|Wiry Swoop|Young Fleshripper|Zaricotl]=],
+        [ [=[Warden]=] ] = [=[Warden Belamoore|Warden Thelwater]=],
+        [ [=[Water Elemental]=] ] = [=[Aku'mai Servant|Cresting Exile|Vengeful Surge]=],
+        [ [=[Wendigo]=] ] = [=[Edan the Howler|Frostmaw|Old Icebeard|Skhowl|Vagash|Wendigo|Young Wendigo]=],
+        [ [=[Wharfmaster]=] ] = [=[Wharfmaster Dizzywig|Wharfmaster Lozgil]=],
+        [ [=[Whelp]=] ] = [=[Adolescent Whelp|Black Dragon Whelp|Crimson Whelp|Dreaming Whelp|Flamesnorting Whelp|Lost Whelp|Mechanical Dragonling|Red Whelp|Scalding Whelp|Searing Hatchling|Searing Whelp|Singe]=],
+        [ [=[Wind Serpent]=] ] = [=[Deviate Coiler|Deviate Dreadfang|Deviate Stinglash|Greater Thunderhawk|Noxious Flayer|Noxious Reaver|Noxious Shredder|Serpent Messenger|Thunderhawk Cloudscraper|Thunderhawk Hatchling|Washte Pawne]=],
+        [ [=[Witch]=] ] = [=[Witch Doctor Jin'Zil|Witch Doctor Unbagwa]=],
+        [ [=[Witherbark]=] ] = [=[Witherbark Axe Thrower|Witherbark Berserker|Witherbark Caller|Witherbark Headhunter|Witherbark Hideskinner|Witherbark Sadist|Witherbark Scalper|Witherbark Shadow Hunter|Witherbark Shadowcaster|Witherbark Troll|Witherbark Venomblood|Witherbark Witch Doctor|Witherbark Zealot]=],
+        [ [=[Wolf]=] ] = [=[Barnabus|Black Ravager|Black Ravager Mastiff|Bleak Worg|Coyote Packleader|Diseased Wolf|Enraged Stanley|Fenrus the Devourer|Feral Spirit|Ghost Howl|Ghostpaw Alpha|Ghostpaw Howler|Ghostpaw Runner|Gray Forest Wolf|Greater Feral Spirit|Lupine Delusion|Lupine Horror|Lupos|Mangy Silvermane|Mangy Wolf|Prairie Stalker|Prairie Wolf|Prairie Wolf Alpha|Prowler|Rabid Dire Wolf|Ragged Scavenger|Ragged Timber Wolf|Ragged Young Wolf|Razormane Wolf|Riding Wolf (Black)|Riding Wolf (Brown)|Riding Wolf (DarkBrown)|Riding Wolf (DarkGray)|Riding Wolf (Gray)|Riding Wolf (Red)|Riding Wolf (Winter)|Silvermane Howler|Silvermane Stalker|Silvermane Wolf|Snow Tracker Wolf|Spirit Wolf|Spot|Stanley|Starving Dire Wolf|Starving Winter Wolf|The Plains Vision|Timber|Timber Wolf|Vilebranch Raiding Wolf|Vilebranch Wolf Pup|Winter Wolf|Young Black Ravager|Young Scavenger|Young Wolf]=],
+        [ [=[Worg]=] ] = [=[Bloodsnout Worg|Mottled Worg|Slavering Worg|Wolfguard Worg|Worg]=],
+        [ [=[Worgen]=] ] = [=[Apothecary Berard|Fenros|Grimson the Pale|Moonrage Armorer|Moonrage Bloodhowler|Moonrage Darkrunner|Moonrage Darksoul|Moonrage Elder|Moonrage Glutton|Moonrage Leatherworker|Moonrage Sentry|Moonrage Tailor|Moonrage Watcher|Moonrage Whitescalp|Nefaru|Nightbane Dark Runner|Nightbane Shadow Weaver|Nightbane Tainted One|Nightbane Vile Fang|Nightbane Worgen|Odo the Blindwatcher|Razorclaw the Butcher|Shadowfang Darksoul|Shadowfang Glutton|Shadowfang Moonwalker|Shadowfang Ragetooth|Shadowfang Whitescalp|Shadowfang Wolfguard|Son of Arugal|Terrowulf Fleshripper|Terrowulf Packlord|Terrowulf Shadow Weaver|Wolf Master Nandos]=],
+        [ [=[Wraith]=] ] = [=[Blood Wraith|Cold Wraith|Hungering Wraith]=],
+        [ [=[Wyrmkin]=] ] = [=[Green Wyrmkin|Red Wyrmkin]=],
+        [ [=[Wyvern]=] ] = [=[Highperch Wyvern|Pridewing Skyhunter|Pridewing Wyvern|Wind Rider|Young Pridewing]=],
+        [ [=[Yeti]=] ] = [=[Cave Yeti|Ferocious Yeti|Giant Yeti|Mountain Yeti]=],
+        [ [=[Zhevra]=] ] = [=[Zhevra Charger|Zhevra Courser|Zhevra Runner]=],
+        [ [=[Zombie]=] ] = [=[Bleeding Horror|Blighted Zombie|Boyle|Daniel Ulfman|Hungering Dead|Mindless Zombie|Ravaged Corpse|Rotting Ancestor|Rotting Cadaver|Rotting Dead|Samuel Fipps|Shambling Horror|Thurman Agamand|Wretched Zombie]=],
+    }
+    -- A creature is grouped under its type when 2 or more of that type are learned; the kind is the name without the type word ("Ornery"
+    -- Plainstrider), or the whole name when the type is not in it (Savannah Highmane, under Lion). A creature not in the list stays as it is.
+    function GT.critGroups()
+        local now = GetTime and GetTime() or 0
+        if GT._cg and now - (GT._cgAt or 0) < 30 then return GT._cg end
+        if not GT._noun then
+            GT._noun = {}
+            for w, list in pairs(GT.NOUNS) do for n in list:gmatch("[^|]+") do GT._noun[n] = w end end
+        end
+        local names = {}
+        for _, list in pairs(db().npcs or {}) do
+            if type(list) == "table" then for n, r in pairs(list) do if type(n) == "string" and type(r) == "table" and r.cr then names[n] = true end end end
+        end
+        local g, types = {}, {}
+        for n in pairs(names) do
+            local key = GT._noun[n]
+            if key then
+                local kind = n
+                if n ~= key and n:sub(-#key - 1) == " " .. key then kind = n:sub(1, #n - #key - 1) end
+                g[n] = { key = key, kind = kind }; types[key] = types[key] or {}; table.insert(types[key], n)
+            end
+        end
+        for key, list in pairs(types) do
+            if #list >= 2 then for _, n in ipairs(list) do g[n].many = true end else g[list[1]] = nil; types[key] = nil end
+        end
+        GT._cg, GT._ct, GT._cgAt = g, types, now
+        return g
+    end
+    function GT.critTypes() GT.critGroups(); return GT._ct or {} end
     function GT.lvText(lo, hi, sk)
         if not lo then   -- a skull until a sighting with a number
             if not sk then return "" end
@@ -8277,7 +8525,9 @@ do
         -- creatures, then named NPCs
         local crs, npcs = {}, {}
         for n, r in pairs(GT.kindTable("npcs", c.id)) do
-            if r.cr then   -- v309 a creature: its levels here and how many spots; choosing it lists the spots, nearest first
+            if r.cr and GT.critGroups()[n] and GT.critGroups()[n].many then   -- v313) one row per type, made below
+                GT.typeHere = GT.typeHere or {}; GT.typeHere[GT.critGroups()[n].key] = true
+            elseif r.cr then   -- v309 a creature: its levels here and how many spots; choosing it lists the spots, nearest first
                 local sp = GT.critSpots(c.id, r)
                 local lo, hi, sk; for _, q in ipairs(sp) do if q.lo then lo = math.min(lo or q.lo, q.lo); hi = math.max(hi or q.hi, q.hi) end; if q.sk then sk = math.max(type(sk) == "number" and sk or 0, type(q.sk) == "number" and q.sk or 0) end end
                 crs[#crs + 1] = { name = n .. GT.lvText(lo, hi, sk) .. (#sp > 1 and (", " .. #sp .. " spots") or (", " .. (sp[1] and sp[1].sub or c.name))), act = "crit", city = c, place = n,
@@ -8286,6 +8536,22 @@ do
                 npcs[#npcs + 1] = { name = n .. ", " .. (r.sub or c.name), act = "spot", kind = "npcs", city = c, place = n, hint = "Say {Select:select} to light the path" }
             end
         end
+        for key in pairs(GT.typeHere or {}) do   -- v313) a type: its levels and spots in this zone, every kind of it
+            local lo, hi, sk, nsp = nil, nil, nil, 0
+            for _, m in ipairs(GT.critTypes()[key] or {}) do
+                local r = GT.kindTable("npcs", c.id)[m]
+                if type(r) == "table" and r.cr then
+                    for _, q in ipairs(GT.critSpots(c.id, r)) do
+                        nsp = nsp + 1
+                        if q.lo then lo = math.min(lo or q.lo, q.lo); hi = math.max(hi or q.hi, q.hi) end
+                        if q.sk then sk = math.max(type(sk) == "number" and sk or 0, type(q.sk) == "number" and q.sk or 0) end
+                    end
+                end
+            end
+            crs[#crs + 1] = { name = key .. GT.lvText(lo, hi, sk) .. (nsp > 1 and (", " .. nsp .. " spots") or ""), act = "crit", type = key, city = c, place = key,
+                hint = "Say {Select:select} for where " .. key .. " is seen" }
+        end
+        GT.typeHere = nil
         table.sort(crs, function(a, b) return lo(a.name) < lo(b.name) end); table.sort(npcs, function(a, b) return lo(a.name) < lo(b.name) end)
         for _, r in ipairs(crs) do out[#out + 1] = r end
         for _, r in ipairs(npcs) do out[#out + 1] = r end
@@ -8702,18 +8968,22 @@ do
             local out = { { name = "Back", act = "city", city = e.city, hint = "Say {Select:select} to go back" } }
             local hc, hx, hy = GT.here()
             local rows = {}
+            local members = e.type and GT.critTypes()[e.type] or { e.place }
             for mid, list in pairs(db().npcs or {}) do
-                local r = type(list) == "table" and list[e.place]
+              for _, who in ipairs(members) do
+                local r = type(list) == "table" and list[who]
                 if type(r) == "table" and r.cr then
                     local mname = GT.nameOf(mid)
                     local w, h = GT.size(mid)
+                    local kind = e.type and GT.critGroups()[who] and GT.critGroups()[who].kind or who
                     for _, q in ipairs(GT.critSpots(mid, r)) do
-                        local here = hc and hx and hc.id == mid
+                        local here = (hc and hx and hc.id == mid) and true or false   -- always true or false, so the sort below is steady
                         local yd = here and math.floor(math.sqrt(((q[1] - hx) * w) ^ 2 + ((q[2] - hy) * h) ^ 2) + 0.5) or nil
-                        rows[#rows + 1] = { here = here, yd = yd, zone = mname, row = { name = e.place .. GT.lvText(q.lo, q.hi, q.sk) .. ", " .. (q.sub and (q.sub .. ", ") or "") .. mname .. (yd and (", " .. yd .. " yards") or ""),
-                            act = "critspot", id = mid, zone = mname, place = e.place, x = q[1], y = q[2], hint = "Say {Select:select} to be led to where " .. e.place .. " is seen" } }
+                        rows[#rows + 1] = { here = here, yd = yd, zone = mname, row = { name = kind .. GT.lvText(q.lo, q.hi, q.sk) .. ", " .. (q.sub and (q.sub .. ", ") or "") .. mname .. (yd and (", " .. yd .. " yards") or ""),
+                            act = "critspot", id = mid, zone = mname, place = who, x = q[1], y = q[2], hint = "Say {Select:select} to be led to where " .. who .. " is seen" } }
                     end
                 end
+              end
             end
             table.sort(rows, function(a, b)
                 if a.here ~= b.here then return a.here and true or false end
@@ -8853,6 +9123,11 @@ do
     end
     function GT.ting(pts, px, py, w, h, face, total, t, spd)
         if not GT.tingCfg() then return end
+        -- v312, user 2026-12-09: "the tings should be off when it doesnt know the path"): when the whole way is a guess (a straight
+        -- line, nothing walked), no TURN NOW, ON THE RIGHT WAY or WRONG WAY. ARRIVED and "Destination reached" still come at the end.
+        local known = false
+        for i = 1, #pts - 1 do if not pts[i].guess then known = true break end end
+        if not known then GT.ts = nil return end
         local now = GetTime()
         local TS = GT.ts
         if not TS or TS.target ~= t then TS = { target = t }; GT.ts = TS end
@@ -8886,16 +9161,35 @@ do
         if TS.wasWrong and off < 45 then TS.wasWrong = nil; TS.pending = nil; GT.playTing("right") return end
         -- the next turn: the first place within 45 yards where the path bends more than 35 degrees (the sharpest point of that bend). Only once you have
         -- walked 6 yards (so "before the turn" is the way you came), and not in the last 8 yards (the place itself takes over there)
+        -- v312, user 2026-12-09: "the tings should be the same data as the minimap path right? they contradicted one another"): a turn and its side are
+        -- measured on the DRAWN path only, from the first walked square on, so the ting always agrees with the minimap. Before, the 10 yards you walked and the
+        -- short piece from where you stand to the first walked square were part of it, and coming in at an angle (the Crossroads ramp) gave the other side.
+        -- The drawn squares you have passed (the last 12 yards of them, not your own walk) stay in front of it, so a turn stays measured right up to the corner.
+        local first = 1
+        if #pts > 1 and math.abs(pts[1][1] - px) < 1e-9 and math.abs(pts[1][2] - py) < 1e-9 then first = 2 end   -- where you stand is not a square: skipped
+        local F1 = pts[first]
+        local FX, FY = F1[1] * w, F1[2] * h
+        TS.path = TS.path or {}
+        local pp = TS.path
+        if #pp == 0 or math.sqrt((FX - pp[#pp][1]) ^ 2 + (FY - pp[#pp][2]) ^ 2) > 0.5 then pp[#pp + 1] = { FX, FY } end
+        local back = 0
+        for i = #pp - 1, 1, -1 do
+            back = back + math.sqrt((pp[i + 1][1] - pp[i][1]) ^ 2 + (pp[i + 1][2] - pp[i][2]) ^ 2)
+            if back > 12 then for k = 1, i - 1 do table.remove(pp, 1) end break end
+        end
+        local Q, qb = {}, 0
+        for i = 1, #pp - 1 do Q[#Q + 1] = { pp[i][1] - X, -(pp[i][2] - Y) }; qb = qb + math.sqrt((pp[i + 1][1] - pp[i][1]) ^ 2 + (pp[i + 1][2] - pp[i][2]) ^ 2) end
+        for i = first, #pts do Q[#Q + 1] = { (pts[i][1] - px) * w, -(pts[i][2] - py) * h } end
         local bend
-        local lim = base >= 6 and math.min(total - 8, 45) or 0
+        local lim = (#Q >= 2) and math.min(total - 8, 45) or 0
         local d = 1
         while d <= lim do
-            local a = GT.bendAt(P, base + d)
+            local a = GT.bendAt(Q, qb + d)
             if math.abs(a) > 35 then
                 local best, bd = a, d
-                for k = d + 1, math.min(d + 8, lim) do local a2 = GT.bendAt(P, base + k); if math.abs(a2) > math.abs(best) and (a2 > 0) == (best > 0) then best, bd = a2, k end end
-                local _, bx, by = GT.bendAt(P, base + bd)
-                bend = { d = bd, left = best > 0, X = px * w + bx, Y = py * h - by }
+                for k = d + 1, math.min(d + 8, lim) do local a2 = GT.bendAt(Q, qb + k); if math.abs(a2) > math.abs(best) and (a2 > 0) == (best > 0) then best, bd = a2, k end end
+                local _, bx, by = GT.bendAt(Q, qb + bd)
+                bend = { d = math.sqrt(bx * bx + by * by), left = best > 0, X = X + bx, Y = Y - by }   -- d: how far the corner is from you
                 break
             end
             d = d + 1
@@ -8913,7 +9207,8 @@ do
             -- v304 (user, 2026-12-09: "keep the turn signals right when we do need to turn, not too soon or we turn into ramp rails or trees, boulders"):
             -- only TURN NOW, at the bend itself (a quarter second of reaction time ahead of it). The TURN COMING UP tings are gone: in twisty places the
             -- turn ahead kept changing and the tings conflicted.
-            if not bend.now and bend.d <= math.max(1.5, spd * 0.25) then bend.now, bend.nowAt = true, now; GT.playTing("now" .. side) end
+            -- v312 (user: "the ting feels a bit late"): half a second ahead of the bend (was a quarter), about 3.5 yards at a run
+            if not bend.now and bend.d <= math.max(1.5, spd * 0.5) then bend.now, bend.nowAt = true, now; GT.playTing("now" .. side) end
         end
     end
     function GT.tick()
@@ -8961,6 +9256,14 @@ do
             local aw = a.k or (i == 1 and near(c2, a))
             local cw = c2.k or (i + 1 == #pts and near(a, c2))
             a.guess = not (aw and cw) or nil
+        end
+        -- v313, user 2026-12-09: "I have no clue where I was headed but I died running into higher level mobs on the way"): when the whole way is a guess,
+        -- say so once as the path starts
+        if not t.toldGuess then
+            t.toldGuess = true
+            local known = false
+            for i = 1, #pts - 1 do if not pts[i].guess then known = true break end end
+            if not known then say1("no walked way is known yet: this is a straight line, and it can cross dangerous ground") end
         end
         local left = 0
         for i = 1, #pts - 1 do left = left + math.sqrt(((pts[i + 1][1] - pts[i][1]) * w) ^ 2 + ((pts[i + 1][2] - pts[i][2]) * h) ^ 2) end
