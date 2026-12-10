@@ -253,6 +253,11 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - The new GO TO lines in the game in French, German, Spanish, both Chinese and Japanese (VCFI 0.10.450)
 - Japanese players read English in the game: the "language I speak" box is not offered for Japanese (VCFI 0.10.451)
 - A smaller saved file: no friends, guild mates or other players' pets kept (VCF 0.10.457, VCFI 0.10.449)
+- GO TO creature spots: creatures with their levels, every spot where they are seen, nearest first, the path stopping about 40 yards short (VCF 0.10.458, VCFI 0.10.452)
+- A skull keeps the level of the character who saw it; a real level always wins (VCF 0.10.458, VCFI 0.10.452)
+- GO TO looks about 100 yards around you for a walked way to start on (VCF 0.10.458, VCFI 0.10.452)
+- The map that comes with VCF and VCFI includes creatures and NPCs, and each zone's real size is recorded for the tidy (VCF 0.10.458, VCFI 0.10.452)
+- 51 FAQ answers and 85 command names back in your language (VCFI 0.10.452)
 
 ## Still to come
 
@@ -260,11 +265,13 @@ Built, waiting for the author to try them in the game (VCF):
 
 - Automatic reloads ("Do the reloads for me")
 - GO TO with Questie and the shared pool of places
+- GO TO in dungeons (VCF 0.10.458, VCFI 0.10.452)
 - The guild bank by voice
 
 Not built yet:
 
 - GO TO lets go of ways it no longer uses, so the saved map stays small
+- The map that comes with VCF and VCFI tidied zone by zone, once the zone sizes are recorded
 - Item sets: several items under one word (later)
 - Gear sets (the Equipment Manager) by voice
 - The Legacy panel by voice

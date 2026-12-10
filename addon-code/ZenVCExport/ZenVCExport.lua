@@ -49,7 +49,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "308"
+local VERSION = "310"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -7433,7 +7433,9 @@ do
         GT.dyn = GT.dyn or {}
         if GT.dyn[id] then return GT.dyn[id] end
         local info; pcall(function() info = C_Map.GetMapInfo(id) end)
-        if not info or not (info.mapType == 3 or info.mapType == 5) or type(info.name) ~= "string" then return nil end
+        -- v310 (user, 2026-12-09: dungeons are dark and hard to see; "if I die, I can catch back up to my party members much more easily if I have pathing"):
+        -- dungeon maps (type 4, each floor its own map) are learned and led like any zone or town
+        if not info or not (info.mapType == 3 or info.mapType == 4 or info.mapType == 5) or type(info.name) ~= "string" then return nil end
         local zone, cont, cur, guard = info.name, nil, info, 0
         while cur and cur.parentMapID and cur.parentMapID > 0 and guard < 6 do
             local par; pcall(function() par = C_Map.GetMapInfo(cur.parentMapID) end)
@@ -7502,6 +7504,14 @@ do
         local taxi = false; pcall(function() taxi = UnitOnTaxi("player") end)
         local nowT = GetTime()
         local w, h = GT.size(c.id)
+        -- v309 (user, 2026-12-09, the shipped map's tidy): each zone's real size in yards, kept once, so the release tool can find the places on the walkways
+        if not (GT.sizeSaved and GT.sizeSaved[c.id]) then
+            pcall(function()
+                local rw, rh = C_Map.GetMapWorldSize(c.id)
+                if rw and rw > 0 and rh and rh > 0 then local sz = sharedDb().sizes or {}; sharedDb().sizes = sz; sz[c.id] = { rw, rh } end
+            end)
+            GT.sizeSaved = GT.sizeSaved or {}; GT.sizeSaved[c.id] = true
+        end
         -- v302 (user, 2026-12-08, walking to the Cooking Trainer: "that's through a lake", "it's a dead end wall"; then "only flight is the way we cannot path
         -- ourselves", "only include swimming IF the player swam it", "link the flight paths and zeppelins and boats ... a to b and a to c and b to c"):
         -- walkways are what you walked or swam yourself. A flight path, or anything faster than feet or a mount (a zeppelin, a boat, being flung), is
@@ -7715,6 +7725,28 @@ do
         k[c.id] = k[c.id] or {}
         local old = k[c.id][name]
         k[c.id][name] = { x, y, g = extra and extra.g, guild = extra and extra.guild, cr = extra and extra.cr or (old and old.cr), sub = extra and extra.sub or (old and old.sub) }
+        -- v309 (user, 2026-12-09: "Plainstriders. First, what level and what zone? they exist in numerous spots? give yards away options and player picks one";
+        -- "knowing they are seen at spot X and Y helps"): a creature keeps up to 10 spots in each zone where you saw it, each with the levels seen there. Sightings
+        -- closer than 100 yards are one spot (a herd). The 11th spot replaces the oldest.
+        local rec = k[c.id][name]
+        if rec.cr then
+            rec.s = old and old.s or {}
+            local w, h = GT.size(c.id)
+            local lv = extra and type(extra.lvl) == "number" and extra.lvl > 0 and extra.lvl or nil
+            -- (user: "sometimes a level will be a skull until player is at right level to know the level"; "skull sighted by Me at Level X"): a skull keeps the
+            -- highest level of the character who saw it as a skull
+            local sk = extra and extra.lvl == -1 and (type(extra.me) == "number" and extra.me or 0) or nil
+            local hit
+            for _, q in ipairs(rec.s) do if math.sqrt(((q[1] - x) * w) ^ 2 + ((q[2] - y) * h) ^ 2) < 100 then hit = q break end end
+            if hit then
+                if lv then hit.lo = math.min(hit.lo or lv, lv); hit.hi = math.max(hit.hi or lv, lv) end
+                if sk then hit.sk = math.max(type(hit.sk) == "number" and hit.sk or 0, sk) end
+                hit.sub = (extra and extra.sub) or hit.sub
+            else
+                if #rec.s >= 10 then table.remove(rec.s, 1) end
+                rec.s[#rec.s + 1] = { x, y, lo = lv, hi = lv, sk = sk or nil, sub = extra and extra.sub }
+            end
+        end
         if not old and kind == "npcs" and GT.peopleNew then GT.peopleNew = GT.peopleNew + 1 end
     end
     -- v249 (user: "I dont want the people I dont have on my list"): only NPCs, friends and guild mates are learned. Players who are neither, and every
@@ -7854,7 +7886,8 @@ do
                 local cr = UnitCanAttack and UnitCanAttack("player", u) and true or nil
                 local sub; pcall(function() sub = GetSubZoneText() end)
                 if type(sub) ~= "string" or sub == "" or sub == c.name then sub = nil end
-                GT.learnKind("npcs", UnitName(u), { cr = cr, sub = sub })
+                local lvl, me; pcall(function() lvl = UnitLevel(u); me = UnitLevel("player") end)
+                GT.learnKind("npcs", UnitName(u), { cr = cr, sub = sub, lvl = lvl, me = me })
                 local tx = GT.unitLine(u, 2)   -- v280 read as data, never through a tooltip frame (see unitLine)
                 if type(tx) == "string" and tx ~= "" and not tx:find("^Level") then local tl = tx:gsub("^<", ""):gsub(">$", ""); GT.learnPlace(TITLE[tl] or tl, true, UnitName(u)) end
             end)
@@ -7915,7 +7948,7 @@ do
         local pts = { { px, py } }
         local rough = true
         if wk and next(wk.steps) then
-            local s = nearest(wk, math.floor(px * w / CELL), math.floor(py * h / CELL), 4)
+            local s = nearest(wk, math.floor(px * w / CELL), math.floor(py * h / CELL), 25)   -- v309 (user: "looking 100 yards is good"): a player out hunting finds the way back to a road (was 16 yards)
             local g = nearest(wk, math.floor(tx * w / CELL), math.floor(ty * h / CELL), 6)
             if s and g then
                 local gx, gy = cellXY(g)
@@ -8187,6 +8220,21 @@ do
     -- v306 (user, 2026-12-09): the Place list. First the SERVICES this place has (inn, mailbox, auction house, bank, flight masters, trainers, repairs,
     -- tradesfolk: everything with a title), alphabetical by type, then the NPC's name, then the town. Then the CREATURES (ones you can attack), then the
     -- named NPCs, each alphabetical with its town. Friends and guild mates are their own sections ("friends in a category, guildmates in a category").
+    -- v309 a creature's spots in a zone (an entry learned before v309 has one spot, its last sighting, with no level)
+    function GT.critSpots(id, r)
+        if type(r) ~= "table" then return {} end
+        if type(r.s) == "table" and r.s[1] then return r.s end
+        if type(r[1]) == "number" then return { { r[1], r[2], sub = r.sub } } end
+        return {}
+    end
+    function GT.lvText(lo, hi, sk)
+        if not lo then   -- a skull until a sighting with a number
+            if not sk then return "" end
+            return (type(sk) == "number" and sk > 0) and (", skull when seen at level " .. sk) or ", level skull"
+        end
+        if lo == hi then return ", level " .. lo end
+        return ", level " .. lo .. " to " .. hi
+    end
     function GT.placesFor(c)
         local out = { { name = "Back", act = "first", hint = "Say {Select:select} to go back" } }
         local used, svc = {}, {}
@@ -8229,8 +8277,14 @@ do
         -- creatures, then named NPCs
         local crs, npcs = {}, {}
         for n, r in pairs(GT.kindTable("npcs", c.id)) do
-            local row = { name = n .. ", " .. (r.sub or c.name), act = "spot", kind = "npcs", city = c, place = n, hint = "Say {Select:select} to light the path" }
-            if r.cr then crs[#crs + 1] = row else npcs[#npcs + 1] = row end
+            if r.cr then   -- v309 a creature: its levels here and how many spots; choosing it lists the spots, nearest first
+                local sp = GT.critSpots(c.id, r)
+                local lo, hi, sk; for _, q in ipairs(sp) do if q.lo then lo = math.min(lo or q.lo, q.lo); hi = math.max(hi or q.hi, q.hi) end; if q.sk then sk = math.max(type(sk) == "number" and sk or 0, type(q.sk) == "number" and q.sk or 0) end end
+                crs[#crs + 1] = { name = n .. GT.lvText(lo, hi, sk) .. (#sp > 1 and (", " .. #sp .. " spots") or (", " .. (sp[1] and sp[1].sub or c.name))), act = "crit", city = c, place = n,
+                    hint = "Say {Select:select} for where " .. n .. " is seen" }
+            else
+                npcs[#npcs + 1] = { name = n .. ", " .. (r.sub or c.name), act = "spot", kind = "npcs", city = c, place = n, hint = "Say {Select:select} to light the path" }
+            end
         end
         table.sort(crs, function(a, b) return lo(a.name) < lo(b.name) end); table.sort(npcs, function(a, b) return lo(a.name) < lo(b.name) end)
         for _, r in ipairs(crs) do out[#out + 1] = r end
@@ -8537,7 +8591,7 @@ do
         local g = GT.goal; if not g then return end
         local c, px, py = GT.here(); if not c then return end
         local function final()
-            local t = { id = g.id, name = g.name, city = g.city, x = g.x, y = g.y, rough = g.rough, said = 0 }
+            local t = { id = g.id, name = g.name, city = g.city, x = g.x, y = g.y, rough = g.rough, said = 0, reach = g.reach, seen = g.seen }
             GT.goal = nil; GT.offerWay(t, "path to " .. g.name)
         end
         if c.id == g.id and not (g.far and g.mode == "transport") then return final() end
@@ -8643,6 +8697,34 @@ do
                     or { name = n .. (town and (", " .. town) or ""), act = "spot", kind = e.kind, city = e.city, place = n, hint = "Say {Select:select} to light the path" }
             end
             GT.page = 1; build(out); mark.i = 1; lightUp(GT.lines) return
+        end
+        if e.act == "crit" then
+            local out = { { name = "Back", act = "city", city = e.city, hint = "Say {Select:select} to go back" } }
+            local hc, hx, hy = GT.here()
+            local rows = {}
+            for mid, list in pairs(db().npcs or {}) do
+                local r = type(list) == "table" and list[e.place]
+                if type(r) == "table" and r.cr then
+                    local mname = GT.nameOf(mid)
+                    local w, h = GT.size(mid)
+                    for _, q in ipairs(GT.critSpots(mid, r)) do
+                        local here = hc and hx and hc.id == mid
+                        local yd = here and math.floor(math.sqrt(((q[1] - hx) * w) ^ 2 + ((q[2] - hy) * h) ^ 2) + 0.5) or nil
+                        rows[#rows + 1] = { here = here, yd = yd, zone = mname, row = { name = e.place .. GT.lvText(q.lo, q.hi, q.sk) .. ", " .. (q.sub and (q.sub .. ", ") or "") .. mname .. (yd and (", " .. yd .. " yards") or ""),
+                            act = "critspot", id = mid, zone = mname, place = e.place, x = q[1], y = q[2], hint = "Say {Select:select} to be led to where " .. e.place .. " is seen" } }
+                    end
+                end
+            end
+            table.sort(rows, function(a, b)
+                if a.here ~= b.here then return a.here and true or false end
+                if a.yd and b.yd then return a.yd < b.yd end
+                return a.zone:lower() < b.zone:lower()
+            end)
+            for _, r in ipairs(rows) do out[#out + 1] = r.row end
+            GT.page = 1; build(out); mark.i = 1; lightUp(GT.lines) return
+        end
+        if e.act == "critspot" then   -- v309 the path stops 40 yards short, in range without running into them
+            GT.setGoal({ id = e.id, name = e.place, city = e.zone, x = e.x, y = e.y, rough = false, said = 0, reach = 40, seen = true }, "path to where " .. e.place .. " is seen") return
         end
         if e.act == "spot" then
             local s = GT.kindTable(e.kind, e.city.id)[e.place]
@@ -8885,8 +8967,8 @@ do
         local face = GetPlayerFacing and GetPlayerFacing() or 0
         GT.tingAcc = (GT.tingAcc or 0) + 1   -- v300 the tings, ten times a second
         if GT.tingAcc >= 2 then GT.tingAcc = 0; pcall(GT.ting, pts, px, py, w, h, face, left, t, (GetUnitSpeed and GetUnitSpeed("player")) or 0) end
-        if math.sqrt(((t.x - px) * w) ^ 2 + ((t.y - py) * h) ^ 2) < 6 then
-            local line = "Destination reached: " .. t.name
+        if math.sqrt(((t.x - px) * w) ^ 2 + ((t.y - py) * h) ^ 2) < (t.reach or 6) then   -- v309 a creature's spot: 40 yards short
+            local line = t.seen and (t.name .. " seen here") or ("Destination reached: " .. t.name)
             if not (t.leg == "foot" and GT.goal) then GT.playTing("arrive") end   -- v300 da da DAHHHH (not at a doorway on the way)
             if t.leg == "foot" and GT.goal then line = "You are at " .. t.name .. ". Go through"; GT.goal.waiting = true; GT.goal.waitMap = t.id
             elseif t.leg == "transport" and GT.goal and t.take then

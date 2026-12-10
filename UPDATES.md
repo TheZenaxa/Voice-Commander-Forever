@@ -5,6 +5,49 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.458 and VCFI 0.10.452: GO TO creature spots with levels, 100 yards to find a path, dungeon maps
+
+Published 2026-12-09 17:03 US Mountain Standard Time
+
+**GO TO: creatures to hunt, with their levels and where they are seen**
+- Choose Place in GO TO and the creatures seen in that zone are listed with their levels, for example "Plainstrider, level 3 to 5, 4 spots".
+- Choose one and a second list shows every spot where it has been seen, in every zone, with the level and the town: the zone you are in first, nearest first, with the yards.
+- Choose a spot and the path stops about 40 yards short, saying "Plainstrider seen here", so you are about in range of a ranged attack without running into them. A herd can spread out, so some may be closer.
+- Sightings less than 100 yards apart count as one spot. Each creature keeps up to 10 spots in each zone; an 11th replaces the oldest.
+- A creature far above your level shows a skull in the game. GO TO keeps the level of the character who saw the skull ("skull when seen at level 12"). Once any of your characters sees its real level, that level shows for everyone, and a lower character seeing the skull later never changes it back.
+- Creatures learned before this version have only their last spot and no level. New sightings fill in as you play.
+
+**GO TO: finding the way back to a path**
+- Out in the wilds, GO TO now looks about 100 yards around you for a walked way to start on (it was 16 yards), so a player who has run off to hunt is led back along a real path instead of a straight line.
+
+**GO TO: dungeons (not tested yet)**
+- Dungeon maps are now learned and led like any zone, each floor its own map. It only works if the game gives your position inside the dungeon, and that has not been tested yet.
+
+**GO TO: the map that comes with VCF and VCFI**
+- It now includes the creatures and NPCs list. Before, only an older list was copied into it.
+- The helper now records each zone's real size once. From the next releases on, the shipped map is tidied zone by zone: loops walked while searching and second lanes beside a road are taken out wherever a shorter known way joins the same ends. The only way to anywhere always stays, and your own saved map is never changed. In this release no zone is tidied yet, because no sizes were recorded before it.
+
+**VCFI: screens in your language**
+- 51 FAQ answers that showed in English are translated again, and so are the new GO TO lines in the game, the new FAQ answers and glossary entry, a few setup and test window lines, and 85 command names in the Control Panel.
+
+**FAQ and glossary:** four new GO TO answers (creatures, skulls, 100 yards, the tidied map) and the glossary entry GO TO CREATURE SPOTS, in both.
+
+After installing: /reload twice.
+
+**Helper add-ons:** VCF 310, VCFI 237. Their code is in the add-on-code folder of this page.
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `665D01579D8B250411E78DEBF184C23970513114245E7540862CFED738430156`
+- VCFI.SETUP.exe: `3E7745D319D905B11687E9C9F614943A545D35832322AE7746338AA1AEB81443`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.457 and VCFI 0.10.451: Japanese players read English in the game
 
 Published 2026-12-09 16:07 US Mountain Standard Time
@@ -2623,22 +2666,5 @@ Also included from 0.10.62 / 0.1.22: autorun no longer presses Num Lock. It has 
 
 Only in VCFI:
 - The new FAQ entry is shown in French, German, Spanish and Chinese (Simplified and Traditional). These have not been checked by native speakers yet.
-
-The game's add-on that comes with VCF and VCFI is still version 56.
-
----
-
-## VCF 0.10.62 and VCFI 0.1.22
-
-Published 2026-11-06 15:57 US Mountain Standard Time
-
-### Fixed in VCF 0.10.62 and VCFI 0.1.22
-
-- **Autorun no longer presses Num Lock.** WoW's default key for autorun is Num Lock, and pressing it switches Num Lock off for the whole computer. With Num Lock off, the game reads numpad keys as other keys, so several voice commands that use them (such as accepting a quest) stopped working. Autorun now has its own hidden key, which the game's autorun is bound to directly. This happens for every character the next time you open VCF or VCFI.
-- VCF and VCFI never use Num Lock, Caps Lock or Scroll Lock as a command's key.
-
-If accept or another command stopped working after you said "autorun", click on your desktop (not the game) and press Num Lock once so its light is on.
-
-After updating, /reload in the game twice so autorun gets its new key.
 
 The game's add-on that comes with VCF and VCFI is still version 56.
