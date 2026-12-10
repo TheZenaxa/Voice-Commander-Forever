@@ -265,6 +265,8 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - A doubtful command waits for the second listener, so talk is not taken for commands (VCF 0.10.460, VCFI 0.10.454)
 - Back in GO TO returns to the page you left (VCF 0.10.460, VCFI 0.10.454)
 - CLICK ON THE GAME SCREEN sits at the top of the game window (VCF 0.10.460, VCFI 0.10.454)
+- GO TO leads and learns walkways in towns and dungeons; for long trips MapWise is the best; a place in another town lights up when you get there (VCF 0.10.461, VCFI 0.10.455)
+- Your own named marks, a DUNGEONS list with their entrances, and the way out and bosses on the minimap (VCF 0.10.461, VCFI 0.10.455)
 
 ## Still to come
 
@@ -273,6 +275,7 @@ Built, waiting for the author to try them in the game (VCF):
 - Automatic reloads ("Do the reloads for me")
 - GO TO with Questie and the shared pool of places
 - GO TO in dungeons (VCF 0.10.458, VCFI 0.10.452)
+- TINGS WITH MAPWISE: the GO TO tings following the MapWise route (VCF 0.10.461, VCFI 0.10.455)
 - The guild bank by voice
 
 Not built yet:

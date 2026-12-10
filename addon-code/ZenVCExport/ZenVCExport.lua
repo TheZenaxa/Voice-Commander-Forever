@@ -49,7 +49,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "314"
+local VERSION = "315"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -7463,6 +7463,47 @@ do
         return out
     end
     function GT.nameOf(id) local c = mapRec(id); if c then return c.name end local m = (db().maps or {})[id]; return m and m.name or "there" end
+    -- v315, user 2026-12-09: "only mapping places that have one or more of the following: an Inn, a bank, a flight master, a trainer (class and/or
+    -- profession), an auctioneer, repair, a weapon master, a bat handler ... let mapwise do the overland travel lines"; dungeons: "its like a little city in them"):
+    -- TOWNS. A capital city or a dungeon is a town as a whole map. Anywhere else a town is a named area (The Crossroads, Bloodhoof Village) where one of those
+    -- services has been learned. GO TO leads, and learns walkways, only inside a town. Everything already saved is kept.
+    function GT.isSvc(n)
+        return type(n) == "string" and (n == "Inn" or n == "Bank" or n == "Flight Master" or n == "Auction House" or n == "Repair" or n == "Weapon Master" or n:find(" Trainer$") ~= nil)
+    end
+    function GT.isDungeon(id)
+        GT.dtype = GT.dtype or {}
+        if GT.dtype[id] == nil then local info; pcall(function() info = C_Map.GetMapInfo(id) end); GT.dtype[id] = (info and info.mapType == 4) and true or false end
+        return GT.dtype[id]
+    end
+    function GT.wholeTown(id) return cityOf(id) ~= nil or GT.isDungeon(id) end
+    function GT.townsIn(id, d)   -- the towns of a map: the named areas of its learned services (worked out again every 10 seconds)
+        d = d or db()
+        GT.tcache = GT.tcache or {}
+        local ck = tostring(d) .. ":" .. tostring(id)
+        local e, now = GT.tcache[ck], GetTime()
+        if e and now - e.t < 10 then return e.s, e.p end
+        local s, p = {}, {}
+        for name, l in pairs((d.spots or {})[id] or {}) do
+            if GT.isSvc(name) and type(l) == "table" then
+                for _, q in ipairs(l) do if type(q) == "table" and type(q.sub) == "string" then s[q.sub] = true; p[#p + 1] = q end end
+            end
+        end
+        GT.tcache[ck] = { t = now, s = s, p = p }
+        return s, p
+    end
+    function GT.townAt(id, sub, d)   -- the town at this map and named area, or nil
+        if GT.wholeTown(id) then return GT.nameOf(id) end
+        if type(sub) == "string" and sub ~= "" and GT.townsIn(id, d)[sub] then return sub end
+    end
+    function GT.townNear(id, x, y)   -- a spot with no named area of its own (one from Questie): the town of a learned service within 150 yards
+        if GT.wholeTown(id) then return GT.nameOf(id) end
+        local _, p = GT.townsIn(id)
+        local w, h = GT.size(id)
+        local best, bd
+        for _, q in ipairs(p) do local d = math.sqrt(((q[1] - x) * w) ^ 2 + ((q[2] - y) * h) ^ 2); if d < 150 and (not bd or d < bd) then best, bd = q.sub, d end end
+        return best
+    end
+    function GT.subNow() local s; pcall(function() s = GetSubZoneText() end); if type(s) ~= "string" or s == "" then return nil end return s end
     function GT.here()
         local id; pcall(function() id = C_Map.GetBestMapForUnit("player") end)
         local c = id and mapRec(id)
@@ -7541,6 +7582,8 @@ do
         -- while in the air are kept until you land, and only then marked as a drop (a way down only), or as ordinary steps after a jump.
         if falling and not GT.fallT0 then GT.fallT0 = nowT; GT.fallSteps = {} end
         local landed = (not falling) and GT.fallT0
+        local inTown = GT.townAt(c.id, GT.subNow(), sharedDb()) ~= nil   -- v315) walkways are learned in towns and dungeons only
+        if not inTown then prevCell = nil end
         writeAll(function()
             GT.noteMap(c)
             if left then
@@ -7548,6 +7591,7 @@ do
                 ex[left.id] = ex[left.id] or {}; ex[left.id][c.id] = { left.x, left.y }
                 ex[c.id] = ex[c.id] or {}; ex[c.id][left.id] = { x, y }
             end
+            if not inTown then return end
             local wk = db().walk[c.id] or { cells = {}, steps = {}, n = 0 }; db().walk[c.id] = wk
             if not wk.cells[k] then
                 if wk.n >= 60000 then return end   -- v305 (was 8000, set for the capitals only: The Barrens and Durotar were full and learned nothing new)
@@ -7584,7 +7628,7 @@ do
         end)
         if landed then GT.fallT0 = nil; GT.fallSteps = nil end
         GT.lastMap = { id = c.id, x = x, y = y, t = nowT }
-        GT.lastCell = { id = c.id, k = k, ix = ix, iy = iy, falling = falling, swim = swim }
+        GT.lastCell = inTown and { id = c.id, k = k, ix = ix, iy = iy, falling = falling, swim = swim } or nil
     end
     -- v302 LINKS: a flight, zeppelin or boat you took, kept as a link between the two stops (both ways: flight masters, zeppelins and boats go back and
     -- forth). GO TO plans with them across maps, one link after another (A to B, then B to C).
@@ -7708,6 +7752,43 @@ do
             GT.learnPlace(TITLE[t2] or t2)
         end)
     end)
+    -- v315, user 2026-12-09: "plot them on the minimap as they get learned"): DUNGEONS. The entrance is where you stood outside just before the
+    -- dungeon came up; the Way out is the first spot inside; a boss is marked where its fight starts (the game says which boss).
+    function GT.noteDungeon()
+        local inst, it = false, nil
+        pcall(function() inst, it = IsInInstance() end)
+        local now = GetTime()
+        if not (inst and (it == "party" or it == "raid")) then
+            local c, x, y = GT.here()
+            if c and x then GT.outPos = { id = c.id, x = x, y = y, sub = GT.subNow(), t = now } end
+            GT.dunState = "out"; return
+        end
+        if GT.dunState == "out" then
+            local nm; pcall(function() nm = GetInstanceInfo() end)
+            local o = GT.outPos
+            if type(nm) == "string" and nm ~= "" and o and now - o.t < 120 then
+                writeAll(function() local d = db(); d.dungeons = d.dungeons or {}; d.dungeons[nm] = { m = o.id, x = o.x, y = o.y, sub = o.sub } end)
+                pcall(say1, "go to learned: the entrance of " .. nm)
+            end
+            GT.dunState, GT.dunAt = "entering", now
+        end
+        if GT.dunState == "entering" then
+            local c, x = GT.here()
+            if c and x and GT.isDungeon(c.id) then GT.learnPlace("Way out", true); GT.dunState = "in"
+            elseif now - (GT.dunAt or now) > 30 then GT.dunState = "in" end
+        end
+        if GT.dunState == nil then GT.dunState = "in" end
+    end
+    function GT.learnBoss(name)
+        local c, x = GT.here()
+        if not (c and x and GT.isDungeon(c.id) and type(name) == "string" and name ~= "") then return end
+        GT.learnPlace(name, true)
+        writeAll(function() local d = db(); d.bossN = d.bossN or {}; d.bossN[c.id] = d.bossN[c.id] or {}; d.bossN[c.id][name] = true end)
+        pcall(say1, "go to learned: " .. name .. ", in " .. c.name)
+    end
+    GT.bossFrame = CreateFrame("Frame")
+    pcall(GT.bossFrame.RegisterEvent, GT.bossFrame, "ENCOUNTER_START")
+    GT.bossFrame:SetScript("OnEvent", function(_, _, _, name) if GT.off() or GT.noLearn() then return end; pcall(GT.learnBoss, name) end)
     -- v240 (user: "cant this actually learn EVERYTHING? ... Why not learn everything?"): every NPC you come within about 10 yards of (target, mouse-over or
     -- soft target), by name and by title, and every thing the soft target picks up near you (forge, anvil, mailbox ...); the newest spot wins
     function GT.learnKind(kind, name, extra)
@@ -8570,6 +8651,7 @@ do
             if not used[p] then out[#out + 1] = { name = p .. " (not known yet)", act = "place", city = c, place = p, hint = hintPlace(true, false) } end
         end
         out[#out + 1] = { name = "Mark where I stand as ...", act = "markmenu", city = c, hint = "Say {Select:select}, then choose which place you are standing at" }
+        out[#out + 1] = { name = "Mark where I stand with my own name", act = "markname", city = c, hint = "Say {Select:select}, then spell the name on the letter pad or say {Dictation:dictation}" }   -- v315)
         return out
     end
     function GT.levels(level, val)
@@ -8622,6 +8704,7 @@ do
             { name = "World", act = "worldtop", hint = "Say {Select:select} for World, Continent, Zone, City, Place" },
             { name = c and ("Place: in " .. GT.hereName(c)) or "Place (go to does not know this spot)", act = "here", city = c, hint = "Say {Select:select} for the places of the city you are in" },
             { name = "Person", act = "persons", hint = "Say {Select:select} for everyone go to has learned, in any city" },
+            { name = "Dungeons", act = "dungeons", hint = "Say {Select:select} for the dungeons and where their entrances are" },
             { name = "Search", act = "search", hint = "Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak a name" },
         }
         if GT.target or GT.goal then out[#out + 1] = { name = "Turn off the path to " .. (GT.goal and GT.goal.name or GT.target.name), act = "stop", hint = "Say {Select:select} to turn the path off" } end
@@ -8632,7 +8715,7 @@ do
         local out = {}
         for _, c in ipairs(GT.allMaps()) do
             if kinds.places then
-                for n in pairs((db().spots or {})[c.id] or {}) do local x, y = GT.spot(c.id, n); if x then out[#out + 1] = { name = n, city = c, x = x, y = y } end end
+                for n in pairs((db().spots or {})[c.id] or {}) do local x, y, _, _, sb = GT.spot(c.id, n); if x then out[#out + 1] = { name = n, city = c, x = x, y = y, sub = sb } end end
                 for n, r in pairs(ROUGH[c.id] or {}) do if not ((db().spots or {})[c.id] or {})[n] and not (type(ZENVC_GOTO_NPCS) == "table" and ZENVC_GOTO_NPCS.places and ZENVC_GOTO_NPCS.places[c.id] and ZENVC_GOTO_NPCS.places[c.id][n]) then out[#out + 1] = { name = n, city = c, x = r[1], y = r[2], rough = true } end end
                 for n in pairs(type(ZENVC_GOTO_NPCS) == "table" and ZENVC_GOTO_NPCS.places and ZENVC_GOTO_NPCS.places[c.id] or {}) do
                     if not ((db().spots or {})[c.id] or {})[n] then local x, y = GT.spot(c.id, n); if x then out[#out + 1] = { name = n, city = c, x = x, y = y } end end
@@ -8640,10 +8723,10 @@ do
             end
             for _, kind in ipairs({ "npcs", "friends", "guild", "things" }) do
                 if kinds[kind] then for n, s in pairs(GT.kindTable(kind, c.id)) do
-                    if GT.valid(kind, n, s) then out[#out + 1] = { name = n .. (kind == "friends" and " (friend)" or kind == "guild" and " (guild)" or ""), city = c, x = s[1], y = s[2] } end
+                    if GT.valid(kind, n, s) then out[#out + 1] = { name = n .. (kind == "friends" and " (friend)" or kind == "guild" and " (guild)" or ""), city = c, x = s[1], y = s[2], sub = s.sub, crit = s.cr and true or nil } end
                 end end
             end
-            if kinds.areas then for n, r in pairs((db().areas or {})[c.id] or {}) do if r[3] >= 5 then out[#out + 1] = { name = n, city = c, x = r[1] / r[3], y = r[2] / r[3] } end end end
+            if kinds.areas then for n, r in pairs((db().areas or {})[c.id] or {}) do if r[3] >= 5 then out[#out + 1] = { name = n, city = c, x = r[1] / r[3], y = r[2] / r[3], sub = n } end end end
         end
         table.sort(out, function(a, b) if a.name == b.name then return a.city.name < b.city.name end return a.name < b.name end)
         return out
@@ -8670,6 +8753,14 @@ do
     -- the pad's Done (or the end of dictation): the matches in every city
     function GT.searchRun(q)
         if GT.sbox then GT.sbox:Hide(); GT.sbox:SetText("") end
+        if GT.naming then   -- v315) the name for a mark (user: "the Cat I like in Orgrimmar or maybe some special fishing spot I can mark and name")
+            local nm = (q or ""):gsub("^%s+", ""):gsub("%s+$", ""); GT.naming = nil
+            if nm == "" then return end
+            local c, x = GT.here()
+            if not (c and x) then say1("go to does not know where you are, so nothing was marked") return end
+            GT.learnPlace(nm, true)
+            say1("saved: " .. nm .. " is where you stand, in " .. (GT.subNow() or c.name)) return
+        end
         q = (q or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
         if q == "" then return end
         local hits = {}
@@ -8687,7 +8778,7 @@ do
         build(GT.first(c))
         mark.kind, mark.i = "goto", 2   -- v249 starts on World; Cancel is one move up
         lightUp(GT.lines)
-        say1("go to: World, Place, Person or Search" .. ((GT.target or GT.goal) and ", and Turn off the path at the end" or "") .. ". Cancel is at the top. {Move Down:move down} and say {Select:select}")
+        say1("go to: World, Place, Person, Dungeons or Search" .. ((GT.target or GT.goal) and ", and Turn off the path at the end" or "") .. ". Cancel is at the top. {Move Down:move down} and say {Select:select}")
     end
     function GT.otherWindow()
         for _, n in ipairs({ "QuestFrame", "GossipFrame", "QuestFrameGreetingPanel", "MerchantFrame", "MailFrame", "ClassTrainerFrame", "TrainerFrame", "TaxiFrame", "AuctionFrame", "AuctionHouseFrame", "BankFrame", "StaticPopup1", "LootFrame" }) do
@@ -8709,24 +8800,24 @@ do
         mark.i = want
         lightUp(GT.lines)
     end
-    -- v249 (user: "If I choose a location in ThunderBluff and I am in Orgrimmar, it should have a dropdown of ON FOOT or PUBLIC TRANSPORT"): a place in
-    -- another map asks how; on foot leads to the way out of this map toward it, public transport to the flight master, zeppelin or boat
+    -- v315) GO TO leads only inside a town (user: "let mapwise do the overland travel lines"). A place in a town you are not in: go to says where it is
+    -- and lights the path once you are in that town. A place that is not in a town, a creature (the Bestiary) or a dungeon entrance: where it is, no path.
+    -- (Before, a place in another map asked On foot or Public transport and led from map to map; that is gone.)
     function GT.setGoal(t, said)
         local here, hx, hy = GT.here()
-        local where, dist
-        if here and hx and here.id == t.id then where, dist = GT.describe(t, hx, hy) end
         local origin = t.src == "questie" and " (from Questie)" or ""
-        local far = dist and dist > 700   -- v265 far away inside the same map (a town across the zone): ask how, like another map
-        if here and (here.id ~= t.id or far) then
-            t.far = far and true or nil; t.where = where
-            local out = {
-                { name = "Cancel", act = "cancel", hint = "Say {Select:select} to close this list" },
-                { name = "On foot", act = "mode", mode = "foot", goal = t, hint = far and ("Say {Select:select} to be led there: " .. where) or ("Say {Select:select} to be led to the way out of " .. here.name .. " toward " .. t.city) },
-                { name = "Public transport", act = "mode", mode = "transport", goal = t, hint = far and "Say {Select:select} to be led to the nearest flight master, zeppelin or boat, then choose where to go" or "Say {Select:select} to be led to the flight master, zeppelin or boat" },
-            }
-            GT.page = 1; build(out); mark.i = 2; lightUp(GT.lines)
-            if far then say1("the " .. t.name .. origin .. " is " .. where .. ". On foot or public transport? {Move Down:move down} and say {Select:select}")
-            else say1(t.name .. " is in " .. t.city .. ". On foot or public transport? {Move Down:move down} and say {Select:select}") end
+        local where = (here and hx and here.id == t.id) and GT.describe(t, hx, hy) or nil
+        if not t.noPath then t.town = t.town or GT.townAt(t.id, t.sub) or GT.townNear(t.id, t.x, t.y) end
+        local away = "in " .. ((t.sub and t.sub ~= t.city) and (t.sub .. ", ") or "") .. (t.city or GT.nameOf(t.id))
+        if t.noPath or not t.town then
+            GT.goal = nil; GT.close()
+            say1(t.name .. origin .. ": " .. (where or away) .. (t.noPath and "" or ". It is not in a town, so go to draws no path to it"))
+            return
+        end
+        local mine = here and hx and GT.townAt(here.id, GT.subNow())
+        if not (here and hx and here.id == t.id and mine == t.town) then
+            GT.goal = t; GT.target = nil; GT.close()
+            say1(t.name .. origin .. " is in " .. t.town .. ((t.city and t.town ~= t.city) and (", " .. t.city) or "") .. (where and (", " .. where) or "") .. ". The path lights up when you are in " .. t.town)
             return
         end
         GT.goal = nil
@@ -8756,150 +8847,44 @@ do
         GT.page = 1; build(out); mark.kind, mark.i = "goto", 2; lightUp(GT.lines)
         say1("the way to " .. t.name .. " has " .. what .. ". The way with " .. what .. " or all on land? {Move Down:move down} and say {Select:select}")
     end
-    function GT.exitToward(from, to)
-        local ex = db().exits or {}
-        local seen, q, qi = { [from] = true }, { { from, nil } }, 1
-        while qi <= #q do
-            local cur, first = q[qi][1], q[qi][2]; qi = qi + 1
-            for nb, pt in pairs(ex[cur] or {}) do
-                if not seen[nb] then
-                    seen[nb] = true
-                    local f = first or { pt[1], pt[2], toId = nb }
-                    if nb == to then f.toName = GT.nameOf(f.toId); return f end
-                    q[#q + 1] = { nb, f }
-                end
-            end
-        end
-    end
-    -- v302 (user: "link the flight paths and zeppelins and boats as needed... not just a to a but a to b and a to c and b to c etc"): the trip, planned
-    -- over every flight, zeppelin and boat you have taken (each a link between two stops, used both ways) and the ways between maps you have walked.
-    -- Times are guessed: walking 7 yards a second (the way is longer than the straight line), a flight 30 yards a second plus 20 seconds to start and land,
-    -- a zeppelin or boat 150 seconds with its wait. The cheapest chain wins, so a long trip may be flight, flight, zeppelin, then on foot.
-    function GT.worldXY(m, x, y)
-        local cont, wx, wy
-        pcall(function()
-            local ci, v = C_Map.GetWorldPosFromMapPos(m, CreateVector2D(x, y))
-            if ci and v then cont = ci; wx, wy = v:GetXY() end
-        end)
-        return cont, wx, wy
-    end
-    function GT.plan(g, c, px, py)
-        local N, E = {}, {}
-        local function node(m, x, y) N[#N + 1] = { m = m, x = x, y = y }; E[#N] = {}; return #N end
-        local function edge(a, b, cost, hop) E[a][#E[a] + 1] = { b, cost, hop } end
-        node(c.id, px, py); node(g.id, g.x, g.y)
-        for _, l in ipairs(db().links or {}) do
-            if type(l) == "table" and l.fm and l.tm then
-                local a, b = node(l.fm, l.fx, l.fy), node(l.tm, l.tx, l.ty)
-                local cost = 150
-                if l.k == "Flight" then
-                    cost = 60
-                    local c1, x1, y1 = GT.worldXY(l.fm, l.fx, l.fy); local c2, x2, y2 = GT.worldXY(l.tm, l.tx, l.ty)
-                    if c1 and c1 == c2 and x1 and x2 then cost = math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) / 30 + 20 end
-                end
-                edge(a, b, cost, { k = l.k, to = l.tn or GT.nameOf(l.tm) }); edge(b, a, cost, { k = l.k, to = l.fn or GT.nameOf(l.fm) })
-            end
-        end
-        for a, t in pairs(db().exits or {}) do
-            for b, pt in pairs(t) do
-                local back = db().exits[b] and db().exits[b][a]
-                if type(pt) == "table" and type(back) == "table" then
-                    local i, j = node(a, pt[1], pt[2]), node(b, back[1], back[2])
-                    edge(i, j, 3, { k = "exit", to = GT.nameOf(b) })
-                end
-            end
-        end
-        if #N > 2100 then return nil end   -- v305 (was 400)
-        for i = 1, #N do
-            local w, h = GT.size(N[i].m)
-            for j = 1, #N do
-                if i ~= j and N[j].m == N[i].m then
-                    local d = math.sqrt(((N[j].x - N[i].x) * w) ^ 2 + ((N[j].y - N[i].y) * h) ^ 2)
-                    edge(i, j, d * 1.3 / 7, nil)
-                end
-            end
-        end
-        local dist, prev, how, done = { [1] = 0 }, {}, {}, {}
-        while true do
-            local u, best
-            for i = 1, #N do if not done[i] and dist[i] and (not best or dist[i] < best) then u, best = i, dist[i] end end
-            if not u or u == 2 then break end
-            done[u] = true
-            for _, e in ipairs(E[u]) do
-                local v, nd = e[1], best + e[2]
-                if not dist[v] or nd < dist[v] then dist[v], prev[v], how[v] = nd, u, e[3] end
-            end
-        end
-        if not dist[2] then return nil end
-        local path, k = {}, 2
-        while k do table.insert(path, 1, k); k = prev[k] end
-        local words, links = {}, 0
-        for i = 2, #path do
-            local hp = how[path[i]]
-            if hp and hp.k ~= "exit" then links = links + 1; words[#words + 1] = (hp.k == "Flight" and "the flight" or ("the " .. hp.k:lower())) .. " to " .. hp.to end
-        end
-        if links > 0 then words[#words + 1] = "then on foot" end
-        local P = { words = table.concat(words, ", ") }
-        if #path == 2 then P.direct = true; return P end
-        local stop, hop = N[path[2]], how[path[3]]
-        if not hop then P.direct = (path[2] == 2); if P.direct then return P end end
-        if hop and hop.k == "exit" then
-            P.target = { id = c.id, name = "the way out of " .. c.name .. " toward " .. hop.to, city = c.name, x = stop.x, y = stop.y, rough = false, said = 0, leg = "foot" }
-        elseif hop then
-            local stopName = hop.k == "Flight" and "flight master" or hop.k:lower()
-            P.target = { id = c.id, name = "the " .. stopName, city = c.name, x = stop.x, y = stop.y, rough = false, said = 0, leg = "transport",
-                take = (hop.k == "Flight" and "Take the flight to " or ("Take the " .. hop.k:lower() .. " to ")) .. hop.to }
-        end
-        if not P.target then return nil end
-        return P
-    end
-    -- each second: while a goal is in another map, light the next leg of the way
-    function GT.leg()
+    function GT.leg()   -- v315) a place in a town you were not in: led once you are in that town
         local g = GT.goal; if not g then return end
-        local c, px, py = GT.here(); if not c then return end
-        local function final()
-            local t = { id = g.id, name = g.name, city = g.city, x = g.x, y = g.y, rough = g.rough, said = 0, reach = g.reach, seen = g.seen }
-            GT.goal = nil; GT.offerWay(t, "path to " .. g.name)
+        local c, px = GT.here(); if not (c and px) then return end
+        if c.id == g.id and g.town and GT.townAt(c.id, GT.subNow()) == g.town then
+            GT.goal = nil
+            local t = { id = g.id, name = g.name, city = g.city, x = g.x, y = g.y, rough = g.rough, said = 0, reach = g.reach, sub = g.sub, town = g.town, src = g.src }
+            GT.offerWay(t, "you are in " .. g.town .. ": path to " .. g.name)
         end
-        if c.id == g.id and not (g.far and g.mode == "transport") then return final() end
-        if g.waiting and g.waitMap == c.id then
-            -- v302 at a stop: wait until the flight, zeppelin or boat has taken you (another map, or 150 yards away)
-            if not g.waitAt then return end
-            local w, h = GT.size(c.id)
-            if math.sqrt(((g.waitAt[1] - px) * w) ^ 2 + ((g.waitAt[2] - py) * h) ^ 2) < 150 then return end
+    end
+    -- the Dungeons list: the entrances you have walked into, and (unless you find things yourself) every dungeon MapWise knows, when MapWise is on.
+    -- MapWise (by MaeX78) is read only, in your own game; nothing of it is copied into VCF.
+    function GT.dungeonList()
+        local out = { { name = "Back", act = "first", hint = "Say {Select:select} to go back" } }
+        local rows, seen = {}, {}
+        for nm, r in pairs(db().dungeons or {}) do
+            if type(nm) == "string" and type(r) == "table" and r.m then rows[#rows + 1] = { name = nm, id = r.m, x = r.x, y = r.y, sub = r.sub }; seen[nm:lower()] = true end
         end
-        local onTaxi = false; pcall(function() onTaxi = UnitOnTaxi("player") end)
-        if onTaxi then return end
-        g.waiting = nil; g.waitAt = nil
-        if GT.target and GT.target.leg and GT.target.id == c.id then return end
-        if g.mode == "transport" and g.planMap ~= c.id then   -- v305 planned once per zone entered (with 1000 links a plan takes a quarter second)
-            g.planMap = c.id
-            local P = GT.plan(g, c, px, py)
-            if P then
-                if not g.toldPlan and P.words ~= "" then g.toldPlan = true; say1("the way to " .. g.name .. ": " .. P.words) end
-                if P.direct then return final() end
-                GT.target = P.target; return
+        if not GT.findAsIGo() then pcall(function()
+            local A = _G.MapWiseAPI; local recs = type(A) == "table" and type(A.Data) == "table" and A.Data.records
+            if type(recs) ~= "table" then return end
+            for _, r in ipairs(recs) do
+                if type(r) == "table" and (r.kind == "dungeon" or r.kind == "raid") then
+                    local nm = type(r.en) == "string" and r.en or r.name
+                    local p = type(r.positions) == "table" and r.positions[1]
+                    local z, x, y
+                    if type(p) == "table" then z, x, y = tonumber(p.zone), tonumber(p.x), tonumber(p.y)
+                    elseif type(r.positionText) == "string" then local a, b, c2 = r.positionText:match("^(%d+),([%d%.]+),([%d%.]+)"); z, x, y = tonumber(a), tonumber(b), tonumber(c2) end
+                    if type(nm) == "string" and z and x and y and not seen[nm:lower()] then seen[nm:lower()] = true; rows[#rows + 1] = { name = nm, id = z, x = x, y = y, raid = r.kind == "raid", mw = true } end
+                end
             end
+        end) end
+        table.sort(rows, function(a, b) return a.name:lower() < b.name:lower() end)
+        for _, d in ipairs(rows) do
+            out[#out + 1] = { name = d.name .. (d.raid and " (raid)" or "") .. ", " .. GT.nameOf(d.id), act = "dungeon", d = d,
+                hint = "Say {Select:select} for where its entrance is" .. (d.mw and " (from MapWise, until you have been in it yourself)" or "") }
         end
-        if g.mode == "foot" then
-            local ex = GT.exitToward(c.id, g.id)
-            if not ex then
-                if g.toldMap ~= c.id then g.toldMap = c.id; say1("I do not know the way out of " .. c.name .. " toward " .. g.city .. " yet. Walk it once and go to will learn it") end
-                return
-            end
-            GT.target = { id = c.id, name = "the way out of " .. c.name .. " toward " .. ex.toName, city = c.name, x = ex[1], y = ex[2], rough = false, said = 0, leg = "foot" }
-        else
-            local best, bd, bn
-            for _, pl in ipairs({ "Flight Master", "Zeppelin", "Boat" }) do
-                local sx, sy = GT.spot(c.id, pl, px, py)
-                if sx then local d = (sx - px) ^ 2 + (sy - py) ^ 2; if not bd or d < bd then best, bd, bn = { sx, sy }, d, pl end end
-            end
-            if not best then
-                if g.toldMap ~= c.id then g.toldMap = c.id; say1("I do not know a flight master, zeppelin or boat in " .. c.name .. " yet") end
-                return
-            end
-            GT.target = { id = c.id, name = "the " .. bn, city = c.name, x = best[1], y = best[2], rough = false, said = 0, leg = "transport" }
-        end
+        if #rows == 0 then out[#out + 1] = { name = "No dungeon known yet: an entrance is learned when you walk into it", act = "first", hint = "Say {Select:select} to go back" } end
+        return out
     end
     -- v314, user 2026-12-09: "when i use the back button it threw me all the way back to the beginning of the list ... should go to the last page
     -- displayed because this list is extremely long"): every choice remembers the page and line it was made on; Back returns to them.
@@ -8920,10 +8905,20 @@ do
             e.t.avoid = e.avoid or nil; GT.target = e.t; GT.close()
             say1(e.said .. (e.avoid and ", all on land" or "") .. ". It turns off when you get there") return
         end
-        if e.act == "mode" then
-            GT.goal = e.goal; GT.goal.mode = e.mode; GT.goal.waiting = nil; GT.target = nil
-            GT.close(); say1((e.mode == "foot" and "on foot to " or "by public transport to ") .. e.goal.name .. (e.goal.where and (", " .. e.goal.where) or (" in " .. e.goal.city)))
-            pcall(GT.leg)
+        if e.act == "dungeons" then GT.page = 1; build(GT.dungeonList()); mark.i = GT.backMark(1); lightUp(GT.lines) return end
+        if e.act == "dungeon" then
+            local d = e.d
+            GT.setGoal({ id = d.id, name = "the entrance of " .. d.name, city = GT.nameOf(d.id), x = d.x, y = d.y, sub = d.sub, noPath = true, said = 0 }) return
+        end
+        if e.act == "markname" then
+            local c, x = GT.here()
+            if not (c and x) then say1("go to does not know where you are, so nothing can be marked here") return end
+            GT.naming = c
+            local box = GT.searchBox(); box:SetText(""); box:Show(); box:ClearFocus()
+            GT.close()
+            padOpen(box, nil, "goto")
+            lightUp(padSlots())
+            say1("the name for this spot: spell it on the letter pad and say Done, or say {Dictation:dictation} and speak it, then {Stop Dictation:stop dictation}")
             return
         end
         if e.act == "first" then GT.page = 1; build(GT.first(GT.here())); mark.i = GT.backMark(2); lightUp(GT.lines) return end
@@ -8934,6 +8929,7 @@ do
         end
         if e.act == "persons" then GT.page = 1; build(GT.listOf(GT.everything({ npcs = true, friends = true, guild = true }), "nobody learned yet")); mark.i = 1; lightUp(GT.lines) return end
         if e.act == "search" then
+            GT.naming = nil
             local box = GT.searchBox(); box:SetText(""); box:Show(); box:ClearFocus()
             GT.close()
             padOpen(box, nil, "goto")
@@ -8943,7 +8939,7 @@ do
         end
         if e.act == "to" then
             local it = e.item
-            GT.setGoal({ id = it.city.id, name = it.name, city = it.city.name, x = it.x, y = it.y, rough = it.rough, said = 0 }, "path to " .. it.name)
+            GT.setGoal({ id = it.city.id, name = it.name, city = it.city.name, x = it.x, y = it.y, rough = it.rough, said = 0, sub = it.sub, noPath = it.crit }, "path to " .. it.name)
             return
         end
         if e.act == "cont" then GT.page = 1; build(GT.levels("cont", e.val)); mark.i = 1; lightUp(GT.lines) return end
@@ -9005,17 +9001,17 @@ do
             GT.page = 1; build(out); mark.i = 1; lightUp(GT.lines) return
         end
         if e.act == "critspot" then   -- v309 the path stops 40 yards short, in range without running into them
-            GT.setGoal({ id = e.id, name = e.place, city = e.zone, x = e.x, y = e.y, rough = false, said = 0, reach = 40, seen = true }, "path to where " .. e.place .. " is seen") return
+            GT.setGoal({ id = e.id, name = e.place, city = e.zone, x = e.x, y = e.y, rough = false, said = 0, seen = true, noPath = true }) return   -- v315) the Bestiary says where, no path
         end
         if e.act == "spot" then
             local s = GT.kindTable(e.kind, e.city.id)[e.place]
             if not s then return end
-            GT.setGoal({ id = e.city.id, name = e.place, city = e.city.name, x = s[1], y = s[2], rough = false, said = 0 }, "path to " .. e.place .. ". It turns off when you get there") return
+            GT.setGoal({ id = e.city.id, name = e.place, city = e.city.name, x = s[1], y = s[2], rough = false, said = 0, sub = s.sub, noPath = s.cr and true or nil }, "path to " .. e.place .. ". It turns off when you get there") return
         end
         if e.act == "area" then
             local r = ((db().areas or {})[e.city.id] or {})[e.area]
             if not (r and r[3] > 0) then return end
-            GT.setGoal({ id = e.city.id, name = e.area, city = e.city.name, x = r[1] / r[3], y = r[2] / r[3], rough = false, said = 0 }, "path to " .. e.area .. ". It turns off when you get there") return
+            GT.setGoal({ id = e.city.id, name = e.area, city = e.city.name, x = r[1] / r[3], y = r[2] / r[3], rough = false, said = 0, sub = e.area }, "path to " .. e.area .. ". It turns off when you get there") return
         end
         if e.act == "place" then
             local _, hx, hy = GT.here()
@@ -9222,23 +9218,143 @@ do
             if not bend.now and bend.d <= math.max(1.5, spd * 0.5) then bend.now, bend.nowAt = true, now; GT.playTing("now" .. side) end
         end
     end
+    function GT.dunMarks()   -- v315) in a dungeon: the Way out, the bosses (a skull) and your own marks on the minimap, in the path's colour
+        local c, px, py = GT.here()
+        local f = GT.dmk
+        if not (c and px and GT.isDungeon(c.id) and Minimap and Minimap:IsVisible()) then if f then f:Hide() end return end
+        if not f then f = CreateFrame("Frame", nil, Minimap); f:SetAllPoints(Minimap); f:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 6); f.t = {}; GT.dmk = f end
+        f:Show()
+        local w, h = GT.size(c.id)
+        local zoom = (Minimap:GetZoom() or 0) + 1
+        local diam = (IsIndoors and IsIndoors() and DIAM.indoor or DIAM.outdoor)[zoom] or 300
+        local rad = Minimap:GetWidth() / 2
+        local s = rad / (diam / 2)
+        local face = GetPlayerFacing and GetPlayerFacing() or 0
+        local rot = GetCVar and GetCVar("rotateMinimap") == "1"
+        local boss = (db().bossN or {})[c.id] or {}
+        local r, g, b = color()
+        local n = 0
+        for name, l in pairs(db().spots[c.id] or {}) do
+            if type(l) == "table" then for _, q in ipairs(l) do if type(q) == "table" and type(q[1]) == "number" then
+                local ex, ny = (q[1] - px) * w, -(q[2] - py) * h
+                local sx, sy = ex, ny
+                if rot then sx, sy = ex * math.cos(face) + ny * math.sin(face), -ex * math.sin(face) + ny * math.cos(face) end
+                sx, sy = sx * s, sy * s
+                local dd, lim = math.sqrt(sx * sx + sy * sy), rad - 8
+                if dd > lim then sx, sy = sx * lim / dd, sy * lim / dd end   -- beyond the edge: kept on the edge, in its direction
+                n = n + 1
+                local tx = f.t[n]; if not tx then tx = f:CreateTexture(nil, "OVERLAY"); f.t[n] = tx end
+                if boss[name] then tx:SetTexture("Interface\\TargetingFrame\\UI-TargetingFrame-Skull"); tx:SetVertexColor(1, 1, 1, 1); tx:SetSize(16, 16)
+                else tx:SetColorTexture(r, g, b, 1); tx:SetVertexColor(1, 1, 1, 1); local z = (name == "Way out") and 12 or 9; tx:SetSize(z, z) end
+                tx:ClearAllPoints(); tx:SetPoint("CENTER", f, "CENTER", sx, sy); tx:Show()
+            end end end
+        end
+        for i = n + 1, #f.t do f.t[i]:Hide() end
+    end
+    -- v315, user 2026-12-09: "can we incorporate the tings when using mapwise? they are really helpful"): while MapWise leads you (and GO TO is not),
+    -- the same tings follow MapWise's route: turn now, on the right way, wrong way, arrived. Only the parts you walk or ride (no flight, zeppelin or boat).
+    -- MapWise (by MaeX78) shares its route with other add-ons (MapWiseAPI); VCF only reads it. Its own tick box, on to start. Without MapWise nothing changes.
+    function GT.mwOn() local g = type(ZENVC_GOTO) == "table" and type(ZENVC_GOTO.ting) == "table" and ZENVC_GOTO.ting or {}; return g.mw ~= false end
+    function GT.mwTing()
+        if not (GT.tingCfg() and GT.mwOn()) then GT.mw = nil return end
+        local A = _G.MapWiseAPI
+        local V = type(A) == "table" and A.RouteUI
+        local route = type(V) == "table" and V.activeRoute
+        local M = GT.mw
+        if type(route) ~= "table" or route.error or route.pending then GT.mw = nil return end
+        if route.completed then
+            if M and M.route == route and not M.done then M.done = true; GT.playTing("arrive") end
+            return
+        end
+        local onTaxi = false; pcall(function() onTaxi = UnitOnTaxi("player") end)
+        if onTaxi then return end
+        local pn, pw, _, inst = UnitPosition("player")
+        if not (type(pn) == "number" and type(pw) == "number") then return end
+        if not (M and M.route == route) then   -- the walked parts, in world yards (MapWise keeps x north and y west, as UnitPosition does)
+            M = { route = route, pts = {} }; GT.mw = M
+            for _, leg in ipairs(type(route.legs) == "table" and route.legs or {}) do
+                if type(leg) == "table" and (leg.k == nil or leg.k == "walk") then
+                    local parts = type(leg.segments) == "table" and leg.segments or { { path = leg.path } }
+                    for _, part in ipairs(parts) do
+                        local path = type(part) == "table" and type(part.path) == "table" and part.path or {}
+                        for _, p in ipairs(path) do
+                            if type(p) == "table" and type(p.x) == "number" and type(p.y) == "number" then M.pts[#M.pts + 1] = { p.y, p.x, c = p.c } end
+                        end
+                    end
+                end
+                M.pts[#M.pts + 1] = { brk = true }   -- a flight, zeppelin or boat between: no line across it
+                if type(leg) == "table" and (leg.k == nil or leg.k == "walk") then M.walks = (M.walks or 0) + 1 end
+            end
+            local nw = 0; for _, q in ipairs(M.pts) do if not q.brk then nw = nw + 1 end end
+            if (type(route.legs) ~= "table" or ((M.walks or 0) > 0 and nw < 2)) and not GT.mwTold then   -- the route is not in the form VCF knows
+                GT.mwTold = true; say1("the GO TO tings cannot read MapWise's route, maybe after a MapWise update. GO TO itself is not affected")
+            end
+        end
+        local P = M.pts
+        if #P < 2 then return end
+        -- the nearest piece of the route to you (looked for near the last one; the whole route the first time)
+        local lo, hi = 1, #P - 1
+        if M.i then lo, hi = math.max(1, M.i - 150), math.min(#P - 1, M.i + 150) end
+        local bi, bd
+        for i = lo, hi do
+            local a, b = P[i], P[i + 1]
+            if not a.brk and not b.brk and (a.c == nil or a.c == inst) then
+                local dx, dy = b[1] - a[1], b[2] - a[2]
+                local L2 = dx * dx + dy * dy
+                local f = L2 > 0 and math.max(0, math.min(1, ((pw - a[1]) * dx + (pn - a[2]) * dy) / L2)) or 0
+                local d = math.sqrt((a[1] + dx * f - pw) ^ 2 + (a[2] + dy * f - pn) ^ 2)
+                if not bd or d < bd then bi, bd = i, d end
+            end
+        end
+        if not bi then M.i = nil return end
+        M.i = bi
+        if bd > 40 then return end   -- not on its route
+        local pts, total = { { pw, pn } }, 0
+        local lx, ly = pw, pn
+        for i = bi + 1, #P do
+            local p = P[i]
+            if p.brk then break end
+            total = total + math.sqrt((p[1] - lx) ^ 2 + (p[2] - ly) ^ 2); lx, ly = p[1], p[2]
+            if #pts < 80 then pts[#pts + 1] = { p[1], p[2] } end
+        end
+        if total < 1 then return end
+        local face = GetPlayerFacing and GetPlayerFacing() or 0
+        pcall(GT.ting, pts, pw, pn, -1, -1, face, total, route, (GetUnitSpeed and GetUnitSpeed("player")) or 0)
+    end
     function GT.tick()
         if GT.isOpen() and GT.stamp and GetTime() - GT.stamp > 25 then GT.close(); say1("go to closed: no answer for 25 seconds") end
         if GT.off() then GT.target = nil; if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end; return end   -- v241 switched off in the Control Panel
         if not GT.noLearn() then
             pcall(GT.learn)
+            pcall(GT.noteDungeon)
             GT.areaAcc = (GT.areaAcc or 0) + 1
             if GT.areaAcc >= 20 then GT.areaAcc = 0; pcall(GT.learnArea); pcall(GT.learnNear); pcall(GT.learnGroup) end   -- about once a second
         end
         GT.qAcc = (GT.qAcc or 0) + 1   -- v261 Questie is asked about the map you are in about once a second, whether or not VCF is learning
         if GT.qAcc >= 20 then GT.qAcc = 0; pcall(GT.qEnsure) end
         if GT.goal then pcall(GT.leg) end
+        GT.dmAcc = (GT.dmAcc or 0) + 1
+        if GT.dmAcc >= 2 then GT.dmAcc = 0; pcall(GT.dunMarks) end
         local t = GT.target
-        if not t then if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end; return end
+        if not t then
+            if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end
+            GT.mwAcc = (GT.mwAcc or 0) + 1
+            if GT.mwAcc >= 2 then GT.mwAcc = 0; pcall(GT.mwTing) end
+            return
+        end
         local c, px, py = GT.here()
         if not (c and px and c.id == t.id) then if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end; return end
         local w, h = GT.size(t.id)
         local now = GetTime()
+        if t.town and GT.townAt(c.id, GT.subNow()) ~= t.town then   -- v315) left the town: the path waits until you are back in it
+            t.outSince = t.outSince or now
+            if now - t.outSince > 3 then
+                t.outSince = nil; GT.goal = t; GT.target = nil
+                if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end
+                say1("you left " .. t.town .. ": the path to " .. t.name .. " comes back when you are in " .. t.town .. " again")
+                return
+            end
+        else t.outSince = nil end
         if not GT.routeAt or now - GT.routeAt > 1.5 then GT.pts, GT.rough = GT.route(t.id, px, py, t.x, t.y, t.avoid); GT.routeAt = now end
         if GT.rough and GT.noRough() then   -- v244 only known walkways: nothing drawn where none is known
             if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end
@@ -9268,14 +9384,6 @@ do
             local cw = c2.k or (i + 1 == #pts and near(a, c2))
             a.guess = not (aw and cw) or nil
         end
-        -- v313, user 2026-12-09: "I have no clue where I was headed but I died running into higher level mobs on the way"): when the whole way is a guess,
-        -- say so once as the path starts
-        if not t.toldGuess then
-            t.toldGuess = true
-            local known = false
-            for i = 1, #pts - 1 do if not pts[i].guess then known = true break end end
-            if not known then say1("no walked way is known yet: this is a straight line, and it can cross dangerous ground") end
-        end
         local left = 0
         for i = 1, #pts - 1 do left = left + math.sqrt(((pts[i + 1][1] - pts[i][1]) * w) ^ 2 + ((pts[i + 1][2] - pts[i][2]) * h) ^ 2) end
         local face = GetPlayerFacing and GetPlayerFacing() or 0
@@ -9283,11 +9391,7 @@ do
         if GT.tingAcc >= 2 then GT.tingAcc = 0; pcall(GT.ting, pts, px, py, w, h, face, left, t, (GetUnitSpeed and GetUnitSpeed("player")) or 0) end
         if math.sqrt(((t.x - px) * w) ^ 2 + ((t.y - py) * h) ^ 2) < (t.reach or 6) then   -- v309 a creature's spot: 40 yards short
             local line = t.seen and (t.name .. " seen here") or ("Destination reached: " .. t.name)
-            if not (t.leg == "foot" and GT.goal) then GT.playTing("arrive") end   -- v300 da da DAHHHH (not at a doorway on the way)
-            if t.leg == "foot" and GT.goal then line = "You are at " .. t.name .. ". Go through"; GT.goal.waiting = true; GT.goal.waitMap = t.id
-            elseif t.leg == "transport" and GT.goal and t.take then
-                line = line .. ". " .. t.take; GT.goal.waiting = true; GT.goal.waitMap = t.id; GT.goal.waitAt = { t.x, t.y }; GT.goal.planMap = nil
-            elseif t.leg == "transport" and GT.goal then line = line .. ". Take it " .. (GT.goal.far and ("toward the " .. GT.goal.name) or ("to " .. GT.goal.city)); GT.goal = nil end
+            GT.playTing("arrive")   -- v300 da da DAHHHH
             say1(line); if ZenVCMsg and ZenVCMsg.queue then pcall(ZenVCMsg.queue, line) end; GT.target = nil; return   -- v247 (user: "a DESTINATION REACHED needs to be said when one reaches their location"), read aloud too
         end
         if now - (t.said or 0) > 12 then

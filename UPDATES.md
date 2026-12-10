@@ -5,6 +5,47 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.461 and VCFI 0.10.455: GO TO is now for towns and dungeons, with tings for MapWise
+
+Published 2026-12-09 23:30 US Mountain Standard Time
+
+**GO TO is now for towns and dungeons**
+- MapWise, in my opinion, is the best for long haul travel and quest help indication. GO TO is meant to be easy-to-use pathing in towns, plus audio cues for MapWise, fingers crossed, to make it even more accessible, if you choose to have the MapWise add-on installed and turned on too.
+- GO TO works without MapWise. Without it, you just get no pathing out of town.
+- A town is a capital city or a dungeon (the whole map), or a named area where you have learned an inn, a bank, a flight master (bat handlers count), a class or profession trainer, an auctioneer, a repair NPC or a weapon master. Examples are The Crossroads, Brill and Razor Hill. GO TO learns walkways and draws the path only inside towns.
+- A place in another town: GO TO tells you which town it is in, and the path lights up by itself when you walk into that town.
+- Out in the wilds, GO TO tells you how far away a place is and which way, with no path.
+
+**Removed**
+- On foot / Public transport, leading you from map to map, and the straight-line warning. Planning over flights, zeppelins and boats is gone too. Everything you learned before is kept in your saved file, nothing is deleted.
+
+**New**
+- MARK WHERE I STAND WITH MY OWN NAME, in the Place list: spell the name on the letter pad or use dictation. It shows in Place and in Search.
+- DUNGEONS, in the first GO TO list: the dungeons you know and where their entrances are (how far and which way). With Show It All and MapWise, every dungeon MapWise knows is listed too.
+- Inside a dungeon, the way out and each boss are learned by themselves and shown on the minimap and in the Place list.
+- TINGS WITH MAPWISE (on to start, just under GO TO TINGS): the GO TO tings follow the route line MapWise draws on the minimap, not its markers on the screen, while MapWise leads you. Not during flights, zeppelins or boats.
+- Creatures are still learned everywhere. The Bestiary says where they are, with no path.
+
+**Not tested in the game yet:** the MapWise tings, and the path inside dungeons (it needs the game to give your position there).
+
+**FAQ and Glossary** are updated for all of this, and VCFI has them in your language.
+
+After installing: /reload twice.
+
+**Helper add-ons:** VCF 315, VCFI 242. Their code is in the add-on-code folder of this page.
+
+**Credits.** When MapWise (by MaeX78, CurseForge project 1727454) is installed and turned on, GO TO reads its route and its list of dungeon entrances in the player's own game; no MapWise code or data is included. GO TO was first inspired by MapWise's lighted routes. GO TO can also read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `C206621D55912CD66DE913333434B102B603F79B3BF813A3128FE74676562E3F`
+- VCFI.SETUP.exe: `3D88A8EB513EA00C723493E079AD62B51282D1A1621A8C6948FA75105203EE20`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.460 and VCFI 0.10.454: fewer commands you never said, Back keeps your place, the click box at the top
 
 Published 2026-12-09 19:04 US Mountain Standard Time
@@ -2692,17 +2733,3 @@ Published 2026-11-06 17:54 US Mountain Standard Time
 - **Accept takes the loot.** Sometimes the game leaves the loot window open even with Auto Loot turned on in WoW's settings. When a loot window is open, saying "accept" now takes every item in it. With no loot window, Accept works on quest windows as before.
 
 The game's add-on that comes with VCF and VCFI is now version 59. Open VCF or VCFI first, then start the game (or /reload once if the game is already open) so it loads.
-
----
-
-## VCF 0.10.66 and VCFI 0.1.26
-
-Published 2026-11-06 17:11 US Mountain Standard Time
-
-### Fixed in VCF 0.10.66 and VCFI 0.1.26
-
-- **Fishing: the bobber is easier to keep.** While your line is out, the helper add-on widens the game's interact range to 30, so the bobber keeps its interact prompt, then puts your own setting back. It only recognised one Fishing spell before, so on most characters it never did this. It now recognises every Fishing rank.
-- **Loot, Catch and the other Interact commands** use a key without Shift (also in 0.10.64 / 0.1.24). In WoW, holding Shift while looting flips your Auto Loot setting.
-- The helper add-on now quietly notes each loot window (whether the game auto-looted, which keys were held), so a loot problem can be explained. It changes nothing in the game.
-
-After updating: open VCF or VCFI, then start the game so the new add-on (version 58) loads, and /reload twice. If Loot still opens the loot window instead of autolooting, while Auto Loot is turned on in WoW's settings, close the game and start it again once; the game can keep the old Interact key until a restart.
