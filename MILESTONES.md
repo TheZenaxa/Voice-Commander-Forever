@@ -262,6 +262,9 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - GO TO says when the way is only a straight line, and the tings stay quiet on it (VCF 0.10.459, VCFI 0.10.453)
 - TURN NOW comes from the side the path turns on the minimap, half a second before the turn (VCF 0.10.459, VCFI 0.10.453)
 - No more blocks in a fight from GO TO learning creatures (VCF 0.10.459, VCFI 0.10.453)
+- A doubtful command waits for the second listener, so talk is not taken for commands (VCF 0.10.460, VCFI 0.10.454)
+- Back in GO TO returns to the page you left (VCF 0.10.460, VCFI 0.10.454)
+- CLICK ON THE GAME SCREEN sits at the top of the game window (VCF 0.10.460, VCFI 0.10.454)
 
 ## Still to come
 

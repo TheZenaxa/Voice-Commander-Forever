@@ -5,6 +5,40 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.460 and VCFI 0.10.454: fewer commands you never said, Back keeps your place, the click box at the top
+
+Published 2026-12-09 19:04 US Mountain Standard Time
+
+**Fewer commands you never said**
+- When Windows hears a command but is under 90% sure, and the WORD FINGERPRINTS match the sound to a different command, the command is now sent only if the second listener hears it too. In testing, talk about the GO TO list was heard as "get that" and "place bot", and those closed the list.
+- In the author's log this check would have stopped 17 commands that were never said, and let through both real commands in the same situation. Only these doubtful commands wait for the second listener, about a third of a second; every other command works as before.
+- It needs WORD FINGERPRINTS and the second listener switched on. Without the second listener, commands go through as before.
+- Commands heard 90% sure or more are not changed by this.
+
+**GO TO: Back returns to where you were**
+- Back now returns to the page and line you chose from, even several lists deep. Before, it went to the start of the list, and some lists are long.
+
+**CLICK ON THE GAME SCREEN at the top**
+- The box that says CLICK ON THE GAME SCREEN now sits at the top of the game window instead of the middle, same size, so you can still see the screen while typing in another window.
+
+**Glossary and the WORD FINGERPRINTS tick box** now describe the doubtful command check, in both, and VCFI has them in your language.
+
+After installing: /reload twice.
+
+**Helper add-ons:** VCF 314, VCFI 241. Their code is in the add-on-code folder of this page.
+
+**Credits.** GO TO can read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. GO TO was also inspired by MapWise (version 3.0.11) by MaeX78; no MapWise code or data is used. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `9E1516E9A45B4CDC845A447BFE31E992BAED39AE9517F66F789E1429FFAB59B7`
+- VCFI.SETUP.exe: `C9D9F76A2EBC52A746ACF40059D1CA85770D343E8202CFC9827F02F93C72ADB0`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.459 and VCFI 0.10.453: creatures grouped by type, tings match the minimap, no blocks in a fight
 
 Published 2026-12-09 18:21 US Mountain Standard Time
@@ -2672,21 +2706,3 @@ Published 2026-11-06 17:11 US Mountain Standard Time
 - The helper add-on now quietly notes each loot window (whether the game auto-looted, which keys were held), so a loot problem can be explained. It changes nothing in the game.
 
 After updating: open VCF or VCFI, then start the game so the new add-on (version 58) loads, and /reload twice. If Loot still opens the loot window instead of autolooting, while Auto Loot is turned on in WoW's settings, close the game and start it again once; the game can keep the old Interact key until a restart.
-
----
-
-## VCF 0.10.64 and VCFI 0.1.24
-
-Published 2026-11-06 16:38 US Mountain Standard Time
-
-### Fixed in VCF 0.10.64 and VCFI 0.1.24
-
-- **Loot (and Catch, Skin, Talk and the other commands that use the game's Interact) no longer use a key with Shift in it.** In WoW, holding Shift while looting flips your Auto Loot setting, so Loot sometimes opened the loot window even with Auto Loot on (for example on a fishing catch). Loot now follows your Auto Loot setting exactly.
-- After updating: /reload in the game twice. If Loot still opens the loot window, close the game and start it again once; the game can keep the old Interact key until a restart.
-
-### Fixed in VCFI 0.1.24 only
-
-- **Autorun works again in VCFI.** The autorun change in 0.1.22 used a name VCFI's add-on does not know, so autorun did nothing. It now has its own hidden key, as intended.
-- The protection added in 0.1.21 that stops a hidden key's name from ever being typed into chat now works in VCFI too.
-
-The game's add-on that comes with VCF and VCFI is still version 56.

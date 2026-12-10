@@ -49,7 +49,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "313"
+local VERSION = "314"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -8178,6 +8178,7 @@ do
         end
         for _, r in ipairs(GT.rows) do r:Hide() end
         local per = 14
+        if GT.restore then GT.page = GT.restore.page end   -- v314) Back: the page you left
         GT.page = math.max(1, math.min(GT.page or 1, math.ceil(#entries / per)))
         local first = (GT.page - 1) * per + 1
         GT.lines = {}
@@ -8682,7 +8683,7 @@ do
         -- v242 (user: "in the GOTO command, it goes to list of WORLD, PLACE, PERSON, SEARCH BAR ... if world then it follows the PATH I SAID EARLIER, otherwise
         -- it is location you are in, and if search it can be anywhere, and if person it can be anywhere"; "like mailbox")
         local c = GT.here()
-        GT.page = 1
+        GT.page = 1; GT.backs = {}; GT.restore = nil
         build(GT.first(c))
         mark.kind, mark.i = "goto", 2   -- v249 starts on World; Cancel is one move up
         lightUp(GT.lines)
@@ -8900,9 +8901,19 @@ do
             GT.target = { id = c.id, name = "the " .. bn, city = c.name, x = best[1], y = best[2], rough = false, said = 0, leg = "transport" }
         end
     end
+    -- v314, user 2026-12-09: "when i use the back button it threw me all the way back to the beginning of the list ... should go to the last page
+    -- displayed because this list is extremely long"): every choice remembers the page and line it was made on; Back returns to them.
+    function GT.backMark(def)
+        local b = GT.restore; GT.restore = nil
+        if b then return math.max(1, math.min(b.i, #GT.lines)) end
+        return def
+    end
     function GT.pick()
         local l = GT.lines[mark.i]; local e = l and l.go
         if not e then return end
+        GT.backs = GT.backs or {}
+        if e.name == "Back" then GT.restore = table.remove(GT.backs)
+        else GT.backs[#GT.backs + 1] = { page = GT.page or 1, i = mark.i }; if #GT.backs > 20 then table.remove(GT.backs, 1) end end
         if e.act == "stop" then GT.target = nil; GT.goal = nil; GT.close(); say1("the path is off") return end
         if e.act == "cancel" then GT.close(); say1("go to closed") return end
         if e.act == "way" then
@@ -8915,7 +8926,7 @@ do
             pcall(GT.leg)
             return
         end
-        if e.act == "first" then GT.page = 1; build(GT.first(GT.here())); mark.i = 2; lightUp(GT.lines) return end
+        if e.act == "first" then GT.page = 1; build(GT.first(GT.here())); mark.i = GT.backMark(2); lightUp(GT.lines) return end
         if e.act == "worldtop" then GT.page = 1; build(GT.levels("world")); mark.i = 1; lightUp(GT.lines) return end
         if e.act == "here" then
             if not e.city then say1("go to does not know where you are: choose World, Person or Search") return end
@@ -8937,7 +8948,7 @@ do
         end
         if e.act == "cont" then GT.page = 1; build(GT.levels("cont", e.val)); mark.i = 1; lightUp(GT.lines) return end
         if e.act == "zone" then GT.page = 1; build(GT.levels("zone", e.val)); mark.i = 1; lightUp(GT.lines) return end
-        if e.act == "city" then GT.page = 1; build(GT.placesFor(e.city)); mark.i = 1; lightUp(GT.lines) return end
+        if e.act == "city" then GT.page = 1; build(GT.placesFor(e.city)); mark.i = GT.backMark(1); lightUp(GT.lines) return end
         if e.act == "markmenu" then
             local out = { { name = "Back", act = "city", city = e.city, hint = "Say {Select:select} to go back" } }
             for _, p in ipairs(PLACES) do out[#out + 1] = { name = p, act = "mark", city = e.city, place = p, hint = "Say {Select:select} to save where you stand as the " .. p } end
