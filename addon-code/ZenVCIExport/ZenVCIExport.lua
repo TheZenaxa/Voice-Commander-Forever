@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "242"
+local VERSION = "243"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -7390,7 +7390,6 @@ end
 do
     local GT = { lines = {}, rows = {} }
     ZenVCIGoto = GT
-    local CELL = 4   -- yards per learned cell
     local CITIES = {
         { id = 1456, name = "Thunder Bluff", zone = "Mulgore", cont = "Kalimdor", side = "Horde" },
         { id = 1454, name = "Orgrimmar", zone = "Durotar", cont = "Kalimdor", side = "Horde" },
@@ -7481,7 +7480,9 @@ do
     -- TOWNS. A capital city or a dungeon is a town as a whole map. Anywhere else a town is a named area (The Crossroads, Bloodhoof Village) where one of those
     -- services has been learned. GO TO leads, and learns walkways, only inside a town. Everything already saved is kept.
     function GT.isSvc(n)
-        return type(n) == "string" and (n == "Inn" or n == "Bank" or n == "Flight Master" or n == "Auction House" or n == "Repair" or n == "Weapon Master" or n:find(" Trainer$") ~= nil)
+        -- v322 (user, 2026-12-10: "we need to include battle master for pvp people"). Flight Master already covers bat handlers, wind rider, gryphon and
+        -- hippogryph masters (they are all learned as Flight Master).
+        return type(n) == "string" and (n == "Inn" or n == "Bank" or n == "Flight Master" or n == "Auction House" or n == "Repair" or n == "Weapon Master" or n == "Battlemasters" or n:find(" Trainer$") ~= nil)
     end
     function GT.isDungeon(id)
         GT.dtype = GT.dtype or {}
@@ -7577,7 +7578,7 @@ do
     local function key(ix, iy) return ix .. ":" .. iy end
     function GT.learn()
         local c, x, y = GT.here()
-        if not (c and x) then GT.lastCell = nil return end
+        if not (c and x) then GT.lastPt = nil return end
         -- v249 the way from one map to the next: where you stood when you left a map, and where you came in
         local taxi = false; pcall(function() taxi = UnitOnTaxi("player") end)
         local nowT = GetTime()
@@ -7602,25 +7603,46 @@ do
         end
         GT.lastPos = { id = c.id, x = x, y = y, t = nowT }
         pcall(GT.noteRide, c, x, y, taxi, fast, nowT)
-        if taxi or fast then GT.lastCell = nil; GT.fallT0 = nil; GT.fallSteps = nil return end   -- (map positions are level: a fall itself is never "fast")
+        if taxi or fast then GT.lastPt = nil; GT.fallT0 = nil; GT.fallSteps = nil return end   -- (map positions are level: a fall itself is never "fast")
         local swim = false
         pcall(function() swim = IsSwimming and IsSwimming() or false end)
         local left = (GT.lastMap and GT.lastMap.id ~= c.id and nowT - GT.lastMap.t < 12) and GT.lastMap or nil
-        local prevCell = GT.lastCell
-        if left then prevCell = nil end
-        local ix, iy = math.floor(x * w / CELL), math.floor(y * h / CELL)
-        local k = key(ix, iy)
         -- v241 (user: "can we detect elevation changes ... I have very bad depth perception", "if it is a ramp, the line hue color changes"): the height,
         -- if this game gives it to add-ons (DB._goto.zLook says)
         local z
         pcall(function() local _, _, zz = UnitPosition("player"); z = zz end)
+        if z == 0 then z = nil end
         local falling = IsFalling and IsFalling() or false
         -- v302 a DROP is a fall of a second or more (about 10 yards; a jump is shorter), timed from leaving the ground to landing. The steps taken
         -- while in the air are kept until you land, and only then marked as a drop (a way down only), or as ordinary steps after a jump.
         if falling and not GT.fallT0 then GT.fallT0 = nowT; GT.fallSteps = {} end
         local landed = (not falling) and GT.fallT0
-        local inTown = GT.townAt(c.id, GT.subNow(), sharedDb()) ~= nil   -- v242 (from VCF 315) walkways are learned in towns and dungeons only
-        if not inTown then prevCell = nil end
+        local inTown = GT.townAt(c.id, GT.subNow(), sharedDb()) ~= nil   -- v315) walkways are learned in towns and dungeons only
+        -- v317 WALKED LINES (user, 2026-12-10: "throw out known pathing. keep the locations for the npcs and such but we need to rework this pathing in a
+        -- better way. it needs to be precise as the capital cities and dungeons will be and are intentionally maze-like"; "a 4 square sized donut still has a
+        -- hole in the middle"). The 4-yard squares are gone, and so is everything learned with them (the old 'walk' data is no longer read; it is not deleted).
+        -- Now: while you move freely, a BREADCRUMB about every yard, at the exact position the game gives. Two breadcrumbs are joined only because you
+        -- walked from one to the other, so two corridors side by side never join. A breadcrumb that lands within a yard of a known one (at the same height)
+        -- merges into it and their positions are AVERAGED, so walking a way again makes it more exact. SUCCESS MOMENTUM: a stretch where you are pushing on
+        -- but barely moving (against a wall, stuck on a pole) drops nothing; the line breaks there unless it is under 3 yards.
+        local X, Y = x * w, y * h
+        local L = GT.lastPt
+        if left or not inTown or (L and L.id ~= c.id) then L = nil; GT.lastPt = nil end
+        local dt = (GT.learnT and nowT - GT.learnT < 0.5) and (nowT - GT.learnT) or 0
+        GT.learnT = nowT
+        local crumb = false
+        if inTown and not L then
+            L = { id = c.id, X = X, Y = Y, exp = 0, pid = setmetatable({}, { __mode = "k" }) }; GT.lastPt = L; crumb = true
+        elseif L then
+            local v = 0; pcall(function() v = GetUnitSpeed("player") or 0 end)
+            L.exp = L.exp + v * dt   -- how far your speed says you went since the last breadcrumb
+            local d = math.sqrt((X - L.X) ^ 2 + (Y - L.Y) ^ 2)
+            if d >= 1 then
+                if falling or L.exp <= 0 or d / L.exp >= 0.7 then crumb = true
+                else L.blocked = true end   -- pushing, barely moving: nothing learned from this stretch
+                L.X, L.Y, L.exp = X, Y, 0
+            end
+        end
         writeAll(function()
             GT.noteMap(c)
             if left then
@@ -7628,45 +7650,126 @@ do
                 ex[left.id] = ex[left.id] or {}; ex[left.id][c.id] = { left.x, left.y }
                 ex[c.id] = ex[c.id] or {}; ex[c.id][left.id] = { x, y }
             end
-            if not inTown then return end
-            local wk = db().walk[c.id] or { cells = {}, steps = {}, n = 0 }; db().walk[c.id] = wk
-            if not wk.cells[k] then
-                if wk.n >= 60000 then return end   -- v305 (was 8000, set for the capitals only: The Barrens and Durotar were full and learned nothing new)
-                wk.cells[k] = true; wk.n = wk.n + 1
+            if not crumb then return end
+            local tb = GT.writing
+            -- v321 ONE SHARED MAP (user, 2026-11-30: "the data goes into a pool they can all go into if they chose to, or they can ignore it and only uncover
+            -- bits as they explore"; 2026-12-10: "THERE IS ONLY THE SHARED MAP AND WHETHER OR NOT A PLAYER UNHIDES THE PARTS THEY HAVE WALKED"): a character's
+            -- own record no longer gets a copy of the walk, only the numbers of the shared points it has walked (for SHOW AS I GO). The pool is written first.
+            if tb ~= sharedDb() then
+                local sid = L.pid[sharedDb()]
+                if sid then
+                    local se = tb.seen or {}; tb.seen = se
+                    local s1 = se[c.id] or {}; se[c.id] = s1
+                    if not s1[sid] then
+                        s1[sid] = true
+                        local pm = sharedDb().lines and sharedDb().lines[c.id]
+                        if pm then GT.lver[pm] = (GT.lver[pm] or 0) + 1 end
+                    end
+                end
+                return
             end
-            local zl = db().zLook or { seen = 0, real = 0 }; db().zLook = zl
-            zl.seen = zl.seen + 1
-            if type(z) == "number" and z ~= 0 then
+            local ln = db().lines or {}; db().lines = ln
+            local m = ln[c.id] or { p = {}, e = {}, n = 0 }; ln[c.id] = m
+            if z then
+                local zl = db().zLook or { seen = 0, real = 0 }; db().zLook = zl
                 zl.real = zl.real + 1; zl.min = math.min(zl.min or z, z); zl.max = math.max(zl.max or z, z)
-                wk.z = wk.z or {}; local qz = wk.z[k] or { 0, 0 }; if qz[2] < 50 then qz[1], qz[2] = qz[1] + z, qz[2] + 1 end; wk.z[k] = qz
             end
-            local last = prevCell
-            if last and last.id == c.id and last.k ~= k and math.abs(last.ix - ix) <= 3 and math.abs(last.iy - iy) <= 3 then
-                local a, b = last.k, k
-                wk.steps[a] = wk.steps[a] or {}; wk.steps[a][b] = true
-                wk.steps[b] = wk.steps[b] or {}; wk.steps[b][a] = true
-                local uk = (a < b) and (a .. ">" .. b) or (b .. ">" .. a)
-                if falling or last.falling then
-                    if GT.fallSteps and GT.writing == sharedDb() then GT.fallSteps[#GT.fallSteps + 1] = { c.id, a, b } end
-                elseif wk.drop then wk.drop[a .. ">" .. b] = nil; wk.drop[b .. ">" .. a] = nil end   -- walked on foot both ways: not a drop after all
-                -- v302 swum: a step taken swimming is marked as water, so GO TO can offer an all-on-land way. Walked on foot later, it is not water.
-                if swim or last.swim then wk.swim = wk.swim or {}; wk.swim[uk] = true
-                elseif wk.swim then wk.swim[uk] = nil end
-                -- v302 how often each step is walked (up to 50): of two ways about as long, the one you use wins
-                wk.use = wk.use or {}
-                if (wk.use[uk] or 0) < 50 then wk.use[uk] = (wk.use[uk] or 0) + 1 end
+            local id = GT.linePoint(m, X, Y, z, w, h, L.pid[tb])
+            local prev = L.pid[tb]
+            L.pid[tb] = id
+            if not (id and prev and prev ~= id) then return end
+            local a, b = m.p[prev], m.p[id]
+            if not (a and b) then return end
+            local gap = math.sqrt((a[1] * w - b[1] * w) ^ 2 + (a[2] * h - b[2] * h) ^ 2)
+            if gap > (L.blocked and 3 or 4) then return end   -- a blocked stretch or a jump across: not a known way
+            m.e[prev] = m.e[prev] or {}; m.e[id] = m.e[id] or {}
+            local use = math.min(50, (m.e[prev][id] or 0) + 1)
+            if use == 1 then GT.lver[m] = (GT.lver[m] or 0) + 1 end   -- a new link: routes are searched again
+            m.e[prev][id] = use; m.e[id][prev] = use   -- v302 how often each link is walked: of two ways about as long, the one you use wins
+            local lo, hi = math.min(prev, id), math.max(prev, id)
+            local uk = lo .. ":" .. hi
+            if falling or L.wasFalling then
+                if GT.fallSteps then GT.fallSteps[#GT.fallSteps + 1] = { m, prev, id } end
+            elseif m.drop then m.drop[prev .. ">" .. id] = nil; m.drop[id .. ">" .. prev] = nil end   -- walked on foot: not a drop after all
+            -- v302 swum: a step taken swimming is marked as water, so GO TO can offer an all-on-land way. Walked on foot later, it is not water.
+            if swim then m.swim = m.swim or {}; m.swim[uk] = true
+            elseif m.swim then m.swim[uk] = nil end
+        end)
+        if crumb and L then L.blocked = nil; L.wasFalling = falling end
+        if landed then
+            if GT.fallSteps and nowT - GT.fallT0 >= 1.0 then
+                for _, st in ipairs(GT.fallSteps) do st[1].drop = st[1].drop or {}; st[1].drop[st[2] .. ">" .. st[3]] = true end
             end
-            if landed and GT.fallSteps and nowT - GT.fallT0 >= 1.0 then
-                for _, st in ipairs(GT.fallSteps) do
-                    local wd = db().walk[st[1]]
-                    if wd then wd.drop = wd.drop or {}; wd.drop[st[2] .. ">" .. st[3]] = true end
+            GT.fallT0 = nil; GT.fallSteps = nil
+        end
+        GT.lastMap = { id = c.id, x = x, y = y, t = nowT }
+    end
+    -- v317 a breadcrumb into a map's walked lines: merged (and averaged) into a known one within a yard at the same height, else a new one. Returns its number.
+    -- The quick lookup (2-yard buckets) is built when first needed and never saved.
+    GT.lidx = setmetatable({}, { __mode = "k" })
+    GT.lver = setmetatable({}, { __mode = "k" })
+    GT.rc = setmetatable({}, { __mode = "k" })     -- the last search per map's lines (the search from the place does not depend on where you stand)
+    function GT.lineIndex(m, w, h)   -- 2-yard buckets of a map's points, built once and kept up to date by GT.linePoint
+        local ix = GT.lidx[m]
+        if not ix then
+            ix = {}; GT.lidx[m] = ix
+            for i, q in pairs(m.p) do local k = math.floor(q[1] * w / 2) .. ":" .. math.floor(q[2] * h / 2); ix[k] = ix[k] or {}; ix[k][i] = true end
+        end
+        return ix
+    end
+    function GT.linePoint(m, X, Y, z, w, h, prev)
+        local ix = GT.lineIndex(m, w, h)
+        local bx, by = math.floor(X / 2), math.floor(Y / 2)
+        local best, bd
+        for ax = bx - 1, bx + 1 do for ay = by - 1, by + 1 do
+            for i in pairs(ix[ax .. ":" .. ay] or {}) do
+                local q = m.p[i]
+                local d = (q[1] * w - X) ^ 2 + (q[2] * h - Y) ^ 2
+                if d <= 1 and (not z or not q[4] or math.abs(q[4] - z) < 3) and (not bd or d < bd) then best, bd = i, d end
+            end
+        end end
+        -- v322 SAME PATH WITHIN 2 YARDS (user, 2026-12-10: "just rely on same path used x times and it becomes the path to use", "sure 3"): when you are
+        -- walking along a known line (the point you just passed, or one or two links on from it) and pass within 2 yards of it, the walk counts as that
+        -- line again, so a path you follow (MapWise's route, for one) adds up instead of leaving a second line beside the first. Only along the line you are
+        -- on: a corridor behind a wall is not linked to it close by, so it is never merged.
+        if not best and prev and m.p[prev] then
+            local cand = { }
+            for j in pairs(m.e[prev] or {}) do cand[j] = true; for k2 in pairs(m.e[j] or {}) do cand[k2] = true end end
+            cand[prev] = nil
+            local fd
+            for i in pairs(cand) do
+                local q = m.p[i]
+                if q then
+                    local d = (q[1] * w - X) ^ 2 + (q[2] * h - Y) ^ 2
+                    if d <= 4 and (not z or not q[4] or math.abs(q[4] - z) < 3) and (not fd or d < fd) then best, fd = i, d end
                 end
             end
-        end)
-        if landed then GT.fallT0 = nil; GT.fallSteps = nil end
-        GT.lastMap = { id = c.id, x = x, y = y, t = nowT }
-        GT.lastCell = inTown and { id = c.id, k = k, ix = ix, iy = iy, falling = falling, swim = swim } or nil
+            if best then
+                local pq = m.p[prev]
+                if (pq[1] * w - X) ^ 2 + (pq[2] * h - Y) ^ 2 < fd then return prev end   -- still nearer the point you just passed
+            end
+        end
+        if best then
+            local q = m.p[best]
+            local ok = math.floor(q[1] * w / 2) .. ":" .. math.floor(q[2] * h / 2)
+            local n = q[3] or 1
+            q[1] = (q[1] * n + X / w) / (n + 1); q[2] = (q[2] * n + Y / h) / (n + 1)
+            if z then q[4] = q[4] and (q[4] * n + z) / (n + 1) or z end
+            q[3] = math.min(n + 1, 50)
+            local nk = math.floor(q[1] * w / 2) .. ":" .. math.floor(q[2] * h / 2)
+            if nk ~= ok then if ix[ok] then ix[ok][best] = nil end; ix[nk] = ix[nk] or {}; ix[nk][best] = true end
+            return best
+        end
+        if m.n >= 40000 then return nil end
+        m.n = m.n + 1
+        m.p[m.n] = { X / w, Y / h, 1, z }
+        GT.lver[m] = (GT.lver[m] or 0) + 1
+        local k = bx .. ":" .. by; ix[k] = ix[k] or {}; ix[k][m.n] = true
+        return m.n
     end
+    -- v322 (user, 2026-12-10, after the pros and cons): old lines are NOT deleted. A cleanup was built and tested: it cut through the maze wall (the
+    -- game gives add-ons no walls, so an old sloppy line and a corridor behind a thin wall look the same). Settled paths (walked 3 times) cost half of
+    -- anything walked once, so old lines lose and never lead you; and lines are learned only in towns and dungeons, so the file stops growing.
     -- v302 LINKS: a flight, zeppelin or boat you took, kept as a link between the two stops (both ways: flight masters, zeppelins and boats go back and
     -- forth). GO TO plans with them across maps, one link after another (A to B, then B to C).
     -- A flight is from where the flight path starts to where it ends. A zeppelin or boat is from the learned Zeppelin or Boat spot you stood at (within
@@ -7746,7 +7849,7 @@ do
         ["Gryphon Master"] = "Flight Master", ["Hippogryph Master"] = "Flight Master", ["Bat Handler"] = "Flight Master", ["Stable Master"] = "Stable Master",
         ["Battlemaster"] = "Battlemasters", ["Guild Master"] = "Guild Master", ["Weapon Master"] = "Weapon Master",
         ["Zeppelin Master"] = "Zeppelin", ["Harbor Master"] = "Boat", ["Harbormaster"] = "Boat", ["Ferryman"] = "Boat" }
-    function GT.learnPlace(name, quiet, who)
+    function GT.learnPlace(name, quiet, who, own)   -- v316 own: a mark the player named themselves (hot and cold leads to these)
         local c, x, y = GT.here()
         if not (c and x and type(name) == "string" and name ~= "") then return end
         local s = db().spots; s[c.id] = s[c.id] or {}
@@ -7756,10 +7859,10 @@ do
         if type(sub) ~= "string" or sub == "" or sub == c.name then sub = nil end
         for _, q in ipairs(l) do
             local w, h = GT.size(c.id)
-            if math.sqrt(((q[1] - x) * w) ^ 2 + ((q[2] - y) * h) ^ 2) < 15 then q[1], q[2] = x, y; q.sub = sub or q.sub; q.who = who or q.who; s[c.id][name] = l; return end   -- the same one: the newest spot
+            if math.sqrt(((q[1] - x) * w) ^ 2 + ((q[2] - y) * h) ^ 2) < 15 then q[1], q[2] = x, y; q.sub = sub or q.sub; q.who = who or q.who; q.own = own or q.own; s[c.id][name] = l; return end   -- the same one: the newest spot
         end
         if #l >= 50 then table.remove(l, 1) end   -- v305 (was 5: a zone with more mailboxes than that forgot the oldest)
-        l[#l + 1] = { x, y, sub = sub, who = who }; s[c.id][name] = l
+        l[#l + 1] = { x, y, sub = sub, who = who, own = own or nil }; s[c.id][name] = l
         if not GT.toldNew then GT.toldNew = {} end
         if not quiet and not GT.toldNew[c.id .. name] then GT.toldNew[c.id .. name] = true; pcall(say1, "go to learned: the " .. name .. " of " .. c.name) end
     end
@@ -8050,77 +8153,292 @@ do
         GT.learnKind = function(...) writeAll(lk, ...) end
         GT.learnArea = function(...) writeAll(la, ...) end
     end
-    local function cellXY(k) local a, b = k:match("^(%-?%d+):(%-?%d+)$"); return tonumber(a), tonumber(b) end
-    local function nearest(wk, ix, iy, maxCells)
-        local best, bd
-        for k in pairs(wk.steps) do
-            local a, b = cellXY(k)
-            local d = (a - ix) ^ 2 + (b - iy) ^ 2
-            if d <= maxCells * maxCells and (not bd or d < bd) then best, bd = k, d end
-        end
-        return best
-    end
-    -- the route: learned steps from the cell nearest you to the cell nearest the place (A*), else a straight line; points in map x, y
+    -- v317 the route along WALKED LINES: searched outward from the known point nearest the place, through every link you walked, so the start is always a
+    -- point that really connects (the one you stand on when it is known, else the nearest within 100 yards). The way is drawn through the exact averaged
+    -- points; straight stretches are thinned to their ends (within a quarter yard), every corner is kept exactly.
     -- v302 avoid: the ALL-ON-LAND way (no drop, no swim), offered when the best way has one; the third answer says what the way found has
     function GT.route(id, px, py, tx, ty, avoid)
         local w, h = GT.size(id)
         local has = {}
-        local wk = db().walk[id]
+        local m, vis
+        if not GT.noLearn() and GT.ownMap() then   -- v321 SHOW AS I GO: the shared map, only the points this character has walked
+            local o = ownDb()
+            m = sharedDb().lines and sharedDb().lines[id]
+            vis = (o and o.seen and o.seen[id]) or {}
+        else
+            m = db().lines and db().lines[id]
+        end
         local pts = { { px, py } }
         local rough = true
-        if wk and next(wk.steps) then
-            local s = nearest(wk, math.floor(px * w / CELL), math.floor(py * h / CELL), 25)   -- v309 (user: "looking 100 yards is good"): a player out hunting finds the way back to a road (was 16 yards)
-            local g = nearest(wk, math.floor(tx * w / CELL), math.floor(ty * h / CELL), 6)
-            if s and g then
-                local gx, gy = cellXY(g)
-                local open, came, cost, seen = { [s] = true }, {}, { [s] = 0 }, 0
-                local function est(k) local a, b = cellXY(k); return math.sqrt((a - gx) ^ 2 + (b - gy) ^ 2) end
-                while next(open) and seen < 20000 do
-                    local cur, cf
-                    for k in pairs(open) do local f = cost[k] + est(k); if not cf or f < cf then cur, cf = k, f end end
-                    if cur == g then break end
-                    open[cur] = nil; seen = seen + 1
-                    local ca, cb = cellXY(cur)
-                    for n in pairs(wk.steps[cur] or {}) do
-                        local na, nb = cellXY(n)
-                        -- v302 (user: "I want the pathing to learn more about what a good path is"; "not just loop because I was looping the time I searched
-                        -- for the place ... these paths are upgrading as they are learned"): the route is the SHORTEST way through everything walked, so a search
-                        -- loop is only followed while it is the only known way, and a shorter way replaces it the first time you walk it. A step walked once
-                        -- costs a quarter more than one walked often, so of two ways about as long, the one you use wins. Back UP a drop you only ever came down costs 1000 times: used only if
-                        -- there is no other way at all (25 times was tested and still lost to a 220-yard way round).
-                        local len = math.sqrt((na - ca) ^ 2 + (nb - cb) ^ 2)
-                        local uk = (cur < n) and (cur .. ">" .. n) or (n .. ">" .. cur)
-                        local used = (wk.use and wk.use[uk]) or 1
-                        local m = 1 + 0.25 / used
-                        if wk.drop and wk.drop[n .. ">" .. cur] and not wk.drop[cur .. ">" .. n] then m = 1000 end
-                        local skip = avoid and ((wk.drop and (wk.drop[n .. ">" .. cur] or wk.drop[cur .. ">" .. n])) or (wk.swim and wk.swim[uk]))
-                        local nc = cost[cur] + len * m
-                        if not skip and (not cost[n] or nc < cost[n]) then cost[n] = nc; came[n] = cur; open[n] = true end
+        local alt   -- v321 the hop way, when there is one (drawn only)
+        if m and m.n > 0 then
+            local P, E = m.p, m.e
+            local PX, PY, TX, TY = px * w, py * h, tx * w, ty * h
+            -- v317 efficient: the search from the place is kept and used again while the lines have not changed (or for 10 seconds while you are learning)
+            local key = string.format("%.5f:%.5f:%s", tx, ty, avoid and "1" or "0") .. (vis and ":own" or "")
+            local C = GT.rc[m]
+            local ver = GT.lver[m] or 0
+            local now = GetTime()
+            local cost, nxt, done, g, gd
+            if C and C.key == key and (C.ver == ver or now - C.at < 10) then cost, nxt, done, g = C.cost, C.nxt, C.done, C.g end
+            if not g then
+                for i, q in pairs(P) do
+                    if E[i] and (not vis or vis[i]) then local b = (q[1] * w - TX) ^ 2 + (q[2] * h - TY) ^ 2; if b <= 576 and (not gd or b < gd) then g, gd = i, b end end
+                end
+            end
+            -- v323 GAPS (user, 2026-12-11: "takes me as far as it can, okay, then why not straight line to the closest place that reconnects to a line
+            -- that leads to destination?", preferred over aiming anywhere within 24 yards: "which is just losing accuracy"). The search runs on walked lines
+            -- only. Only when none of them joins you to the place, it runs again allowing GAPS: the shortest straight piece (30 yards at most) between two walked
+            -- ways that are not joined at all. A guessed yard costs ten walked yards, so it guesses as little as it can. Inside one walked way nothing is ever
+            -- crossed, so a maze stays a maze. Gap pieces are drawn in the guess colour.
+            local function search(GAP)
+                -- Dijkstra from the place outward (a small heap). The cost of each link is in the direction you would walk it (toward the place).
+                local cost, nxt, done = { [g] = 0 }, {}, {}
+                local H = { g }
+                local function push(i) H[#H + 1] = i; local k = #H; while k > 1 do local pk = math.floor(k / 2); if cost[H[pk]] <= cost[H[k]] then break end; H[pk], H[k] = H[k], H[pk]; k = pk end end
+                local function pop()
+                    local top = H[1]; local last = table.remove(H); if #H == 0 then return top end
+                    H[1] = last; local k = 1
+                    while true do
+                        local l, r, s = 2 * k, 2 * k + 1, k
+                        if H[l] and cost[H[l]] < cost[H[s]] then s = l end
+                        if H[r] and cost[H[r]] < cost[H[s]] then s = r end
+                        if s == k then break end
+                        H[s], H[k] = H[k], H[s]; k = s
+                    end
+                    return top
+                end
+                local pops = 0
+                while #H > 0 and pops < 60000 do
+                    local cur = pop(); pops = pops + 1
+                    if not done[cur] then
+                        done[cur] = true
+                        local cq = P[cur]
+                        for n, use in pairs(E[cur] or {}) do
+                            local nq = P[n]
+                            if nq and not done[n] and (not vis or vis[n]) then
+                                -- you walk n -> cur. v302: a link walked once costs a quarter more than one walked often; back UP a drop you only ever came down
+                                -- costs 1000 times (used only if there is no other way at all)
+                                local len = math.sqrt(((nq[1] - cq[1]) * w) ^ 2 + ((nq[2] - cq[2]) * h) ^ 2)
+                                -- v322 SETTLED: a link walked 3 times or more is the path to use; walked twice costs half again, once costs double
+                                local mul = (use >= 3) and 1 or ((use == 2) and 1.5 or 2)
+                                local dr = m.drop
+                                if dr and dr[cur .. ">" .. n] and not dr[n .. ">" .. cur] then mul = 1000 end
+                                local uk = math.min(n, cur) .. ":" .. math.max(n, cur)
+                                local skip = avoid and ((dr and (dr[cur .. ">" .. n] or dr[n .. ">" .. cur])) or (m.swim and m.swim[uk]))
+                                local nc = cost[cur] + len * mul
+                                if not skip and (not cost[n] or nc < cost[n]) then cost[n] = nc; nxt[n] = cur; push(n) end
+                            end
+                        end
+                        for n, len in pairs(GAP and GAP[cur] or {}) do   -- v323 a gap between two walked ways: a guessed yard costs ten walked ones
+                            if not done[n] then
+                                local nc = cost[cur] + len * 10
+                                if not cost[n] or nc < cost[n] then cost[n] = nc; nxt[n] = cur; push(n) end
+                            end
+                        end
                     end
                 end
-                if cost[g] then
-                    local chain, k = {}, g
-                    while k do table.insert(chain, 1, k); k = came[k] end
-                    for j = 1, #chain - 1 do
-                        local a, b = chain[j], chain[j + 1]
-                        if wk.drop and wk.drop[a .. ">" .. b] then has.drop = true end
-                        if wk.swim and wk.swim[(a < b) and (a .. ">" .. b) or (b .. ">" .. a)] then has.swim = true end
-                        local a1, b1 = cellXY(a); local a2, b2 = cellXY(b); has.len = (has.len or 0) + math.sqrt((a2 - a1) ^ 2 + (b2 - b1) ^ 2) * CELL
+                return cost, nxt, done
+            end
+            if g and not done then
+                cost, nxt, done = search(nil)
+                GT.rc[m] = { key = key, ver = ver, at = now, cost = cost, nxt = nxt, done = done, g = g }
+            end
+            if g and done and not (C and C.key == key and C.gap ~= nil and C.cost == cost) then
+                -- does the walked way nearest you (within 100 yards) lead to the place? (no walked way near you at all: nothing to join)
+                local ix = GT.lineIndex(m, w, h)
+                local bx, by = math.floor(PX / 2), math.floor(PY / 2)
+                local p0, pd
+                for rr = 0, 50 do
+                    if pd and (rr - 1) * 2 > math.sqrt(pd) then break end
+                    for ax = bx - rr, bx + rr do
+                        for ay = by - rr, by + rr do
+                            if rr == 0 or ax == bx - rr or ax == bx + rr or ay == by - rr or ay == by + rr then
+                                for i2 in pairs(ix[ax .. ":" .. ay] or {}) do
+                                    if E[i2] and (not vis or vis[i2]) then
+                                        local q = P[i2]; local a2 = (q[1] * w - PX) ^ 2 + (q[2] * h - PY) ^ 2
+                                        if a2 <= 10000 and (not pd or a2 < pd) then p0, pd = i2, a2 end
+                                    end
+                                end
+                            end
+                        end
                     end
-                    local step = math.max(1, math.floor(#chain / 60))   -- at most about 60 corners drawn
-                    for i = 1, #chain, step do
-                        local a, b = cellXY(chain[i]); local q = { (a + 0.5) * CELL / w, (b + 0.5) * CELL / h }
-                        local zq = wk.z and wk.z[chain[i]]; if zq and zq[2] > 0 then q.z = zq[1] / zq[2] end
-                        local nk = chain[math.min(#chain, i + step)]
-                        if wk.drop then for j = i, math.min(#chain - 1, i + step - 1) do if wk.drop[chain[j] .. ">" .. chain[j + 1]] then q.drop = true end end end
-                        q.k = chain[i]; pts[#pts + 1] = q
+                end
+                local near = (not p0) or done[p0]
+                local R = GT.rc[m]
+                if not near then
+                    -- the walked ways, each its own group (the ones you may see, in SHOW AS I GO)
+                    local grp, sizes, gn = {}, {}, 0
+                    for i2 in pairs(P) do
+                        if E[i2] and (not vis or vis[i2]) and not grp[i2] then
+                            gn = gn + 1; grp[i2] = gn; local st, cnt = { i2 }, 0
+                            while #st > 0 do
+                                local a = table.remove(st); cnt = cnt + 1
+                                for b in pairs(E[a] or {}) do if P[b] and not grp[b] and (not vis or vis[b]) then grp[b] = gn; st[#st + 1] = b end end
+                            end
+                            sizes[gn] = cnt
+                        end
                     end
+                    local big, bs = nil, -1
+                    for k2, n2 in pairs(sizes) do if n2 > bs then big, bs = k2, n2 end end
+                    -- for every two ways, their closest two points within 30 yards (found from the smaller ways, so it stays cheap)
+                    local best = {}
+                    for i2, gi in pairs(grp) do
+                        if gi ~= big then
+                            local q = P[i2]
+                            local qx, qy = q[1] * w, q[2] * h
+                            local cx, cy = math.floor(qx / 2), math.floor(qy / 2)
+                            for ax = cx - 15, cx + 15 do
+                                for ay = cy - 15, cy + 15 do
+                                    for j2 in pairs(ix[ax .. ":" .. ay] or {}) do
+                                        local gj = grp[j2]
+                                        if gj and gj ~= gi then
+                                            local r = P[j2]
+                                            local d = math.sqrt((r[1] * w - qx) ^ 2 + (r[2] * h - qy) ^ 2)
+                                            if d <= 30 and (not q[4] or not r[4] or math.abs(q[4] - r[4]) < 10) then
+                                                local pk = math.min(gi, gj) .. ":" .. math.max(gi, gj)
+                                                if not best[pk] or d < best[pk][3] then best[pk] = { i2, j2, d } end
+                                            end
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                    local GAP, any = {}, false
+                    for _, b in pairs(best) do
+                        local a2, b2, d = b[1], b[2], math.max(b[3], 0.1)
+                        GAP[a2] = GAP[a2] or {}; GAP[b2] = GAP[b2] or {}
+                        GAP[a2][b2] = d; GAP[b2][a2] = d; any = true
+                    end
+                    if any then
+                        cost, nxt, done = search(GAP)
+                        if R then R.cost, R.nxt, R.done, R.gap = cost, nxt, done, GAP end
+                    elseif R then R.gap = false end
+                elseif R then R.gap = R.gap or false end
+            end
+            if g and done then
+                -- v320 THE START: where you join the way. Of the known points within 1.5 yards of you, the one nearest the place (so a corner is never cut by
+                -- more than that); else the nearest known point within 100 yards. ALWAYS ALONG WALKED LINES (user, 2026-12-10, choosing this over a hop to a
+                -- nearby road: "the loops was likely on an uncommon path and I only ended up there because of BAD directions"): no hop across ground nobody
+                -- walked, so a maze stays a maze (a hop allowed everywhere went through a 2.5-yard wall in the test).
+                -- Only the points near you are looked at (rings of 2-yard buckets), so this is cheap enough to do every yard you move.
+                local s, sd
+                local ix = GT.lineIndex(m, w, h)
+                local bx, by = math.floor(PX / 2), math.floor(PY / 2)
+                local function ring(rr, fn)
+                    for ax = bx - rr, bx + rr do
+                        for ay = by - rr, by + rr do
+                            if rr == 0 or ax == bx - rr or ax == bx + rr or ay == by - rr or ay == by + rr then
+                                for i in pairs(ix[ax .. ":" .. ay] or {}) do if done[i] then local q = P[i]; fn(i, (q[1] * w - PX) ^ 2 + (q[2] * h - PY) ^ 2) end end
+                            end
+                        end
+                    end
+                end
+                local nc
+                for rr = 0, 1 do ring(rr, function(i, a) if a <= 2.25 and (not nc or cost[i] < nc) then s, nc = i, cost[i] end end) end
+                if not s then
+                    for rr = 0, 50 do
+                        if sd and (rr - 1) * 2 > math.sqrt(sd) then break end
+                        ring(rr, function(i, a) if a <= 10000 and (not sd or a < sd) then s, sd = i, a end end)
+                    end
+                end
+                -- v321 THE HOP (user, 2026-12-10: "why not show me fucking both in differrent highly contrasted from one another colours?", then "I want it red but
+                -- it should be changeable! consistent with the rest of the fucking app!"): when a point of another walked way within 15 yards of you saves more than
+                -- 10 yards plus three times the hop to it, that way is drawn too, in its own colour (the hop colour, a picker in the Control Panel), from you across
+                -- the hop to where it joins the safe way. It crosses ground nobody walked and may cross a wall, so it is only shown: the tings, the glow and the
+                -- distance follow the safe way.
+                local hop
+                if s and nc then
+                    local fs
+                    for rr = 0, 8 do
+                        ring(rr, function(i, a)
+                            if a <= 225 and i ~= s then local sc = cost[i] + 3 * math.sqrt(a) + 10; if sc < nc and (not fs or sc < fs) then hop, fs = i, sc end end
+                        end)
+                    end
+                end
+                -- v320 the drawn way is built once per route and kept: while you walk along it, the way from where you join it is just the rest of it
+                local C2 = GT.rc[m]
+                local function build(s0, slot)
+                    local Bt = C2 and C2[slot]
+                    if Bt and Bt.pos[s0] then return Bt end
+                    local chain, k = {}, s0
+                    while k do chain[#chain + 1] = k; k = nxt[k] end
+                    local pos, cum, sdrop, sswim = {}, { 0 }, {}, {}
+                    for jj = 1, #chain do pos[chain[jj]] = jj end
+                    for jj = 1, #chain - 1 do
+                        local a, b = chain[jj], chain[jj + 1]
+                        cum[jj + 1] = cum[jj] + math.sqrt(((P[b][1] - P[a][1]) * w) ^ 2 + ((P[b][2] - P[a][2]) * h) ^ 2)
+                    end
+                    local dr, sw = false, false
+                    for jj = #chain - 1, 1, -1 do
+                        local a, b = chain[jj], chain[jj + 1]
+                        if m.drop and m.drop[a .. ">" .. b] then dr = true end
+                        if m.swim and m.swim[math.min(a, b) .. ":" .. math.max(a, b)] then sw = true end
+                        sdrop[jj], sswim[jj] = dr, sw
+                    end
+                    -- thin the straight stretches (Douglas-Peucker, a quarter yard): every corner stays where you really turned; drops kept
+                    local isDrop = {}
+                    if m.drop then for jj = 1, #chain - 1 do if m.drop[chain[jj] .. ">" .. chain[jj + 1]] then isDrop[jj] = true; isDrop[jj + 1] = true end end end
+                    for jj = 1, #chain - 1 do if not (E[chain[jj]] and E[chain[jj]][chain[jj + 1]]) then isDrop[jj] = true; isDrop[jj + 1] = true end end   -- v323 gap ends kept
+                    local keep = { [1] = true, [#chain] = true }
+                    local function thin(i1, j1)
+                        if j1 <= i1 + 1 then return end
+                        local ax, ay = P[chain[i1]][1] * w, P[chain[i1]][2] * h
+                        local dx, dy = P[chain[j1]][1] * w - ax, P[chain[j1]][2] * h - ay
+                        local ll = math.sqrt(dx * dx + dy * dy)
+                        local far, fd = nil, 0.25
+                        for k2 = i1 + 1, j1 - 1 do
+                            local q = P[chain[k2]]
+                            local qx, qy = q[1] * w - ax, q[2] * h - ay
+                            local dd = isDrop[k2] and 99 or ((ll > 0.01) and math.abs(qx * dy - qy * dx) / ll or math.sqrt(qx * qx + qy * qy))
+                            if dd > fd then far, fd = k2, dd end
+                        end
+                        if far then keep[far] = true; thin(i1, far); thin(far, j1) end
+                    end
+                    thin(1, #chain)
+                    local kept = {}
+                    for jj = 1, #chain do if keep[jj] then kept[#kept + 1] = jj end end
+                    Bt = { chain = chain, pos = pos, cum = cum, sdrop = sdrop, sswim = sswim, kept = kept }
+                    if C2 then C2[slot] = Bt end
+                    return Bt
+                end
+                local function emit(Bt, j0, upto, out)   -- the kept points from j0 on (to upto), into out
+                    local chain = Bt.chain
+                    local function add(jj)
+                        local q0 = P[chain[jj]]
+                        local q = { q0[1], q0[2], z = q0[4], k = chain[jj] }
+                        if m.drop and chain[jj + 1] and m.drop[chain[jj] .. ">" .. chain[jj + 1]] then q.drop = true end
+                        if chain[jj + 1] and not (E[chain[jj]] and E[chain[jj]][chain[jj + 1]]) then q.gap = true end   -- v323 a gap: guessed
+                        out[#out + 1] = q
+                    end
+                    add(j0)
+                    for _, jj in ipairs(Bt.kept) do if jj > j0 and jj < upto then add(jj) end end
+                    if upto <= #chain then add(upto) end
+                end
+                if s then
+                    local Bt = build(s, "built")
+                    local j0 = Bt.pos[s]
+                    has.len = Bt.cum[#Bt.chain] - Bt.cum[j0]
+                    has.drop = Bt.sdrop[j0] or nil; has.swim = Bt.sswim[j0] or nil
+                    emit(Bt, j0, #Bt.chain + 1, pts)
                     rough = false
+                    if hop then
+                        local hb = build(hop, "hopB")
+                        local h0, join = hb.pos[hop], nil
+                        for jj = h0, #hb.chain do local mp0 = Bt.pos[hb.chain[jj]]; if mp0 and mp0 >= j0 then join = jj break end end
+                        if join then
+                            alt = { { px, py } }
+                            if join > h0 then emit(hb, h0, join, alt)
+                            else local q0 = P[hop]; alt[2] = { q0[1], q0[2], k = hop } end   -- the hop lands on the safe way itself, further along (it skips a loop)
+                            for _, q in ipairs(alt) do q.hop = true end
+                        end
+                    end
                 end
             end
         end
         pts[#pts + 1] = { tx, ty }
-        return pts, rough, has
+        return pts, rough, has, alt
     end
     -- v261 (user, 2026-11-30: "exploration first ... IF the player has questie enabled, then anything GO TO can't find, it'll ask questie rather than return don't know yet"):
     -- QUESTIE AS THE FALLBACK. VCF always keeps learning its own places, NPCs and walkways. Only when a place or NPC is not known from your own exploration, and the QuestieDB
@@ -8744,7 +9062,13 @@ do
             { name = "Dungeons", act = "dungeons", hint = "Say {Select:select} for the dungeons and where their entrances are" },
             { name = "Search", act = "search", hint = "Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak a name" },
         }
-        if GT.target or GT.goal then out[#out + 1] = { name = "Turn off the path to " .. (GT.goal and GT.goal.name or GT.target.name), act = "stop", hint = "Say {Select:select} to turn the path off" } end
+        if GT.target or GT.goal then out[#out + 1] = { name = "Turn off the path to " .. (GT.goal and GT.goal.name or GT.target.name), act = "stop", hint = "Say {Select:select} to turn the path off" }
+        elseif GT.hc then out[#out + 1] = { name = "Turn off hot and cold for " .. GT.hc.name, act = "stop", hint = "Say {Select:select} to stop the cowbell" } end
+        -- v316 (user, 2026-12-10: "an option to PLOT it from the menu too? that we have, not mapwise, but ours"): the game's own map pin on the place chosen
+        local pt = GT.goal or GT.target or (GT.hc and not GT.hc.pin and GT.hc)
+        if pt and pt.id and pt.x and C_Map and C_Map.SetUserWaypoint and UiMapPoint then
+            out[#out + 1] = { name = "Plot " .. pt.name .. " on the map", act = "pin", t = pt, hint = "Say {Select:select} to put the game's own map pin there: the game shows it on the big map and the minimap" }
+        end
         return out
     end
     -- everything learned, in every city: { name, city, x, y, kind }
@@ -8795,7 +9119,7 @@ do
             if nm == "" then return end
             local c, x = GT.here()
             if not (c and x) then say1("go to does not know where you are, so nothing was marked") return end
-            GT.learnPlace(nm, true)
+            GT.learnPlace(nm, true, nil, true)
             say1("saved: " .. nm .. " is where you stand, in " .. (GT.subNow() or c.name)) return
         end
         q = (q or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
@@ -8841,6 +9165,7 @@ do
     -- and lights the path once you are in that town. A place that is not in a town, a creature (the Bestiary) or a dungeon entrance: where it is, no path.
     -- (Before, a place in another map asked On foot or Public transport and led from map to map; that is gone.)
     function GT.setGoal(t, said)
+        if GT.hc and not GT.hc.pin then GT.hcStop() end   -- v316 a new choice replaces hot and cold for a mark
         local here, hx, hy = GT.here()
         local origin = t.src == "questie" and " (from Questie)" or ""
         local where = (here and hx and here.id == t.id) and GT.describe(t, hx, hy) or nil
@@ -8848,6 +9173,9 @@ do
         local away = "in " .. ((t.sub and t.sub ~= t.city) and (t.sub .. ", ") or "") .. (t.city or GT.nameOf(t.id))
         if t.noPath or not t.town then
             GT.goal = nil; GT.close()
+            if not t.noPath and GT.isOwn(t) and GT.hcStart(t) then   -- v316 HOT AND COLD for your own mark
+                say1(t.name .. origin .. ": " .. (where or away) .. ". Hot and cold leads you there: the cowbell starts when you are within 400 yards") return
+            end
             say1(t.name .. origin .. ": " .. (where or away) .. (t.noPath and "" or ". It is not in a town, so go to draws no path to it"))
             return
         end
@@ -8936,7 +9264,15 @@ do
         GT.backs = GT.backs or {}
         if e.name == "Back" then GT.restore = table.remove(GT.backs)
         else GT.backs[#GT.backs + 1] = { page = GT.page or 1, i = mark.i }; if #GT.backs > 20 then table.remove(GT.backs, 1) end end
-        if e.act == "stop" then GT.target = nil; GT.goal = nil; GT.close(); say1("the path is off") return end
+        if e.act == "stop" then local only = GT.hc and not (GT.target or GT.goal); GT.target = nil; GT.goal = nil; GT.hcStop(); GT.close(); say1(only and "hot and cold is off" or "the path is off") return end
+        if e.act == "pin" then   -- v316 the game's own map pin
+            local t = e.t
+            if GT.glowS then GT.glowS.prev = nil; GT.glowS.key = nil; GT.glowEnd(false) end
+            GT.glowRefused = GT.target   -- v319 the glow leaves your plotted pin alone for this path
+            local ok = pcall(function() C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(t.id, t.x, t.y)) end)
+            if ok then pcall(function() C_SuperTrack.SetSuperTrackedUserWaypoint(true) end) end
+            GT.close(); say1(ok and (t.name .. " is plotted on the map with the game's pin") or "the game did not take the map pin") return
+        end
         if e.act == "cancel" then GT.close(); say1("go to closed") return end
         if e.act == "way" then
             e.t.avoid = e.avoid or nil; GT.target = e.t; GT.close()
@@ -9062,21 +9398,25 @@ do
     local DIAM = { outdoor = { 466 + 2 / 3, 400, 333 + 1 / 3, 266 + 2 / 3, 200, 133 + 1 / 3 }, indoor = { 300, 240, 180, 120, 80, 50 } }
     local function holder(parent) local f = CreateFrame("Frame", nil, parent); f:SetSize(1, 1); f:EnableMouse(false); f.l = {}; return f end
     local function hex(v, d) v = type(v) == "string" and v:match("^%x%x%x%x%x%x$") or d; return { tonumber(v:sub(1, 2), 16) / 255, tonumber(v:sub(3, 4), 16) / 255, tonumber(v:sub(5, 6), 16) / 255 } end
-    local function drawPath(f, pts, now, u, r, g, b, al)
+    local function drawPath(f, pts, now, u, r, g, b, al, thin)   -- thin: line thickness times this (v320 the minimap: 0.5)
         local cfg = type(ZENVCI_GOTO) == "table" and ZENVCI_GOTO or {}
         local HUE = { up = hex(cfg.up, "ff993d"), down = hex(cfg.down, "b48cff"), drop = hex(cfg.drop, "ff4d4d") }
         -- v229 (= VCF v297; user, 2026-12-04: "if it is an uncertain path, or unknown, can we choose a differing path color for those? so I know which are certain and
         -- which are exploratory"): a piece GO TO is guessing (a straight line where you have not walked) has its own colour, picked in the Control Panel
         local GUESS = hex(cfg.guess, "da8436")
+        local HOPC = hex(cfg.hop, "ff2a2a")   -- v321 the hop way's own colour (Control Panel)
         local segs, total = {}, 0
         for i = 1, #pts - 1 do
             local a, c = pts[i], pts[i + 1]
             local len = math.sqrt((c[1] - a[1]) ^ 2 + (c[2] - a[2]) ^ 2)
-            if len > 0 then segs[#segs + 1] = { a = a, c = c, s = total, len = len, hue = a.hue and HUE[a.hue], guess = a.guess }; total = total + len end
+            if len > 0 then segs[#segs + 1] = { a = a, c = c, s = total, len = len, hue = a.hue and HUE[a.hue], guess = a.guess, hop = a.hop }; total = total + len end
         end
         local dash, period = 7 * u, 13 * u
         local n = 0
-        local d = -period + (now * 24 * u) % period
+        -- v320 (user, 2026-12-10: "one way sequential toward the target instead of just blinking"): the dashes are counted from the PLACE's end, so they
+        -- march steadily toward the place and never jump when the front of the way changes as you walk
+        local c0 = (-(now * 24 * u)) % period
+        local d = ((total - c0) % period) - period
         while d < total and n < 120 do
             local d0, d1 = math.max(d, 0), math.min(d + dash, total)
             for _, sg in ipairs(segs) do
@@ -9087,8 +9427,8 @@ do
                     local t0, t1 = (s0 - sg.s) / sg.len, (s1 - sg.s) / sg.len
                     ln:SetStartPoint("CENTER", f, sg.a[1] + (sg.c[1] - sg.a[1]) * t0, sg.a[2] + (sg.c[2] - sg.a[2]) * t0)
                     ln:SetEndPoint("CENTER", f, sg.a[1] + (sg.c[1] - sg.a[1]) * t1, sg.a[2] + (sg.c[2] - sg.a[2]) * t1)
-                    local hc = sg.hue or (sg.guess and GUESS)
-                    ln:SetThickness((sg.hue and 5 or 4) * u); ln:SetVertexColor(hc and hc[1] or r, hc and hc[2] or g, hc and hc[3] or b, al); ln:Show()
+                    local hc = sg.hue or (sg.hop and HOPC) or (sg.guess and GUESS)
+                    ln:SetThickness((sg.hue and 5 or 4) * u * (thin or 1)); ln:SetVertexColor(hc and hc[1] or r, hc and hc[2] or g, hc and hc[3] or b, al); ln:Show()
                 end
             end
             d = d + period
@@ -9226,7 +9566,9 @@ do
         for i = first, #pts do Q[#Q + 1] = { (pts[i][1] - px) * w, -(pts[i][2] - py) * h } end
         local bend
         local lim = (#Q >= 2) and math.min(total - 8, 45) or 0
-        local d = 1
+        -- v320 the search starts up to 4 yards BEHIND the first drawn point (on the drawn points you have just passed), so a corner stays seen right up to you:
+        -- the way now starts at the known point up to 1.5 yards ahead of you, and a corner closer than that was never found, so TURN NOW never played
+        local d = 1 - math.min(qb, 4)
         while d <= lim do
             local a = GT.bendAt(Q, qb + d)
             if math.abs(a) > 35 then
@@ -9251,8 +9593,10 @@ do
             -- v304 (user, 2026-12-09: "keep the turn signals right when we do need to turn, not too soon or we turn into ramp rails or trees, boulders"):
             -- only TURN NOW, at the bend itself (a quarter second of reaction time ahead of it). The TURN COMING UP tings are gone: in twisty places the
             -- turn ahead kept changing and the tings conflicted.
-            -- v239 (user: "the ting feels a bit late"): half a second ahead of the bend (was a quarter), about 3.5 yards at a run
-            if not bend.now and bend.d <= math.max(1.5, spd * 0.5) then bend.now, bend.nowAt = true, now; GT.playTing("now" .. side) end
+            -- v312 (user: "the ting feels a bit late"): half a second ahead of the bend (was a quarter), about 3.5 yards at a run
+            -- v317 (user, 2026-12-10: "Let's try putting the ting AT the turn and not try to anticipate"): the half second ahead cut corners into the
+            -- tents in Thunder Bluff. Now at the bend itself: within 1.5 yards, or the distance you cover between two checks when mounted, so it is never skipped.
+            if not bend.now and bend.d <= math.max(1.5, spd * 0.12) then bend.now, bend.nowAt = true, now; GT.playTing("now" .. side) end
         end
     end
     function GT.dunMarks()   -- v242 (from VCF 315) in a dungeon: the Way out, the bosses (a skull) and your own marks on the minimap, in the path's colour
@@ -9272,7 +9616,7 @@ do
         local r, g, b = color()
         local n = 0
         for name, l in pairs(db().spots[c.id] or {}) do
-            if type(l) == "table" then for _, q in ipairs(l) do if type(q) == "table" and type(q[1]) == "number" then
+            if type(l) == "table" then for _, q in ipairs(l) do if type(q) == "table" and type(q[1]) == "number" and not q.own then   -- v316 own marks: only hot and cold's one dot
                 local ex, ny = (q[1] - px) * w, -(q[2] - py) * h
                 local sx, sy = ex, ny
                 if rot then sx, sy = ex * math.cos(face) + ny * math.sin(face), -ex * math.sin(face) + ny * math.cos(face) end
@@ -9288,7 +9632,276 @@ do
         end
         for i = n + 1, #f.t do f.t[i]:Hide() end
     end
-    -- v242 (from VCF 315, user 2026-12-09: "can we incorporate the tings when using mapwise? they are really helpful"): while MapWise leads you (and GO TO is not),
+    -- v319 THE GLOW (user, 2026-12-10: "mapwise puts those markers over the game screen to show what you have to cross ... can we add a glow spot like that
+    -- too? just a bit smaller so we dont have to keep looking between minimap and game field"). Done the way MapWise does it (its RouteWorldNavigation.lua):
+    -- an add-on cannot draw on the 3D ground, so the game's own map pin is put on the NEXT CORNER of the path, the game is told to track it, and the game
+    -- says where that spot is on the screen; a pulsing ring is drawn there, a bit smaller than MapWise's, in the path's colour. It moves to the next corner
+    -- as you pass each one. The game setting "show in-game navigation" is switched on only while the ring shows if it was off, and back off after, the way
+    -- MapWise does; switched off by you during a path, VCFI leaves it off and stops the ring for that path. Your own pin and the quest you track are put back
+    -- when the path ends. MAPWISE FIRST (user: "if mapwise is using it first, let it have it"): while MapWise's world marker holds the pin, VCFI does not
+    -- take it, and if MapWise starts while VCFI has it, VCFI steps back.
+    function GT.glowOn() local g = type(ZENVCI_GOTO) == "table" and ZENVCI_GOTO or {}; return g.noglow ~= true end
+    function GT.mwHolds()
+        local ok, r = pcall(function()
+            local A = _G.MapWiseAPI
+            local W = type(A) == "table" and A.RouteWorldNavigation
+            local s = type(W) == "table" and W.session
+            return type(s) == "table" and s.owned ~= nil and not s.releasing
+        end)
+        return ok and r
+    end
+    function GT.readPin()
+        local wp, key
+        pcall(function()
+            if C_Map.HasUserWaypoint() then
+                wp = C_Map.GetUserWaypoint()
+                local x, y = wp.position:GetXY()
+                key = wp.uiMapID .. string.format(":%.4f:%.4f", x, y)
+            end
+        end)
+        return wp, key
+    end
+    function GT.navCV() local v; pcall(function() v = (C_CVar and C_CVar.GetCVar or GetCVar)("showInGameNavigation") end); return v end
+    function GT.setNavCV(v) pcall(function() (C_CVar and C_CVar.SetCVar or SetCVar)("showInGameNavigation", v) end) end
+    function GT.glowRestore(S)   -- your own pin and tracking back, only while the pin is still VCFI's
+        pcall(function()
+            local _, k = GT.readPin()
+            if S.key and k ~= S.key then return end
+            if S.prev then C_Map.SetUserWaypoint(S.prev) else C_Map.ClearUserWaypoint() end
+            C_SuperTrack.SetSuperTrackedUserWaypoint(S.prev and S.user and true or false)
+            if S.quest and S.quest ~= 0 and C_SuperTrack.SetSuperTrackedQuestID then C_SuperTrack.SetSuperTrackedQuestID(S.quest) end
+        end)
+    end
+    function GT.glowEnd(restore)
+        local S = GT.glowS; GT.glowS = nil
+        if GT.glowRing then GT.glowRing:Hide() end
+        if not S then return end
+        if restore then GT.glowRestore(S) end
+        if S.cv and GT.navCV() == "1" then GT.setNavCV("0") end
+    end
+    function GT.glowDraw(W, r, g, b)
+        local f = GT.glowRing
+        if not f then   -- MapWise's ring: 48 short lines in a circle, its brightness pulsing (radius 30 here, 42 in MapWise)
+            f = CreateFrame("Frame", nil, UIParent); f:SetSize(72, 72); f:EnableMouse(false); f:SetFrameStrata("HIGH"); f.lines = {}
+            for i = 1, 48 do
+                local a1, a2 = (i - 1) * 2 * math.pi / 48, i * 2 * math.pi / 48
+                local ln = f:CreateLine(nil, "OVERLAY"); ln:SetThickness(2.5)
+                ln:SetStartPoint("CENTER", f, 30 * math.cos(a1), 30 * math.sin(a1)); ln:SetEndPoint("CENTER", f, 30 * math.cos(a2), 30 * math.sin(a2))
+                f.lines[i] = ln
+            end
+            f.t0 = GetTime(); GT.glowRing = f
+        end
+        local nav
+        local ok = pcall(function()
+            if C_Navigation.HasValidScreenPosition() ~= true or C_Navigation.WasClampedToScreen() ~= false then return end
+            local st = C_Navigation.GetTargetState()
+            local dd = C_Navigation.GetDistance and C_Navigation.GetDistance()
+            if st == 1 or st == 2 or (st == 0 and type(dd) == "number" and math.abs(dd - W.dist) <= math.max(2, W.dist * 0.03)) then nav = C_Navigation.GetFrame() end   -- v321 MapWise's check: the game's own distance within 2 yards (3% when far)
+        end)
+        if not (ok and nav) then f:Hide() return end
+        if f.col ~= (r .. ":" .. g .. ":" .. b) then f.col = r .. ":" .. g .. ":" .. b; for _, ln in ipairs(f.lines) do ln:SetColorTexture(r, g, b, 1) end end
+        pcall(function() f:ClearAllPoints(); f:SetPoint("CENTER", nav, "CENTER"); f:SetFrameLevel((nav:GetFrameLevel() or 0) + 1) end)
+        f:SetAlpha(0.25 + 0.65 * (1 + math.cos((GetTime() - f.t0) * 2 * math.pi / 2.4)) * 0.5)
+        f:Show()
+    end
+    function GT.glowTick()
+        local now = GetTime()
+        local W = GT.glowWant
+        local want = W and now - W.at < 0.3 and GT.glowOn() and not GT.off()
+        local mw = GT.mwHolds()
+        local S = GT.glowS
+        -- MapWise took the pin while VCFI had it, and puts VCFI's corner back when its route ends: then your own pin (and the setting) come back
+        local LF = GT.glowLeft
+        if LF and not mw then
+            GT.glowRestore(LF)
+            if LF.cv then if want then GT.glowCvOwed = true elseif GT.navCV() == "1" then GT.setNavCV("0") end end   -- still wanted: VCFI keeps owing it back
+            GT.glowLeft = nil
+        end
+        if S and mw then GT.glowLeft = { key = S.key, prev = S.prev, user = S.user, quest = S.quest, cv = S.cv }; GT.glowS = nil; if GT.glowRing then GT.glowRing:Hide() end return end
+        if not want then if S then GT.glowEnd(true) end return end
+        if mw or GT.glowLeft then return end   -- MapWise first: it keeps the pin
+        if not S then
+            if GT.glowRefused == W.tid then return end
+            if not (C_Map and C_Map.SetUserWaypoint and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint and C_Navigation and C_Navigation.GetFrame and UiMapPoint) then return end
+            local can = false; pcall(function() can = C_Map.CanSetUserWaypointOnMap(W.id) end)
+            if not can then return end
+            local cv = GT.navCV()
+            if cv ~= "0" and cv ~= "1" then return end   -- a setting this game does not have is never written
+            local owned
+            if cv == "0" then GT.setNavCV("1"); if GT.navCV() ~= "1" then return end; owned = true end
+            local prev = GT.readPin()
+            local user, quest
+            pcall(function() user = C_SuperTrack.IsSuperTrackingUserWaypoint() end)
+            pcall(function() quest = C_SuperTrack.GetSuperTrackedQuestID() end)
+            owned = owned or GT.glowCvOwed; GT.glowCvOwed = nil
+            S = { prev = prev, user = user, quest = quest, cv = owned, tid = W.tid }; GT.glowS = S
+        end
+        if GT.navCV() == "0" then GT.glowRefused = W.tid; S.cv = nil; GT.glowEnd(true) return end   -- you switched it off: VCFI leaves it off
+        local _, k = GT.readPin()
+        if S.key and k ~= S.key then GT.glowRefused = W.tid; S.prev = nil; S.key = nil; GT.glowEnd(false) return end   -- you put your own pin down: it stays
+        if S.cid ~= W.cid and (not S.setAt or now - S.setAt > 0.25) then
+            S.setAt = now
+            local ok = pcall(function() C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(W.id, W.x, W.y)); C_SuperTrack.SetSuperTrackedUserWaypoint(true) end)
+            local _, k2 = GT.readPin()
+            if not (ok and k2) then GT.glowRefused = W.tid; GT.glowEnd(true) return end
+            S.key = k2; S.cid = W.cid
+        end
+        GT.glowDraw(W, W.r, W.g, W.b)
+    end
+    GT.glowFrame = CreateFrame("Frame"); GT.glowFrame:SetScript("OnUpdate", function() pcall(GT.glowTick) end)
+    -- v316 HOT AND COLD (user, 2026-12-10: "If I Mark My Spot, can a marker be put on the minimap showing where it is? maybe the audio cue there is the
+    -- closer you get to the Spot ... like getting hot, getting cold game kids used to play"). For one of your OWN marks that GO TO draws no path to (it is
+    -- not in a town), and for the game's own map pin (user: a pin put on the big map counts; the game draws its own pin and arrow): a cowbell in your
+    -- headphones. HOW NEAR is the rate, not the loudness (user: "how about instead of loudness, we do rate?"): silent beyond 400 yards (user: "it won't even
+    -- beep until you are within range"), one clank every 2 s at 400 yards, 1.3 s at 200, 0.9 s at 100, 0.6 s at 40, and within 15 yards the groove of 0.43 s.
+    -- Never round the groove off. WHERE: three directions only, LEFT, AHEAD (within 20 degrees) and RIGHT; WRONG WAY (more than 120 degrees off) is the
+    -- deeper cowbell from the middle, "You need more cowbell" in VCFI's tooltip box and a moo: once per wrong turn, never more than once every 10 seconds, the
+    -- two moos taking turns (user: "remember to not overplay the Moos"). Arrived (6 yards): the ARRIVED tings and "Destination reached". ONE VCFI dot on the
+    -- minimap, only for a mark (user: "There should only be one user placed dot on the minimap at a time from vcf"), in its own colour. Its own tick box, on
+    -- to start; the tings' volume; always the middle pitch (user: "that's the one, at the middle pitch"). The cowbell is a CC0 recording (VCSL, Sam Gossner),
+    -- the moos are CC0 (BigSoundBank, Joseph Sardin). Every volume is its own ready-made file in the tings folder, like the tings.
+    function GT.hcOn() local g = type(ZENVCI_GOTO) == "table" and type(ZENVCI_GOTO.ting) == "table" and ZENVCI_GOTO.ting or {}; return g.hc ~= false end
+    function GT.isOwn(t)
+        local l = t and t.id and db().spots[t.id] and db().spots[t.id][t.name]
+        if type(l) ~= "table" or type(t.x) ~= "number" then return false end
+        for _, q in ipairs(l) do
+            if type(q) == "table" and q.own and type(q[1]) == "number" and math.abs(q[1] - t.x) < 1e-6 and math.abs(q[2] - t.y) < 1e-6 then return true end
+        end
+        return false
+    end
+    function GT.hcStart(t)
+        if not GT.hcOn() then return false end
+        GT.hc = { id = t.id, x = t.x, y = t.y, name = t.name }
+        return true
+    end
+    function GT.hcStop()
+        if GT.hc and GT.hc.pin then GT.hcDone = GT.hc.key end   -- that pin stays quiet until it is moved or a new one is put down
+        GT.hc = nil
+        if GT.hcDot then GT.hcDot:Hide() end
+    end
+    function GT.hcGap(yd)   -- seconds between clanks
+        local P = { { 400, 2.0 }, { 200, 1.3 }, { 100, 0.9 }, { 40, 0.6 }, { 15, 0.43 } }
+        if yd >= 400 then return 2.0 end
+        if yd <= 15 then return 0.43 end
+        for i = 1, #P - 1 do
+            local d1, g1, d2, g2 = P[i][1], P[i][2], P[i + 1][1], P[i + 1][2]
+            if yd <= d1 and yd >= d2 then local f = math.log(d1 / yd) / math.log(d1 / d2); return g1 * (g2 / g1) ^ f end
+        end
+        return 0.43
+    end
+    function GT.hcFile(name)
+        local _, _, vol = GT.tingCfg()
+        pcall(PlaySoundFile, string.format("Interface\\AddOns\\ZenVCIExport\\tings\\%s_%03d.mp3", name, vol), "SFX")
+    end
+    function GT.hcPin()   -- the game's own map pin, read about once a second; a new or moved pin takes over
+        if GT.glowS or GT.glowLeft then return end   -- v319 the pin is borrowed for the glow: not yours
+        local wp; pcall(function() if C_Map.HasUserWaypoint and C_Map.HasUserWaypoint() then wp = C_Map.GetUserWaypoint() end end)
+        local x, y; if wp and wp.position then pcall(function() x, y = wp.position:GetXY() end) end
+        if not (wp and wp.uiMapID and x) then
+            if GT.hc and GT.hc.pin then GT.hc = nil end
+            GT.hcLastKey, GT.hcDone = nil, nil
+            return
+        end
+        local key = wp.uiMapID .. ":" .. string.format("%.4f:%.4f", x, y)
+        if key == GT.hcLastKey then return end
+        GT.hcLastKey = key
+        if key == GT.hcDone or not GT.hcOn() then return end
+        GT.hc = { pinMap = wp.uiMapID, px = x, py = y, name = "your map pin", pin = true, key = key }
+        if GT.hcDot then GT.hcDot:Hide() end
+    end
+    function GT.hcWhere(h, c)   -- the place on the map you are on, or nil
+        if not h.pin then if h.id == c.id then return h.x, h.y end return nil end
+        if h.pinMap == c.id then return h.px, h.py end
+        if h.conv and h.conv.id == c.id then return h.conv.x, h.conv.y end
+        local tx, ty
+        pcall(function()
+            local cont, world = C_Map.GetWorldPosFromMapPos(h.pinMap, CreateVector2D(h.px, h.py))
+            local _, pos = C_Map.GetMapPosFromWorldPos(cont, world, c.id)
+            if pos then tx, ty = pos:GetXY() end
+        end)
+        if tx and (tx < -0.5 or tx > 1.5 or ty < -0.5 or ty > 1.5) then tx = nil end
+        h.conv = { id = c.id, x = tx, y = ty }
+        return tx, ty
+    end
+    function GT.hcTip(text)   -- "You need more cowbell" in VCFI's own tooltip box, for 3 seconds, only when the box is not showing something else
+        pcall(function()
+            local t = tip()
+            if t:IsShown() then return end
+            t:SetOwner(UIParent, "ANCHOR_NONE"); t:ClearAllPoints(); t:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 140); t:SetClampedToScreen(true)
+            t:ClearLines(); t:SetText(text, 1, 0.82, 0); t:Show(); t.zvHC = text
+            local shown = _G["ZenVCITooltipTextLeft1"] and _G["ZenVCITooltipTextLeft1"]:GetText()
+            C_Timer.After(3, function() pcall(function()
+                if t.zvHC == text and t:IsShown() and _G["ZenVCITooltipTextLeft1"] and _G["ZenVCITooltipTextLeft1"]:GetText() == shown and t:NumLines() == 1 then t:Hide() end
+                t.zvHC = nil
+            end) end)
+        end)
+    end
+    function GT.hcDraw(c, ex, ny)   -- the one dot on the minimap (east, north yards from you), on the rim when beyond the edge
+        if not (Minimap and Minimap:IsVisible()) then if GT.hcDot then GT.hcDot:Hide() end return end
+        local f = GT.hcDot
+        if not f then
+            f = CreateFrame("Frame", nil, Minimap); f:SetAllPoints(Minimap); f:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 7)
+            f.t = f:CreateTexture(nil, "OVERLAY"); f.t:SetSize(10, 10); GT.hcDot = f
+        end
+        local zoom = (Minimap:GetZoom() or 0) + 1
+        local diam = (IsIndoors and IsIndoors() and DIAM.indoor or DIAM.outdoor)[zoom] or 300
+        local rad = Minimap:GetWidth() / 2
+        local s = rad / (diam / 2)
+        local sx, sy = ex, ny
+        if GetCVar and GetCVar("rotateMinimap") == "1" then local face = GetPlayerFacing and GetPlayerFacing() or 0; sx, sy = ex * math.cos(face) + ny * math.sin(face), -ex * math.sin(face) + ny * math.cos(face) end
+        sx, sy = sx * s, sy * s
+        local dd, lim = math.sqrt(sx * sx + sy * sy), rad - 8
+        if dd > lim then sx, sy = sx * lim / dd, sy * lim / dd end
+        local cfg = type(ZENVCI_GOTO) == "table" and ZENVCI_GOTO or {}
+        local col = hex(cfg.hccolor, "27b9ad")
+        f.t:SetColorTexture(col[1], col[2], col[3], 1)
+        f.t:ClearAllPoints(); f.t:SetPoint("CENTER", f, "CENTER", sx, sy); f:Show()
+    end
+    function GT.hcTick()
+        local now = GetTime()
+        if not GT.hcPinAt or now - GT.hcPinAt > 1 then GT.hcPinAt = now; pcall(GT.hcPin) end
+        local h = GT.hc
+        local function quiet() if GT.hcDot then GT.hcDot:Hide() end; if h then h.next, h.wrong = nil, nil end end
+        if not h or not GT.hcOn() or GT.target or GT.off() then return quiet() end
+        local c, px, py = GT.here()
+        if not (c and px) then return quiet() end
+        local tx, ty = GT.hcWhere(h, c)
+        if not tx then return quiet() end
+        local w, hh = GT.size(c.id)
+        local ex, ny = (tx - px) * w, -(ty - py) * hh
+        local d = math.sqrt(ex * ex + ny * ny)
+        if h.pin then if GT.hcDot then GT.hcDot:Hide() end else GT.hcDraw(c, ex, ny) end
+        if d < 6 then
+            if h.heard then
+                local _, oct, vol, spd = GT.tingCfg()
+                pcall(PlaySoundFile, string.format("Interface\\AddOns\\ZenVCIExport\\tings\\ting_arrive_%s_%s_%03d.mp3", oct, spd, vol), "SFX")
+                local line = "Destination reached: " .. h.name
+                say1(line); if ZenVCIMsg and ZenVCIMsg.queue then pcall(ZenVCIMsg.queue, line) end
+            end
+            GT.hcStop(); return
+        end
+        if d > 400 then return quiet() end
+        local face = GetPlayerFacing and GetPlayerFacing() or 0
+        local rel = math.atan2(-ex, ny) - face
+        while rel > math.pi do rel = rel - 2 * math.pi end
+        while rel < -math.pi do rel = rel + 2 * math.pi end
+        local deg = math.abs(rel) * 180 / math.pi
+        local side = deg <= 20 and "C" or (deg > 120 and "D" or (rel > 0 and "L" or "R"))   -- in the game a positive turn is to the left
+        if side == "D" then
+            if not h.wrong then
+                h.wrong = true
+                GT.hcTip("You need more cowbell")
+                if now - (GT.hcMooAt or -100) >= 10 then GT.hcMooAt = now; GT.hcMooN = (GT.hcMooN == 4) and 5 or 4; GT.hcFile("hc_moo" .. GT.hcMooN) end
+            end
+        else h.wrong = nil end
+        if not h.next or now >= h.next then
+            GT.hcFile("hc_bell" .. side); h.heard = true
+            local base = (h.next and now - h.next < 0.1) and h.next or now   -- on the beat: the next clank counts from this one's time, not from the frame
+            h.next = base + GT.hcGap(d)
+        end
+    end
+    GT.hcFrame = CreateFrame("Frame"); GT.hcFrame:SetScript("OnUpdate", function() pcall(GT.hcTick) end)   -- every frame, so the beat stays even
+    -- v315, user 2026-12-09: "can we incorporate the tings when using mapwise? they are really helpful"): while MapWise leads you (and GO TO is not),
     -- the same tings follow MapWise's route: turn now, on the right way, wrong way, arrived. Only the parts you walk or ride (no flight, zeppelin or boat).
     -- MapWise (by MaeX78) shares its route with other add-ons (MapWiseAPI); VCF only reads it. Its own tick box, on to start. Without MapWise nothing changes.
     function GT.mwOn() local g = type(ZENVCI_GOTO) == "table" and type(ZENVCI_GOTO.ting) == "table" and ZENVCI_GOTO.ting or {}; return g.mw ~= false end
@@ -9358,7 +9971,48 @@ do
         local face = GetPlayerFacing and GetPlayerFacing() or 0
         pcall(GT.ting, pts, pw, pn, -1, -1, face, total, route, (GetUnitSpeed and GetUnitSpeed("player")) or 0)
     end
+    -- v321 once per game session: a character record still holding its own copy of walked lines (helpers 318-320) has it turned into marks on the shared
+    -- map (each copied point = the shared point within a yard of it, the pool always has it), then the copy goes. A map whose points cannot all be matched
+    -- keeps its copy, so nothing walked is lost.
+    function GT.migrateOwn()
+        local pool = sharedDb().lines
+        if type(pool) ~= "table" then return end
+        for _, o in pairs(ZenVCIExportDB._gotoOwn or {}) do
+            if type(o) == "table" and type(o.lines) == "table" then
+                for mid, om in pairs(o.lines) do
+                    local pm = pool[mid]
+                    if pm and type(om) == "table" and type(om.p) == "table" then
+                        local w, h = GT.size(mid)
+                        local ix = GT.lineIndex(pm, w, h)
+                        local marks, all = {}, true
+                        for _, q in pairs(om.p) do
+                            local X, Y = q[1] * w, q[2] * h
+                            local bx, by = math.floor(X / 2), math.floor(Y / 2)
+                            local best, bd
+                            for ax = bx - 1, bx + 1 do
+                                for ay = by - 1, by + 1 do
+                                    for i in pairs(ix[ax .. ":" .. ay] or {}) do
+                                        local r = pm.p[i]
+                                        local d = (r[1] * w - X) ^ 2 + (r[2] * h - Y) ^ 2
+                                        if d <= 1 and (not bd or d < bd) then best, bd = i, d end
+                                    end
+                                end
+                            end
+                            if best then marks[best] = true else all = false end
+                        end
+                        if all then
+                            o.seen = o.seen or {}; o.seen[mid] = o.seen[mid] or {}
+                            for i in pairs(marks) do o.seen[mid][i] = true end
+                            o.lines[mid] = nil
+                        end
+                    end
+                end
+                if next(o.lines) == nil then o.lines = nil end
+            end
+        end
+    end
     function GT.tick()
+        if not GT.migrated then GT.migrated = true; pcall(GT.migrateOwn) end
         if GT.isOpen() and GT.stamp and GetTime() - GT.stamp > 25 then GT.close(); say1("go to closed: no answer for 25 seconds") end
         if GT.off() then GT.target = nil; if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end; return end   -- v241 switched off in the Control Panel
         if not GT.noLearn() then
@@ -9392,7 +10046,12 @@ do
                 return
             end
         else t.outSince = nil end
-        if not GT.routeAt or now - GT.routeAt > 1.5 then GT.pts, GT.rough = GT.route(t.id, px, py, t.x, t.y, t.avoid); GT.routeAt = now end
+        -- v320 (user, 2026-12-10: "that is way too slow. we travel a lot of ground in 1.5 seconds"; "make it efficient and cheap"): the way is chosen again
+        -- every yard you move (up to 20 times a second), and every 1.5 seconds while you stand still, so it never falls behind at any speed
+        local rf = GT.routeFrom
+        if not GT.routeAt or not rf or rf.t ~= t or now - GT.routeAt > 1.5 or ((px - rf.x) * w) ^ 2 + ((py - rf.y) * h) ^ 2 >= 1 then
+            local rp, rr, _, ra = GT.route(t.id, px, py, t.x, t.y, t.avoid); GT.pts, GT.rough, GT.alt, GT.altFor = rp, rr, ra, rp; GT.routeAt = now; GT.routeFrom = { x = px, y = py, t = t }
+        end
         if GT.rough and GT.noRough() then   -- v244 only known walkways: nothing drawn where none is known
             if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end
             if not t.toldRough then t.toldRough = true; say1("no known path to " .. t.name .. " yet. Tick Use pathing even for unknown areas in the Control Panel for a straight line") end
@@ -9400,6 +10059,8 @@ do
         end
         local pts = GT.pts or { { px, py }, { t.x, t.y } }
         pts[1] = { px, py }
+        -- v320: corners are no longer taken off the front here (that took a corner away before its TURN NOW ting could play). The way is chosen again every
+        -- yard you move, so the corner you are at stays until you reach it.
         for i = 1, #pts - 1 do
             local a, c2 = pts[i], pts[i + 1]
             a.hue = nil
@@ -9419,7 +10080,7 @@ do
             local function near(p, q) return p and q and p.k and math.sqrt(((p[1] - q[1]) * w) ^ 2 + ((p[2] - q[2]) * h) ^ 2) < 6 end
             local aw = a.k or (i == 1 and near(c2, a))
             local cw = c2.k or (i + 1 == #pts and near(a, c2))
-            a.guess = not (aw and cw) or nil
+            a.guess = (not (aw and cw) or a.gap) or nil
         end
         local left = 0
         for i = 1, #pts - 1 do left = left + math.sqrt(((pts[i + 1][1] - pts[i][1]) * w) ^ 2 + ((pts[i + 1][2] - pts[i][2]) * h) ^ 2) end
@@ -9441,6 +10102,61 @@ do
             say1(msg)
         end
         local r, g, b = color()
+        -- v319 the glow on the game screen. v321 (user, 2026-12-10: "you can find the info you need by looking at theirs for distance?"): MapWise's spacing
+        -- (MapWise\RouteNavigation.lua): the glow sits on the next corner of the way (a bend of 45 degrees or more, measured 3 yards either side) at least 12 yards
+        -- along it, or 45 yards along a straight, or on the place when that is nearer. It stays put while you walk to it, and moves on once you are within 7 yards of
+        -- it (a quarter of its distance on a short stretch, never under 2), or when the way no longer passes it (3 yards). Before it sat 5 yards ahead of you and
+        -- crept along with you instead of marking the turn.
+        do
+            local X, Y, cum = {}, {}, { 0 }
+            for i = 1, #pts do X[i], Y[i] = pts[i][1] * w, pts[i][2] * h end
+            for i = 2, #pts do cum[i] = cum[i - 1] + math.sqrt((X[i] - X[i - 1]) ^ 2 + (Y[i] - Y[i - 1]) ^ 2) end
+            local PX0, PY0 = px * w, py * h
+            local cp = GT.glowCp
+            if cp and cp.t == t and cp.id == c.id and now - cp.seen < 2 then
+                local cx, cy = cp.x * w, cp.y * h
+                local on = false
+                for i = 1, #pts - 1 do
+                    local dx, dy = X[i + 1] - X[i], Y[i + 1] - Y[i]
+                    local L2 = dx * dx + dy * dy
+                    local u = L2 > 0 and math.max(0, math.min(1, ((cx - X[i]) * dx + (cy - Y[i]) * dy) / L2)) or 0
+                    if (X[i] + dx * u - cx) ^ 2 + (Y[i] + dy * u - cy) ^ 2 <= 9 then on = true break end
+                end
+                if not on or (cx - PX0) ^ 2 + (cy - PY0) ^ 2 <= cp.tol * cp.tol then cp = nil end
+            else
+                cp = nil
+            end
+            if not cp and #pts >= 2 then
+                local function at(d)
+                    for i = 2, #pts do
+                        if cum[i] >= d then local sl = cum[i] - cum[i - 1]; local u = sl > 0 and (d - cum[i - 1]) / sl or 0; return X[i - 1] + (X[i] - X[i - 1]) * u, Y[i - 1] + (Y[i] - Y[i - 1]) * u end
+                    end
+                    return X[#pts], Y[#pts]
+                end
+                local gx, gy, ga
+                for i = 2, #pts - 1 do
+                    if cum[i] > 45 then break end
+                    if cum[i] >= 12 then
+                        local bx, by = at(cum[i] - 3)
+                        local fx, fy = at(cum[i] + 3)
+                        local ax, ay, cx, cy = X[i] - bx, Y[i] - by, fx - X[i], fy - Y[i]
+                        local la, lc = math.sqrt(ax * ax + ay * ay), math.sqrt(cx * cx + cy * cy)
+                        -- a hairpin brings a corner 12 yards along the way back beside you: one you would already have reached is skipped (tested on the
+                        -- Orgrimmar bank route, where one sat 3 yards away)
+                        local far2 = (X[i] - PX0) ^ 2 + (Y[i] - PY0) ^ 2 > (math.max(2, math.min(7, cum[i] * 0.25)) + 2) ^ 2
+                        if far2 and la > 0.5 and lc > 0.5 and (ax * cx + ay * cy) / (la * lc) < 0.7 then gx, gy, ga = X[i], Y[i], cum[i] break end
+                    end
+                end
+                if not gx then ga = math.min(45, cum[#pts]); gx, gy = at(ga) end
+                cp = { t = t, id = c.id, x = gx / w, y = gy / h, tol = math.max(2, math.min(7, ga * 0.25)) }
+                GT.glowCp = cp
+            end
+            if cp then
+                cp.seen = now
+                GT.glowWant = { id = c.id, x = cp.x, y = cp.y, cid = string.format("%.5f:%.5f", cp.x, cp.y),
+                    dist = math.sqrt((cp.x * w - PX0) ^ 2 + (cp.y * h - PY0) ^ 2), tid = t, at = now, r = r, g = g, b = b }
+            end
+        end
         if Minimap and Minimap:IsVisible() then
             if not GT.mini then GT.mini = holder(Minimap); GT.mini:SetPoint("CENTER", Minimap, "CENTER", 0, 0); GT.mini:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 5) end
             local zoom = (Minimap:GetZoom() or 0) + 1
@@ -9448,8 +10164,9 @@ do
             local rad = Minimap:GetWidth() / 2
             local s = rad / (diam / 2)   -- pixels per yard
             local rot = GetCVar and GetCVar("rotateMinimap") == "1"
+            local function proj(list)
             local mp = {}
-            for i, p in ipairs(pts) do
+            for i, p in ipairs(list) do
                 local ex, ny = (p[1] - px) * w, -(p[2] - py) * h
                 local sx, sy = ex, ny
                 if rot then sx, sy = ex * math.cos(face) + ny * math.sin(face), -ex * math.sin(face) + ny * math.cos(face) end
@@ -9464,9 +10181,20 @@ do
                     mp[#mp + 1] = { ax + (sx - ax) * t0, ay + (sy - ay) * t0 }
                     break
                 end
-                mp[#mp + 1] = { sx, sy, hue = p.hue, guess = p.guess }
+                mp[#mp + 1] = { sx, sy, hue = p.hue, guess = p.guess, hop = p.hop }
             end
-            drawPath(GT.mini, mp, now, 1, r, g, b, 1)
+            return mp
+            end
+            local mp = proj(pts)
+            drawPath(GT.mini, mp, now, 1, r, g, b, 1, 0.5)   -- v320 (user, 2026-12-10: "make the lines on the minimap thinner ... reduce by half or even 2/3s"): half
+            -- v321 the hop way, in the hop colour, over the safe way (a child of the path's own frame, so it hides whenever the path does)
+            local alt = GT.alt
+            if alt and #alt > 1 and GT.altFor == GT.pts then
+                alt[1] = { px, py, hop = true }
+                if not GT.miniHop then GT.miniHop = holder(GT.mini); GT.miniHop:SetPoint("CENTER", GT.mini, "CENTER", 0, 0) end
+                GT.miniHop:SetFrameLevel((GT.mini:GetFrameLevel() or 1) + 1)
+                drawPath(GT.miniHop, proj(alt), now, 1, r, g, b, 1, 0.5)
+            elseif GT.miniHop then GT.miniHop:Hide() end
         elseif GT.mini then GT.mini:Hide() end
         local shown = false
         pcall(function()
@@ -9482,6 +10210,14 @@ do
             local mp = {}
             for _, p in ipairs(pts) do mp[#mp + 1] = { (p[1] - px) * child:GetWidth(), -(p[2] - py) * child:GetHeight(), hue = p.hue, guess = p.guess } end
             drawPath(GT.map, mp, now, u, r, g, b, 1); shown = true
+            local alt = GT.alt
+            if alt and #alt > 1 and GT.altFor == GT.pts then
+                if not GT.mapHop then GT.mapHop = holder(GT.map); GT.mapHop:SetPoint("CENTER", GT.map, "CENTER", 0, 0) end
+                GT.mapHop:SetFrameLevel((GT.map:GetFrameLevel() or 1) + 1)
+                local hp = { { 0, 0, hop = true } }
+                for k2 = 2, #alt do local p = alt[k2]; hp[#hp + 1] = { (p[1] - px) * child:GetWidth(), -(p[2] - py) * child:GetHeight(), hop = true } end
+                drawPath(GT.mapHop, hp, now, u, r, g, b, 1)
+            elseif GT.mapHop then GT.mapHop:Hide() end
         end)
         if not shown and GT.map then GT.map:Hide() end
     end

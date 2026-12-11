@@ -5,6 +5,50 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.468 and VCFI 0.10.456: GO TO follows the lines you walk, in VCFI too
+
+Published 2026-12-11 12:43 US Mountain Standard Time
+
+**GO TO follows the lines you walk**
+- GO TO now learns your walks as exact lines, a point about every yard, instead of squares. Two streets side by side never join, so a maze stays a maze.
+- A line is only learned where you really moved. Pushing against a wall or a pole adds nothing.
+- Lines are learned only inside towns and dungeons, so the saved file stops growing once your towns are walked.
+- The path is chosen again every yard you move, so it keeps up at any speed, mounted or in travel form.
+- A way you have walked 3 times is SETTLED: GO TO uses it over anything walked only once or twice. Walking within 2 yards of the line you are on counts as that same line. Old lines are kept, never deleted, but they lose to settled ways.
+- When your walked ways do not join up, GO TO leads along them as far as they go and crosses only the shortest unwalked gap between them (30 yards at most), drawn in the guess colour. Inside one walked way nothing is ever crossed.
+- ONE SHARED MAP: every character uses the same learned map. With Show As I Go, a character only sees the parts it has walked itself. Older saved files that kept a copy per character are turned into the shared map by themselves.
+- Battlemasters now count for a town, as do inns, banks, flight masters (bat handlers, wind riders, gryphon and hippogryph masters), trainers, auctioneers, repair NPCs and weapon masters.
+
+**Seeing and hearing the path**
+- TURN NOW now plays at the corner.
+- The minimap path lines are half as thick, and the dashes march steadily toward the place.
+- THE GLOW: a ring on the game screen at the next corner of the path, at MapWise's distances (the next real corner at least 12 yards ahead, else 45 yards ahead on a straight). If MapWise is leading you, it keeps the ring.
+- THE HOP: when another walked way close by is much shorter, it is drawn too, in its own colour (pick it in the Control Panel and in Setup). It may cross a wall, so it is only shown: the tings and the distance follow the safe way.
+
+**Your own marks out in the wilds** (also in VCF 0.10.468, but missing from its note)
+- HOT AND COLD: a cowbell in your headphones leads you to one of your own marks where GO TO draws no path, and to the game's own map pin. It starts within 400 yards and clanks faster the closer you get, from the left, ahead or the right, and goes deeper when you head the wrong way. One dot on the minimap for your mark, in its own colour. Its own tick box, on to start.
+- PLOT ON THE MAP: once you have chosen a place or a mark, the first GO TO list can put the game's own map pin there.
+
+**Tested in the game:** the left, right and ahead tings, and paths in Orgrimmar. **Not tested in the game yet:** the glow, the hop, settled ways, crossing gaps, hot and cold, and plotting on the map. VCFI as a whole is not tested in the game yet.
+
+**FAQ and Glossary** are updated for all of this, in VCF and in VCFI. The new lines GO TO shows inside the game are in English in VCFI for now.
+
+After installing: /reload twice.
+
+**Helper add-ons:** VCF 323, VCFI 243. Their code is in the add-on-code folder of this page.
+
+**Credits.** When MapWise (by MaeX78, CurseForge project 1727454) is installed and turned on, GO TO reads its route and its list of dungeon entrances in the player's own game; no MapWise code or data is included. GO TO was first inspired by MapWise's lighted routes, and the glow's distances follow MapWise's. GO TO can also read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `C04A06EB43754C499C5F4640F161F0407177FC539FB43F064E2003DECD1CB1D1`
+- VCFI.SETUP.exe: `9D82E463851496C1F075F69A1F17A68F9636A8390C60ED2CEED91DF57A489E75`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.468: GO TO follows the lines you walk, settled ways, gaps, the glow and the hop
 
 Published 2026-12-11 12:26 US Mountain Standard Time
@@ -2742,22 +2786,3 @@ Only in VCFI:
 - The new FAQ entry is shown in French, German, Spanish and Chinese (Simplified and Traditional). These have not been checked by native speakers yet.
 
 The game's add-on that comes with VCF and VCFI is still version 60.
-
----
-
-## VCF 0.10.70 and VCFI 0.1.30
-
-Published 2026-11-06 19:38 US Mountain Standard Time
-
-### New in VCF 0.10.70 and VCFI 0.1.30
-
-- **RENAME AN ITEM finds grey (junk) weapons and armour.** Grey items you can wear or wield, such as a starting axe, are on the list now, so you can give them your own words and equip them by voice. They are marked "junk".
-- **"Hide junk items (grey)"**: a new tick box in RENAME AN ITEM. It is off unless you tick it.
-- **An item on the rename list gives up its key when it is ignored, destroyed or sold.** Its words stay. Saying them while you no longer have the item gives an "out of" note and presses nothing. When you carry the item again, it gets a key again at the next update.
-
-Also from 0.10.67 / 0.1.27: when a loot window stays open, saying "accept" takes everything in it.
-
-The game's add-on that comes with VCF and VCFI is now version 60. Open VCF or VCFI first, then start the game (or /reload once if the game is already open) so it loads. After giving an item new words, /reload twice so it gets its key.
-
-Only in VCFI:
-- The new tick box is shown in French, German, Spanish and Chinese (Simplified and Traditional). These have not been checked by native speakers yet.

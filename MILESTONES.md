@@ -277,6 +277,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - One shared map for every character; Show As I Go shows only what that character has walked (VCF 0.10.466)
 - The saved map stays small: walkways are only learned in towns and dungeons, and walking a known way again adds nothing (VCF 0.10.467)
 - Battlemasters count for a town (VCF 0.10.467)
+- VCFI has all of Milestone 17, with the new FAQ, glossary and settings text in French, German, Spanish and Chinese (VCFI 0.10.456)
 
 ## Still to come
 
@@ -287,10 +288,11 @@ Built, waiting for the author to try them in the game (VCF):
 - GO TO in dungeons (VCF 0.10.458, VCFI 0.10.452)
 - TINGS WITH MAPWISE: the GO TO tings following the MapWise route (VCF 0.10.461, VCFI 0.10.455)
 - The guild bank by voice
-- THE GLOW, the ring at the next corner, at MapWise's distances (VCF 0.10.466)
-- THE HOP, a nearby shortcut drawn in its own colour (VCF 0.10.466)
-- Settled ways: a way walked 3 times is the one GO TO uses (VCF 0.10.467)
-- Crossing only the shortest unwalked gap when walked ways do not join (VCF 0.10.468)
+- THE GLOW, the ring at the next corner, at MapWise's distances (VCF 0.10.466, VCFI 0.10.456)
+- THE HOP, a nearby shortcut drawn in its own colour (VCF 0.10.466, VCFI 0.10.456)
+- Settled ways: a way walked 3 times is the one GO TO uses (VCF 0.10.467, VCFI 0.10.456)
+- Crossing only the shortest unwalked gap when walked ways do not join (VCF 0.10.468, VCFI 0.10.456)
+- HOT AND COLD, a cowbell that leads you to your own marks out in the wilds, and PLOT ON THE MAP (VCF 0.10.468, VCFI 0.10.456)
 
 Not built yet:
 
