@@ -268,6 +268,16 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - GO TO leads and learns walkways in towns and dungeons; for long trips MapWise is the best; a place in another town lights up when you get there (VCF 0.10.461, VCFI 0.10.455)
 - Your own named marks, a DUNGEONS list with their entrances, and the way out and bosses on the minimap (VCF 0.10.461, VCFI 0.10.455)
 
+## Milestone 17: GO TO follows the lines you walk (10 to 11 December 2026)
+
+- GO TO learns your walks as exact lines, a point about every yard, so streets side by side never join (VCF 0.10.464)
+- The path is chosen again every yard you move, so it keeps up at any speed (VCF 0.10.466)
+- TURN NOW plays at the corner (VCF 0.10.466)
+- Thinner minimap path lines, and dashes that march toward the place (VCF 0.10.466)
+- One shared map for every character; Show As I Go shows only what that character has walked (VCF 0.10.466)
+- The saved map stays small: walkways are only learned in towns and dungeons, and walking a known way again adds nothing (VCF 0.10.467)
+- Battlemasters count for a town (VCF 0.10.467)
+
 ## Still to come
 
 Built, waiting for the author to try them in the game (VCF):
@@ -277,10 +287,13 @@ Built, waiting for the author to try them in the game (VCF):
 - GO TO in dungeons (VCF 0.10.458, VCFI 0.10.452)
 - TINGS WITH MAPWISE: the GO TO tings following the MapWise route (VCF 0.10.461, VCFI 0.10.455)
 - The guild bank by voice
+- THE GLOW, the ring at the next corner, at MapWise's distances (VCF 0.10.466)
+- THE HOP, a nearby shortcut drawn in its own colour (VCF 0.10.466)
+- Settled ways: a way walked 3 times is the one GO TO uses (VCF 0.10.467)
+- Crossing only the shortest unwalked gap when walked ways do not join (VCF 0.10.468)
 
 Not built yet:
 
-- GO TO lets go of ways it no longer uses, so the saved map stays small
 - The map that comes with VCF and VCFI tidied zone by zone, once the zone sizes are recorded
 - Item sets: several items under one word (later)
 - Gear sets (the Equipment Manager) by voice

@@ -5,6 +5,46 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.468: GO TO follows the lines you walk, settled ways, gaps, the glow and the hop
+
+Published 2026-12-11 12:26 US Mountain Standard Time
+
+**GO TO follows the lines you walk**
+- GO TO now learns your walks as exact lines, a point about every yard, instead of squares. Two streets side by side never join, so a maze stays a maze.
+- A line is only learned where you really moved. Pushing against a wall or a pole adds nothing.
+- Lines are learned only inside towns and dungeons, so the saved file stops growing once your towns are walked.
+- The path is chosen again every yard you move, so it keeps up at any speed, mounted or in travel form.
+- A way you have walked 3 times is SETTLED: GO TO uses it over anything walked only once or twice. Walking within 2 yards of the line you are on counts as that same line. Old lines are kept, never deleted, but they lose to settled ways.
+- When your walked ways do not join up, GO TO leads along them as far as they go and crosses only the shortest unwalked gap between them (30 yards at most), drawn in the guess colour. Inside one walked way nothing is ever crossed.
+- ONE SHARED MAP: every character uses the same learned map. With Show As I Go, a character only sees the parts it has walked itself. Older saved files that kept a copy per character are turned into the shared map by themselves.
+- Battlemasters now count for a town, as do inns, banks, flight masters (bat handlers, wind riders, gryphon and hippogryph masters), trainers, auctioneers, repair NPCs and weapon masters.
+
+**Seeing and hearing the path**
+- TURN NOW now plays at the corner.
+- The minimap path lines are half as thick, and the dashes march steadily toward the place.
+- THE GLOW: a ring on the game screen at the next corner of the path, at MapWise's distances (the next real corner at least 12 yards ahead, else 45 yards ahead on a straight). If MapWise is leading you, it keeps the ring.
+- THE HOP: when another walked way close by is much shorter, it is drawn too, in its own colour (pick it in the Control Panel and in Setup). It may cross a wall, so it is only shown: the tings and the distance follow the safe way.
+
+**Tested in the game:** the left, right and ahead tings, and paths in Orgrimmar. **Not tested in the game yet:** the glow, the hop, settled ways and crossing gaps.
+
+**FAQ and Glossary** are updated for all of this.
+
+After installing: /reload twice.
+
+**Helper add-ons:** VCF 323, VCFI 242. Their code is in the add-on-code folder of this page.
+
+**Credits.** When MapWise (by MaeX78, CurseForge project 1727454) is installed and turned on, GO TO reads its route and its list of dungeon entrances in the player's own game; no MapWise code or data is included. GO TO was first inspired by MapWise's lighted routes, and the glow's distances follow MapWise's. GO TO can also read the QuestieDB add-on and Questie (GNU GPL version 3, by Muehe, Logon, TheCrux (BreakBB), Drejjmit, Dyaxler, Cheeq, TechnoHunter, Yttrium and the many other Questie contributors) in the player's own game when it is installed; no part of it is included. See THIRD-PARTY-NOTICES in the installers.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `C04A06EB43754C499C5F4640F161F0407177FC539FB43F064E2003DECD1CB1D1`
+- VCFI.SETUP.exe: `3D88A8EB513EA00C723493E079AD62B51282D1A1621A8C6948FA75105203EE20`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.461 and VCFI 0.10.455: GO TO is now for towns and dungeons, with tings for MapWise
 
 Published 2026-12-09 23:30 US Mountain Standard Time
@@ -2721,15 +2761,3 @@ The game's add-on that comes with VCF and VCFI is now version 60. Open VCF or VC
 
 Only in VCFI:
 - The new tick box is shown in French, German, Spanish and Chinese (Simplified and Traditional). These have not been checked by native speakers yet.
-
----
-
-## VCF 0.10.67 and VCFI 0.1.27
-
-Published 2026-11-06 17:54 US Mountain Standard Time
-
-### New in VCF 0.10.67 and VCFI 0.1.27
-
-- **Accept takes the loot.** Sometimes the game leaves the loot window open even with Auto Loot turned on in WoW's settings. When a loot window is open, saying "accept" now takes every item in it. With no loot window, Accept works on quest windows as before.
-
-The game's add-on that comes with VCF and VCFI is now version 59. Open VCF or VCFI first, then start the game (or /reload once if the game is already open) so it loads.
