@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "243"
+local VERSION = "244"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -9575,7 +9575,8 @@ do
                 local best, bd = a, d
                 for k = d + 1, math.min(d + 8, lim) do local a2 = GT.bendAt(Q, qb + k); if math.abs(a2) > math.abs(best) and (a2 > 0) == (best > 0) then best, bd = a2, k end end
                 local _, bx, by = GT.bendAt(Q, qb + bd)
-                bend = { d = math.sqrt(bx * bx + by * by), left = best > 0, X = X + bx, Y = Y - by }   -- d: how far the corner is from you
+                bend = { d = math.sqrt(bx * bx + by * by), left = best > 0, X = X + bx, Y = Y - by, sharp = math.abs(best) >= 60 }   -- d: how far the corner is from you
+                -- v324 (user, 2026-12-12: "single left beep be small turn and double beep be 90 degree turn"): 35 to 60 degrees is a lean (one ting), 60 or more a corner (two)
                 break
             end
             d = d + 1
@@ -9596,7 +9597,10 @@ do
             -- v312 (user: "the ting feels a bit late"): half a second ahead of the bend (was a quarter), about 3.5 yards at a run
             -- v317 (user, 2026-12-10: "Let's try putting the ting AT the turn and not try to anticipate"): the half second ahead cut corners into the
             -- tents in Thunder Bluff. Now at the bend itself: within 1.5 yards, or the distance you cover between two checks when mounted, so it is never skipped.
-            if not bend.now and bend.d <= math.max(1.5, spd * 0.12) then bend.now, bend.nowAt = true, now; GT.playTing("now" .. side) end
+            if not bend.now and bend.d <= math.max(1.5, spd * 0.12) then
+                bend.now, bend.nowAt = true, now; GT.playTing("now" .. side)
+                if bend.sharp then C_Timer.After(0.18, function() GT.playTing("now" .. side) end) end   -- a corner: ding-ding (the first still rings, about a second)
+            end
         end
     end
     function GT.dunMarks()   -- v242 (from VCF 315) in a dungeon: the Way out, the bosses (a skull) and your own marks on the minimap, in the path's colour

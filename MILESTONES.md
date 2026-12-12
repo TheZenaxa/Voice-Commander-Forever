@@ -277,6 +277,8 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - One shared map for every character; Show As I Go shows only what that character has walked (VCF 0.10.466)
 - The saved map stays small: walkways are only learned in towns and dungeons, and walking a known way again adds nothing (VCF 0.10.467)
 - Battlemasters count for a town (VCF 0.10.467)
+- TURN NOW: one ting for a lean, two quick tings for a corner of 60 degrees or more (VCF 0.10.470, VCFI 0.10.458)
+- VCF no longer closes when a save is busy after a reload (VCF 0.10.469, VCFI 0.10.457)
 - VCFI has all of Milestone 17, with the new FAQ, glossary and settings text in French, German, Spanish and Chinese (VCFI 0.10.456)
 
 ## Still to come

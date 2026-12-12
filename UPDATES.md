@@ -5,6 +5,32 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.470 and VCFI 0.10.458: one ting for a lean, two for a corner
+
+Published 2026-12-12 11:43 US Mountain Standard Time
+
+**GO TO TINGS: a lean or a corner**
+- TURN NOW now tells you how sharp the turn is. One ting from that side is a gentle turn (a lean, under 60 degrees). Two quick tings from that side is a corner (60 degrees or more), where you turn hard.
+- Left and right both work this way, and so do the tings that follow MapWise's route. Your octave, speed and volume apply to both.
+- FAQ, glossary and settings text updated, in VCFI in French, German, Spanish and Chinese too.
+
+**VCF no longer closes when a save is busy**
+- After a reload VCF can save a character twice within a second. If Windows still held the file, VCF closed. Now it waits a moment and tries again, and if the file stays busy it notes that in its log and keeps running. (Also in VCF 0.10.469 and VCFI 0.10.457, which were not put on GitHub.)
+
+**Helper add-ons:** VCF 324, VCFI 244.
+
+**Tested in a pretend game:** one ting for 40 and 50 degree turns, two for 70, 90 and 120 degrees, left and right. **Not tested in the game yet.**
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `79FAC0A3E1ACBC7511F57371684BC1DE530ED33E6032AC9994D936103946FCA0`
+- VCFI.SETUP.exe: `36584DE3B08C8B1C118B18C7C49524BFA45CB969D9E56F62D89576482DE65BD7`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.468 and VCFI 0.10.456: GO TO follows the lines you walk, in VCFI too
 
 Published 2026-12-11 12:43 US Mountain Standard Time
@@ -2769,20 +2795,3 @@ Published 2026-11-07 15:32 US Mountain Standard Time
 New default words only apply where you have not chosen your own; your own words are kept. After installing, reload the game twice: the new commands get their hidden keys on the second reload.
 
 The game's add-on that comes with VCF is now version 71. VCFI still uses version 60. These changes are not in VCFI yet.
-
----
-
-## VCF 0.10.71 and VCFI 0.1.31
-
-Published 2026-11-06 19:46 US Mountain Standard Time
-
-### New in VCF 0.10.71 and VCFI 0.1.31
-
-- **A new FAQ entry (known issue):** "while fishing, the X to interact is not shown on the bobber." If the X disappears, try moving the camera a bit. If the X isn't showing on the bobber although it is in plain sight, use X on your controller to reel in one cast; the X should then appear for the casts after that.
-
-Everything from 0.10.70 / 0.1.30 is included (grey gear in RENAME AN ITEM, the Hide junk items tick box, items that are ignored, destroyed or sold give up their key, Accept takes loot).
-
-Only in VCFI:
-- The new FAQ entry is shown in French, German, Spanish and Chinese (Simplified and Traditional). These have not been checked by native speakers yet.
-
-The game's add-on that comes with VCF and VCFI is still version 60.
