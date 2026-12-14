@@ -49,7 +49,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "326"
+local VERSION = "327"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -7813,6 +7813,10 @@ do
         ["Gryphon Master"] = "Flight Master", ["Hippogryph Master"] = "Flight Master", ["Bat Handler"] = "Flight Master", ["Stable Master"] = "Stable Master",
         ["Battlemaster"] = "Battlemasters", ["Guild Master"] = "Guild Master", ["Weapon Master"] = "Weapon Master",
         ["Zeppelin Master"] = "Zeppelin", ["Harbor Master"] = "Boat", ["Harbormaster"] = "Boat", ["Ferryman"] = "Boat" }
+    -- v327 (user, 2026-12-14: "in mark my spot, please save the location data in the description, including the minimap coords"): "Mulgore, Bloodhoof
+    -- Village, 46.2 58.7". The coordinates are the zone map's, from 0 to 100, as the game and coordinate add-ons show them for the minimap and the map.
+    function GT.coordText(x, y) return string.format("%.1f %.1f", (x or 0) * 100, (y or 0) * 100) end
+    function GT.locText(c, x, y, sub) return (c and c.name or "?") .. (sub and (", " .. sub) or "") .. ", " .. GT.coordText(x, y) end
     function GT.learnPlace(name, quiet, who, own)   -- v316 own: a mark the player named themselves (hot and cold leads to these)
         local c, x, y = GT.here()
         if not (c and x and type(name) == "string" and name ~= "") then return end
@@ -7823,10 +7827,10 @@ do
         if type(sub) ~= "string" or sub == "" or sub == c.name then sub = nil end
         for _, q in ipairs(l) do
             local w, h = GT.size(c.id)
-            if math.sqrt(((q[1] - x) * w) ^ 2 + ((q[2] - y) * h) ^ 2) < 15 then q[1], q[2] = x, y; q.sub = sub or q.sub; q.who = who or q.who; q.own = own or q.own; s[c.id][name] = l; return end   -- the same one: the newest spot
+            if math.sqrt(((q[1] - x) * w) ^ 2 + ((q[2] - y) * h) ^ 2) < 15 then q[1], q[2] = x, y; q.sub = sub or q.sub; q.who = who or q.who; q.own = own or q.own; if q.own then q.loc = GT.locText(c, x, y, q.sub) end; s[c.id][name] = l; return end   -- the same one: the newest spot
         end
         if #l >= 50 then table.remove(l, 1) end   -- v305 (was 5: a zone with more mailboxes than that forgot the oldest)
-        l[#l + 1] = { x, y, sub = sub, who = who, own = own or nil }; s[c.id][name] = l
+        l[#l + 1] = { x, y, sub = sub, who = who, own = own or nil, loc = own and GT.locText(c, x, y, sub) or nil }; s[c.id][name] = l   -- v327 loc: the zone and map coordinates of your own mark
         if not GT.toldNew then GT.toldNew = {} end
         if not quiet and not GT.toldNew[c.id .. name] then GT.toldNew[c.id .. name] = true; pcall(say1, "go to learned: the " .. name .. " of " .. c.name) end
     end
@@ -8895,8 +8899,9 @@ do
                 used[p] = true
                 for _, q in ipairs(several) do
                     local town = q.sub or c.name
-                    svc[#svc + 1] = { t = p, w = q.who or "", town = town, row = { name = p .. (q.who and (", " .. q.who) or "") .. ", " .. town, act = "place", city = c, place = p,
-                        sx = q[1], sy = q[2], ssub = q.sub, hint = hintPlace(false, true) } }
+                    local where = q.own and type(q[1]) == "number" and (", " .. GT.coordText(q[1], q[2])) or ""   -- v327 your own mark: its map coordinates
+                    svc[#svc + 1] = { t = p, w = q.who or "", town = town, row = { name = p .. (q.who and (", " .. q.who) or "") .. ", " .. town .. where, act = "place", city = c, place = p,
+                        sx = q[1], sy = q[2], ssub = q.sub, hint = hintPlace(false, true) .. (q.own and (". Your mark: " .. (q.loc or GT.locText(c, q[1], q[2], q.sub))) or "") } }
                 end
                 return
             end
@@ -9022,6 +9027,7 @@ do
             { name = "Cancel", act = "cancel", hint = "Say {Select:select} to close this list" },
             { name = "World", act = "worldtop", hint = "Say {Select:select} for World, Continent, Zone, City, Place" },
             { name = c and ("Place: in " .. GT.hereName(c)) or "Place (go to does not know this spot)", act = "here", city = c, hint = "Say {Select:select} for the places of the city you are in" },
+            { name = "MARK MY SPOT", act = "markname", city = c, hint = "Say {Select:select}, then spell a name for where you stand on the letter pad or say {Dictation:dictation}. The zone and the map coordinates are saved with it" },   -- v327 (user, 2026-12-14: "I did not see a MARK MY SPOT in GO TO menu")
             { name = "Person", act = "persons", hint = "Say {Select:select} for everyone go to has learned, in any city" },
             { name = "Dungeons", act = "dungeons", hint = "Say {Select:select} for the dungeons and where their entrances are" },
             { name = "Search", act = "search", hint = "Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak a name" },
@@ -9084,7 +9090,7 @@ do
             local c, x = GT.here()
             if not (c and x) then say1("go to does not know where you are, so nothing was marked") return end
             GT.learnPlace(nm, true, nil, true)
-            say1("saved: " .. nm .. " is where you stand, in " .. (GT.subNow() or c.name)) return
+            say1("saved: " .. nm .. " is where you stand, in " .. GT.locText(c, x, select(3, GT.here()), GT.subNow() ~= c.name and GT.subNow() or nil)) return
         end
         q = (q or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
         if q == "" then return end

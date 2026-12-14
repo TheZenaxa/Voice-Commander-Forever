@@ -289,11 +289,16 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - The tings that follow MapWise stay quiet while MapWise's navigation is stopped or paused and draws no line (VCF 0.10.472, VCFI 0.10.460)
 - SCAN AND REPAIR checks the helper and its tings in the game, and the GO TO settings, and puts right only what cannot be used (VCF 0.10.472, VCFI 0.10.460)
 - The download page says how big VCF and VCFI are
+- MARK MY SPOT near the top of GO TO; each of your marks keeps its zone, area and map coordinates (VCF 0.10.474)
+- SHARE MY MAP: a tick box (MIC IS box and Control Panel), off to start with, that makes a map file and opens your email to send it, to help build the map that comes with VCF; a walkway goes in only when someone else has walked it too (VCF 0.10.474)
 
 ## Still to come
 
+- VCFI: MARK MY SPOT with map coordinates and SHARE MY MAP, with their words in every language
+
 Built, waiting for the author to try them in the game (VCF):
 
+- MARK MY SPOT with map coordinates, and SHARE MY MAP (VCF 0.10.474)
 - Automatic reloads ("Do the reloads for me")
 - GO TO with Questie and the shared pool of places
 - GO TO in dungeons (VCF 0.10.458, VCFI 0.10.452)

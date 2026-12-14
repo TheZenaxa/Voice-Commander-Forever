@@ -5,6 +5,37 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.474 and VCFI 0.10.460: MARK MY SPOT with map coordinates, SHARE MY MAP
+
+Published 2026-12-14 15:18 US Mountain Standard Time
+
+**MARK MY SPOT (VCF)**
+- A new line near the top of the GO TO list: name the spot where you stand, by the letter pad or dictation. Handy for a quest giver out in the wilds that is not in any town.
+- The zone, the area and the map coordinates are saved with each of your marks, for example "Mulgore, Bloodhoof Village, 46.2 58.7": the same numbers the minimap and coordinate add-ons show. They are shown beside the mark in the Place list, and said when you save it.
+- MARK WHERE I STAND WITH MY OWN NAME is still at the bottom of the Place list too.
+
+**SHARE MY MAP (VCF, new, off to start with)**
+- A tick box on the MIC IS box, in a checkered frame so it stands out, and the same tick box in the Control Panel's Go to section.
+- Ticked, VCF makes one file of what GO TO learned (walkways, places, NPCs and creatures), opens your email to vcfireports@gmail.com with the subject filled in, and opens the folder with the file picked. Drag the file into the email and press Send. Windows cannot attach it by itself, and VCF never sends anything on its own.
+- Never in the file: your own marks, other players, flights, your character names, your account name or your voice.
+- You may write a name in the email to be credited with. A name may be left out if it could be offensive or disturbing, or would break Blizzard's rules for add-ons.
+- Every file is checked before anything goes into the map that comes with VCF. A walkway is added only where someone else has walked it too, so one wrong file cannot change the map.
+- FAQ ("How can I help build the GO TO map?") and glossary lines added.
+
+**Helper add-ons:** VCF 327, VCFI 246 (unchanged).
+
+**Tested:** the share file made from a copy of the author's own map (an exact copy of the map parts, with a test mark left out); the checking with made-up files (two people agreeing, one alone, impossible jumps, a made-up place name); the tick box and its frame on screen. **Not tested in the game yet**, and not yet with a real player's file.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `1E4CC7098DFD229B88F2677BB5CF47CD84E6B8A2721565136E6194F9F58C7CB8`
+- VCFI.SETUP.exe: `CABF779B58DC36E07EFF292E85A1DB87C771FD3F7E649983572F68F84A464176`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.472 and VCFI 0.10.460: LATE NIGHT MODE, box size at once, SCAN AND REPAIR for GO TO
 
 Published 2026-12-14 05:30 US Mountain Standard Time
@@ -2779,25 +2810,3 @@ Published 2026-11-07 16:35 US Mountain Standard Time
 After installing, reload the game once.
 
 The game's add-on that comes with VCF is now version 73. VCFI still uses version 71. This change is not in VCFI yet.
-
----
-
-## VCF 0.10.86 and VCFI 0.1.32
-
-Published 2026-11-07 15:47 US Mountain Standard Time
-
-### New in VCFI 0.1.32
-
-VCFI now has everything that came to VCF in 0.10.86:
-
-- "start move" puts an outline on the open vendor, your bags or a talk window. Move up, down, left and right move it. "stop move" takes it off, and it switches itself off when its window closes.
-- "move page right" and "move page left" turn the vendor's pages.
-- The outlined item's tooltip shows in the lower middle of the screen. "box small", "box average" and "box big" set its size.
-- "use that" and "destroy that" on the outlined bag item ask first. Answer with X or B, or say "yes do that" or "no do not". Those two answers work for any VCFI question box.
-- Switch Side is now called Move My Box.
-
-The words above are the English ones. In French, German, Spanish, Japanese and Chinese, VCFI listens for that language's own words, which show in the control panel. The screens are translated too. Native speakers have not checked these translations yet.
-
-New default words only apply where you have not chosen your own; your own words are kept. After installing, reload the game twice: the new commands get their hidden keys on the second reload.
-
-VCF is the same as 0.10.86. The game's add-on that comes with VCF and VCFI is now version 71 in both.
