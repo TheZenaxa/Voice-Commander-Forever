@@ -5,6 +5,37 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.475 / VCFI 0.10.462: Show It All uses the map that comes with VCF too
+
+Published 2026-12-14 15:52 US Mountain Standard Time
+
+**GO TO: Show It All now uses the map that comes with VCF and VCFI too (both)**
+- With Show It All, GO TO shows your own finds and the map that comes with VCF (or VCFI) together, so places, NPCs and walkways you have not found yet are filled in. Before, it was one or the other: your own learning, or (with learning unticked) the shipped map alone.
+- Where both know the same place or NPC, your own wins.
+- Your walkways and the shipped ones join wherever they meet within about a yard, so a path can start on your streets and carry on along the shipped ones.
+- The shipped map is never written into your own saved map, and SHARE MY MAP never sends it back: your file holds only what you walked.
+- The first time GO TO needs a town, the two are joined a little at a time so the game does not stutter. A big city takes about two seconds, and until then your own walkways are used. What you walk after that is added every 10 seconds.
+- New tick box USE THE VCF MAP TOO (USE THE VCFI MAP TOO in VCFI), under Show It All in the Control Panel's Go to section, and a question in Setup under GO TO. Ticked to start, for all characters. Untick it to use only your own map.
+- Show as I Go never uses it, nor does a character set to show only the places it found itself. With "Learn paths from my own exploration" unticked, GO TO still uses only the shipped map.
+- The shipped map is made from the author's own play, grows with each release, and is not complete.
+- FAQ ("Does GO TO use the map that comes with VCF?") and glossary lines added (SHOW IT ALL, SHOW AS I GO, USE THE VCF MAP TOO).
+
+**VCFI also gets MARK MY SPOT and SHARE MY MAP** (from VCF 0.10.474): the coordinates saved with your marks, and the SHARE MY MAP tick box in its checkered frame, with the new text in French, German, Spanish and Chinese, and the in-game GO TO lines in Japanese too. Shared files go to the same address; the email text stays in English.
+
+**Helper add-ons:** VCF 328, VCFI 248.
+
+**Tested:** the join with the real shipped map and a copy of the author's own saved map: the author's saved map stayed exactly the same; a made-up new player's short walk joined onto the shipped walkways; their own place won over the shipped one; new walking was added; the tick box turns it off. No step of the join took more than about 5 ms. **Not tested in the game yet.**
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `E0C5A7CF716195E96EBBA8878E72955B6EB63068BA8636C9EAC8CA1F5B03C8B8`
+- VCFI.SETUP.exe: `74A0EC2C0CA4D78DA2390182D8407AF9E938A19E20B8159F440ADB4D0E9D0CDB`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.474 and VCFI 0.10.460: MARK MY SPOT with map coordinates, SHARE MY MAP
 
 Published 2026-12-14 15:18 US Mountain Standard Time
@@ -2791,22 +2822,3 @@ VCFI now has the comparison that came to VCF in 0.10.88:
 After installing, reload the game once.
 
 VCF is the same as 0.10.88. The game's add-on that comes with VCF and VCFI is now version 73 in both.
-
----
-
-## VCF 0.10.88 (VCFI 0.1.32 unchanged)
-
-Published 2026-11-07 16:35 US Mountain Standard Time
-
-### New in VCF 0.10.88
-
-**Comparison with what you have on**
-- When the outlined item at a vendor or in your bags is something you can wear or wield, what you have on in that slot now shows in its own box, next to the outlined item's tooltip in the lower middle of the screen.
-- Rings, trinkets and one-hand weapons show both items you have on.
-- Nothing worn in that slot, or an item you cannot wear: no comparison box.
-- The boxes follow "box small", "box average" and "box big", stay on the screen, and keep clear of the vendor window and your bags. When a row does not fit, the comparison boxes stack above.
-- The game's own "if you replace this item" summary is not shown in these boxes.
-
-After installing, reload the game once.
-
-The game's add-on that comes with VCF is now version 73. VCFI still uses version 71. This change is not in VCFI yet.

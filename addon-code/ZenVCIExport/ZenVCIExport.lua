@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "246"
+local VERSION = "248"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -7429,14 +7429,140 @@ do
             return ZENVCI_GOTO_BASE
         end
         if GT.ownMap() then local o = ownDb(); if o then return o end end   -- Show as I Go
+        if GT.mixOn() then return GT.mixed() end   -- v328 Show It All with the map that comes with VCF
         return sharedDb()
     end
     -- runs a learning function twice, once into the pool and once into this character's own record
     local function writeAll(fn, ...)
-        GT.writing = sharedDb(); local ok, e = pcall(fn, ...); GT.writing = nil
+        GT.writing = sharedDb(); local ok, e = pcall(fn, ...); GT.writing = nil; GT.mixDirty = true
         if not ok then pcall(say1, "go to: could not write the pool: " .. tostring(e):sub(1, 80)) end
         local o = ownDb()
         if o then GT.writing = o; ok, e = pcall(fn, ...); GT.writing = nil end
+    end
+    -- v328 (user, 2026-12-14: "MY map is not complete so yes, it needs both so they can get better coverage"): SHOW IT ALL shows the player's own pool AND
+    -- the map that comes with VCF together, unless USE THE VCF MAP TOO is unticked (nobase), or the character shows only the places it found itself.
+    -- The mix is made in memory only and never saved: every learning write goes through writeAll straight into the pool. Where both know the same name
+    -- (a place, an NPC, an area, a map, a creature, an exit) the player's own wins. Walked lines are joined per map by GT.mixLines.
+    function GT.mixOn()
+        return type(ZENVCI_GOTO_BASE) == "table" and not (type(ZENVCI_GOTO) == "table" and ZENVCI_GOTO.nobase) and not (GT.findAsIGo and GT.findAsIGo())
+    end
+    function GT.mixed()
+        local pool, base = sharedDb(), ZENVCI_GOTO_BASE
+        local now = GetTime and GetTime() or 0
+        local M = GT.mixM
+        if M and M.pool == pool and not (GT.mixDirty and now - M.at >= 2) then return M.t end
+        local t = {}
+        for k, v in pairs(base) do t[k] = v end
+        for k, v in pairs(pool) do
+            local b = base[k]
+            if k == "lines" or k == "links" or type(v) ~= "table" or type(b) ~= "table" then t[k] = v
+            else
+                local c = {}
+                for k1, b1 in pairs(b) do c[k1] = b1 end
+                for k1, v1 in pairs(v) do
+                    local b1 = b[k1]
+                    if type(v1) == "table" and type(b1) == "table" then
+                        local c1 = {}; for k2, x in pairs(b1) do c1[k2] = x end; for k2, x in pairs(v1) do c1[k2] = x end; c[k1] = c1
+                    else c[k1] = v1 end
+                end
+                t[k] = c
+            end
+        end
+        GT.mixM = { pool = pool, t = t, at = now }; GT.mixDirty = false
+        return t
+    end
+    -- the walked lines of one map, the shipped ones and the player's own joined: a point the player walked within a yard of a shipped point IS that point,
+    -- so a way can start on the player's streets and carry on along the shipped ones. The first time a map is needed the join is built a little each
+    -- frame, so the game never stutters (a big city takes well under a second); until it is ready the player's own lines are used. New walking is added
+    -- at most every 10 seconds, only the new points and links. Nothing of the shipped map or the player's own record is changed: the join has its own tables.
+    function GT.mixLines(id)
+        local pl = sharedDb().lines and sharedDb().lines[id]
+        local bl = type(ZENVCI_GOTO_BASE.lines) == "table" and ZENVCI_GOTO_BASE.lines[id]
+        if not (type(bl) == "table" and type(bl.p) == "table" and (bl.n or 0) > 0) then return pl end
+        local own = type(pl) == "table" and type(pl.p) == "table" and (pl.n or 0) > 0
+        GT.mixL = GT.mixL or {}
+        local c = GT.mixL[id]
+        if not c or c.bl ~= bl then
+            c = { bl = bl, id = id }; GT.mixL[id] = c
+            c.co = coroutine.create(function() GT.mixBuild(c) end)
+            GT.mixStep(c)
+        end
+        if not c.ready then return own and pl or bl end
+        local now = GetTime and GetTime() or 0
+        if own and (c.pl ~= pl or c.pn ~= pl.n or c.pv ~= (GT.lver[pl] or 0)) and now - (c.at or 0) >= 10 then pcall(GT.mixAdd, c, pl, false) end
+        return c.m
+    end
+    function GT.mixStep(c)
+        if not c.co or coroutine.status(c.co) == "dead" then return end
+        local ok = coroutine.resume(c.co)
+        if not ok then c.co = nil; return end   -- the join could not be made: the player's own lines stay in use
+        if coroutine.status(c.co) ~= "dead" and C_Timer and C_Timer.After then C_Timer.After(0, function() GT.mixStep(c) end) end
+    end
+    function GT.mixBuild(c)
+        local bl = c.bl
+        local w, h = GT.size(c.id)
+        local P, E, G, n, k = {}, {}, {}, 0, 0
+        for i, q in pairs(bl.p) do
+            P[i] = q; if i > n then n = i end
+            local e = {}; for j, u in pairs((bl.e and bl.e[i]) or {}) do e[j] = u end; E[i] = e
+            local g = math.floor(q[1] * w) * 65536 + math.floor(q[2] * h)
+            local cell = G[g]; if not cell then cell = {}; G[g] = cell end; cell[#cell + 1] = i
+            k = k + 1; if k % 400 == 0 then coroutine.yield() end
+        end
+        local sw, dr = {}, {}
+        for s in pairs(bl.swim or {}) do sw[s] = true end
+        for s in pairs(bl.drop or {}) do dr[s] = true end
+        c.m = { p = P, e = E, n = n, swim = sw, drop = dr }
+        c.G, c.w, c.h, c.map, c.done = G, w, h, {}, 0
+        local pl = sharedDb().lines and sharedDb().lines[c.id]
+        if type(pl) == "table" and type(pl.p) == "table" and (pl.n or 0) > 0 then GT.mixAdd(c, pl, true) end
+        c.ready = true
+    end
+    -- adds the player's own points not added yet (each one welded to a point within a yard, or a new point), then every link of theirs between added points
+    function GT.mixAdd(c, pl, slow)
+        if c.pl ~= pl then c.pl, c.map, c.done = pl, {}, 0 end
+        local m, G, w, h, map = c.m, c.G, c.w, c.h, c.map
+        local P, E = m.p, m.e
+        local k = 0
+        for i = c.done + 1, pl.n or 0 do
+            local q = pl.p[i]
+            if type(q) == "table" then
+                local X, Y = q[1] * w, q[2] * h
+                local gx, gy = math.floor(X), math.floor(Y)
+                local best, bd = nil, 1
+                for ax = gx - 1, gx + 1 do for ay = gy - 1, gy + 1 do
+                    for _, j in ipairs(G[ax * 65536 + ay] or {}) do
+                        local p = P[j]; local d = math.sqrt((p[1] * w - X) ^ 2 + (p[2] * h - Y) ^ 2)
+                        if d <= bd then best, bd = j, d end
+                    end
+                end end
+                if not best then
+                    m.n = m.n + 1; best = m.n; P[best] = q; E[best] = {}
+                    local g = gx * 65536 + gy; local cell = G[g]; if not cell then cell = {}; G[g] = cell end; cell[#cell + 1] = best
+                end
+                map[i] = best
+            end
+            k = k + 1; if slow and k % 400 == 0 then coroutine.yield() end
+        end
+        c.done = math.max(c.done, pl.n or 0)
+        for i, ei in pairs(pl.e or {}) do
+            local a = map[i]
+            if a then for j, u in pairs(ei) do
+                local b = map[j]
+                if b and b ~= a and (E[a][b] or 0) < u then E[a][b] = u end
+            end end
+            k = k + 1; if slow and k % 400 == 0 then coroutine.yield() end
+        end
+        for s in pairs(pl.swim or {}) do
+            local a, b = s:match("^(%d+):(%d+)$"); a, b = map[tonumber(a or "")], map[tonumber(b or "")]
+            if a and b and a ~= b then m.swim[math.min(a, b) .. ":" .. math.max(a, b)] = true end
+        end
+        for s in pairs(pl.drop or {}) do
+            local a, b = s:match("^(%d+)>(%d+)$"); a, b = map[tonumber(a or "")], map[tonumber(b or "")]
+            if a and b and a ~= b then m.drop[a .. ">" .. b] = true end
+        end
+        c.pn, c.pv, c.at = pl.n, GT.lver[pl] or 0, GetTime and GetTime() or 0
+        GT.lver[m] = (GT.lver[m] or 0) + 1   -- routes are searched again
     end
     local function cityOf(id) for _, c in ipairs(CITIES) do if c.id == id then return c end end end
     -- v249 (user: "it only accepts paths in the major cities. We need to include the little locations now"): any zone or town map is a place go to knows;
@@ -7850,6 +7976,10 @@ do
         ["Gryphon Master"] = "Flight Master", ["Hippogryph Master"] = "Flight Master", ["Bat Handler"] = "Flight Master", ["Stable Master"] = "Stable Master",
         ["Battlemaster"] = "Battlemasters", ["Guild Master"] = "Guild Master", ["Weapon Master"] = "Weapon Master",
         ["Zeppelin Master"] = "Zeppelin", ["Harbor Master"] = "Boat", ["Harbormaster"] = "Boat", ["Ferryman"] = "Boat" }
+    -- v247 (from VCF 327; user, 2026-12-14: "in mark my spot, please save the location data in the description, including the minimap coords"): "Mulgore,
+    -- Bloodhoof Village, 46.2 58.7". The coordinates are the zone map's, from 0 to 100, as the game and coordinate add-ons show them. Zone names come from the game.
+    function GT.coordText(x, y) return string.format("%.1f %.1f", (x or 0) * 100, (y or 0) * 100) end
+    function GT.locText(c, x, y, sub) return (c and c.name or "?") .. (sub and (", " .. sub) or "") .. ", " .. GT.coordText(x, y) end
     function GT.learnPlace(name, quiet, who, own)   -- v316 own: a mark the player named themselves (hot and cold leads to these)
         local c, x, y = GT.here()
         if not (c and x and type(name) == "string" and name ~= "") then return end
@@ -7860,10 +7990,10 @@ do
         if type(sub) ~= "string" or sub == "" or sub == c.name then sub = nil end
         for _, q in ipairs(l) do
             local w, h = GT.size(c.id)
-            if math.sqrt(((q[1] - x) * w) ^ 2 + ((q[2] - y) * h) ^ 2) < 15 then q[1], q[2] = x, y; q.sub = sub or q.sub; q.who = who or q.who; q.own = own or q.own; s[c.id][name] = l; return end   -- the same one: the newest spot
+            if math.sqrt(((q[1] - x) * w) ^ 2 + ((q[2] - y) * h) ^ 2) < 15 then q[1], q[2] = x, y; q.sub = sub or q.sub; q.who = who or q.who; q.own = own or q.own; if q.own then q.loc = GT.locText(c, x, y, q.sub) end; s[c.id][name] = l; return end   -- the same one: the newest spot
         end
         if #l >= 50 then table.remove(l, 1) end   -- v305 (was 5: a zone with more mailboxes than that forgot the oldest)
-        l[#l + 1] = { x, y, sub = sub, who = who, own = own or nil }; s[c.id][name] = l
+        l[#l + 1] = { x, y, sub = sub, who = who, own = own or nil, loc = own and GT.locText(c, x, y, sub) or nil }; s[c.id][name] = l   -- v247 loc: the zone and map coordinates of your own mark
         if not GT.toldNew then GT.toldNew = {} end
         if not quiet and not GT.toldNew[c.id .. name] then GT.toldNew[c.id .. name] = true; pcall(say1, "go to learned: the " .. name .. " of " .. c.name) end
     end
@@ -8166,6 +8296,8 @@ do
             local o = ownDb()
             m = sharedDb().lines and sharedDb().lines[id]
             vis = (o and o.seen and o.seen[id]) or {}
+        elseif not GT.noLearn() and GT.mixOn() then   -- v328 SHOW IT ALL: the player's own walkways joined with the shipped ones
+            m = GT.mixLines(id)
         else
             m = db().lines and db().lines[id]
         end
@@ -8932,8 +9064,9 @@ do
                 used[p] = true
                 for _, q in ipairs(several) do
                     local town = q.sub or c.name
-                    svc[#svc + 1] = { t = QG.tr(p), w = q.who or "", town = town, row = { name = QG.tr(p) .. (q.who and (", " .. q.who) or "") .. ", " .. town, act = "place", city = c, place = p,
-                        sx = q[1], sy = q[2], ssub = q.sub, hint = hintPlace(false, true) } }
+                    local where = q.own and type(q[1]) == "number" and (", " .. GT.coordText(q[1], q[2])) or ""   -- v247 your own mark: its map coordinates
+                    svc[#svc + 1] = { t = QG.tr(p), w = q.who or "", town = town, row = { name = QG.tr(p) .. (q.who and (", " .. q.who) or "") .. ", " .. town .. where, act = "place", city = c, place = p,
+                        sx = q[1], sy = q[2], ssub = q.sub, hint = q.own and ("Say {Select:select} to light the path. Your mark: " .. (q.loc or GT.locText(c, q[1], q[2], q.sub))) or hintPlace(false, true) } }
                 end
                 return
             end
@@ -9059,6 +9192,7 @@ do
             { name = "Cancel", act = "cancel", hint = "Say {Select:select} to close this list" },
             { name = "World", act = "worldtop", hint = "Say {Select:select} for World, Continent, Zone, City, Place" },
             { name = c and ("Place: in " .. GT.hereName(c)) or "Place (go to does not know this spot)", act = "here", city = c, hint = "Say {Select:select} for the places of the city you are in" },
+            { name = "MARK MY SPOT", act = "markname", city = c, hint = "Say {Select:select}, then spell a name for where you stand on the letter pad or say {Dictation:dictation}. The zone and the map coordinates are saved with it" },   -- v247 (from VCF 327; user, 2026-12-14: "I did not see a MARK MY SPOT in GO TO menu")
             { name = "Person", act = "persons", hint = "Say {Select:select} for everyone go to has learned, in any city" },
             { name = "Dungeons", act = "dungeons", hint = "Say {Select:select} for the dungeons and where their entrances are" },
             { name = "Search", act = "search", hint = "Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak a name" },
@@ -9121,7 +9255,7 @@ do
             local c, x = GT.here()
             if not (c and x) then say1("go to does not know where you are, so nothing was marked") return end
             GT.learnPlace(nm, true, nil, true)
-            say1("saved: " .. nm .. " is where you stand, in " .. (GT.subNow() or c.name)) return
+            say1("saved: " .. nm .. " is where you stand, in " .. GT.locText(c, x, select(3, GT.here()), GT.subNow() ~= c.name and GT.subNow() or nil)) return
         end
         q = (q or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
         if q == "" then return end

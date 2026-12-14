@@ -49,7 +49,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "327"
+local VERSION = "328"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -7416,14 +7416,140 @@ do
             return ZENVC_GOTO_BASE
         end
         if GT.ownMap() then local o = ownDb(); if o then return o end end   -- Show as I Go
+        if GT.mixOn() then return GT.mixed() end   -- v328 Show It All with the map that comes with VCF
         return sharedDb()
     end
     -- runs a learning function twice, once into the pool and once into this character's own record
     local function writeAll(fn, ...)
-        GT.writing = sharedDb(); local ok, e = pcall(fn, ...); GT.writing = nil
+        GT.writing = sharedDb(); local ok, e = pcall(fn, ...); GT.writing = nil; GT.mixDirty = true
         if not ok then pcall(say1, "go to: could not write the pool: " .. tostring(e):sub(1, 80)) end
         local o = ownDb()
         if o then GT.writing = o; ok, e = pcall(fn, ...); GT.writing = nil end
+    end
+    -- v328 (user, 2026-12-14: "MY map is not complete so yes, it needs both so they can get better coverage"): SHOW IT ALL shows the player's own pool AND
+    -- the map that comes with VCF together, unless USE THE VCF MAP TOO is unticked (nobase), or the character shows only the places it found itself.
+    -- The mix is made in memory only and never saved: every learning write goes through writeAll straight into the pool. Where both know the same name
+    -- (a place, an NPC, an area, a map, a creature, an exit) the player's own wins. Walked lines are joined per map by GT.mixLines.
+    function GT.mixOn()
+        return type(ZENVC_GOTO_BASE) == "table" and not (type(ZENVC_GOTO) == "table" and ZENVC_GOTO.nobase) and not (GT.findAsIGo and GT.findAsIGo())
+    end
+    function GT.mixed()
+        local pool, base = sharedDb(), ZENVC_GOTO_BASE
+        local now = GetTime and GetTime() or 0
+        local M = GT.mixM
+        if M and M.pool == pool and not (GT.mixDirty and now - M.at >= 2) then return M.t end
+        local t = {}
+        for k, v in pairs(base) do t[k] = v end
+        for k, v in pairs(pool) do
+            local b = base[k]
+            if k == "lines" or k == "links" or type(v) ~= "table" or type(b) ~= "table" then t[k] = v
+            else
+                local c = {}
+                for k1, b1 in pairs(b) do c[k1] = b1 end
+                for k1, v1 in pairs(v) do
+                    local b1 = b[k1]
+                    if type(v1) == "table" and type(b1) == "table" then
+                        local c1 = {}; for k2, x in pairs(b1) do c1[k2] = x end; for k2, x in pairs(v1) do c1[k2] = x end; c[k1] = c1
+                    else c[k1] = v1 end
+                end
+                t[k] = c
+            end
+        end
+        GT.mixM = { pool = pool, t = t, at = now }; GT.mixDirty = false
+        return t
+    end
+    -- the walked lines of one map, the shipped ones and the player's own joined: a point the player walked within a yard of a shipped point IS that point,
+    -- so a way can start on the player's streets and carry on along the shipped ones. The first time a map is needed the join is built a little each
+    -- frame, so the game never stutters (a big city takes well under a second); until it is ready the player's own lines are used. New walking is added
+    -- at most every 10 seconds, only the new points and links. Nothing of the shipped map or the player's own record is changed: the join has its own tables.
+    function GT.mixLines(id)
+        local pl = sharedDb().lines and sharedDb().lines[id]
+        local bl = type(ZENVC_GOTO_BASE.lines) == "table" and ZENVC_GOTO_BASE.lines[id]
+        if not (type(bl) == "table" and type(bl.p) == "table" and (bl.n or 0) > 0) then return pl end
+        local own = type(pl) == "table" and type(pl.p) == "table" and (pl.n or 0) > 0
+        GT.mixL = GT.mixL or {}
+        local c = GT.mixL[id]
+        if not c or c.bl ~= bl then
+            c = { bl = bl, id = id }; GT.mixL[id] = c
+            c.co = coroutine.create(function() GT.mixBuild(c) end)
+            GT.mixStep(c)
+        end
+        if not c.ready then return own and pl or bl end
+        local now = GetTime and GetTime() or 0
+        if own and (c.pl ~= pl or c.pn ~= pl.n or c.pv ~= (GT.lver[pl] or 0)) and now - (c.at or 0) >= 10 then pcall(GT.mixAdd, c, pl, false) end
+        return c.m
+    end
+    function GT.mixStep(c)
+        if not c.co or coroutine.status(c.co) == "dead" then return end
+        local ok = coroutine.resume(c.co)
+        if not ok then c.co = nil; return end   -- the join could not be made: the player's own lines stay in use
+        if coroutine.status(c.co) ~= "dead" and C_Timer and C_Timer.After then C_Timer.After(0, function() GT.mixStep(c) end) end
+    end
+    function GT.mixBuild(c)
+        local bl = c.bl
+        local w, h = GT.size(c.id)
+        local P, E, G, n, k = {}, {}, {}, 0, 0
+        for i, q in pairs(bl.p) do
+            P[i] = q; if i > n then n = i end
+            local e = {}; for j, u in pairs((bl.e and bl.e[i]) or {}) do e[j] = u end; E[i] = e
+            local g = math.floor(q[1] * w) * 65536 + math.floor(q[2] * h)
+            local cell = G[g]; if not cell then cell = {}; G[g] = cell end; cell[#cell + 1] = i
+            k = k + 1; if k % 400 == 0 then coroutine.yield() end
+        end
+        local sw, dr = {}, {}
+        for s in pairs(bl.swim or {}) do sw[s] = true end
+        for s in pairs(bl.drop or {}) do dr[s] = true end
+        c.m = { p = P, e = E, n = n, swim = sw, drop = dr }
+        c.G, c.w, c.h, c.map, c.done = G, w, h, {}, 0
+        local pl = sharedDb().lines and sharedDb().lines[c.id]
+        if type(pl) == "table" and type(pl.p) == "table" and (pl.n or 0) > 0 then GT.mixAdd(c, pl, true) end
+        c.ready = true
+    end
+    -- adds the player's own points not added yet (each one welded to a point within a yard, or a new point), then every link of theirs between added points
+    function GT.mixAdd(c, pl, slow)
+        if c.pl ~= pl then c.pl, c.map, c.done = pl, {}, 0 end
+        local m, G, w, h, map = c.m, c.G, c.w, c.h, c.map
+        local P, E = m.p, m.e
+        local k = 0
+        for i = c.done + 1, pl.n or 0 do
+            local q = pl.p[i]
+            if type(q) == "table" then
+                local X, Y = q[1] * w, q[2] * h
+                local gx, gy = math.floor(X), math.floor(Y)
+                local best, bd = nil, 1
+                for ax = gx - 1, gx + 1 do for ay = gy - 1, gy + 1 do
+                    for _, j in ipairs(G[ax * 65536 + ay] or {}) do
+                        local p = P[j]; local d = math.sqrt((p[1] * w - X) ^ 2 + (p[2] * h - Y) ^ 2)
+                        if d <= bd then best, bd = j, d end
+                    end
+                end end
+                if not best then
+                    m.n = m.n + 1; best = m.n; P[best] = q; E[best] = {}
+                    local g = gx * 65536 + gy; local cell = G[g]; if not cell then cell = {}; G[g] = cell end; cell[#cell + 1] = best
+                end
+                map[i] = best
+            end
+            k = k + 1; if slow and k % 400 == 0 then coroutine.yield() end
+        end
+        c.done = math.max(c.done, pl.n or 0)
+        for i, ei in pairs(pl.e or {}) do
+            local a = map[i]
+            if a then for j, u in pairs(ei) do
+                local b = map[j]
+                if b and b ~= a and (E[a][b] or 0) < u then E[a][b] = u end
+            end end
+            k = k + 1; if slow and k % 400 == 0 then coroutine.yield() end
+        end
+        for s in pairs(pl.swim or {}) do
+            local a, b = s:match("^(%d+):(%d+)$"); a, b = map[tonumber(a or "")], map[tonumber(b or "")]
+            if a and b and a ~= b then m.swim[math.min(a, b) .. ":" .. math.max(a, b)] = true end
+        end
+        for s in pairs(pl.drop or {}) do
+            local a, b = s:match("^(%d+)>(%d+)$"); a, b = map[tonumber(a or "")], map[tonumber(b or "")]
+            if a and b and a ~= b then m.drop[a .. ">" .. b] = true end
+        end
+        c.pn, c.pv, c.at = pl.n, GT.lver[pl] or 0, GetTime and GetTime() or 0
+        GT.lver[m] = (GT.lver[m] or 0) + 1   -- routes are searched again
     end
     local function cityOf(id) for _, c in ipairs(CITIES) do if c.id == id then return c end end end
     -- v249 (user: "it only accepts paths in the major cities. We need to include the little locations now"): any zone or town map is a place go to knows;
@@ -8133,6 +8259,8 @@ do
             local o = ownDb()
             m = sharedDb().lines and sharedDb().lines[id]
             vis = (o and o.seen and o.seen[id]) or {}
+        elseif not GT.noLearn() and GT.mixOn() then   -- v328 SHOW IT ALL: the player's own walkways joined with the shipped ones
+            m = GT.mixLines(id)
         else
             m = db().lines and db().lines[id]
         end
