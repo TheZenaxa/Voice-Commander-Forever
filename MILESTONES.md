@@ -281,6 +281,15 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - VCF no longer closes when a save is busy after a reload (VCF 0.10.469, VCFI 0.10.457)
 - VCFI has all of Milestone 17, with the new FAQ, glossary and settings text in French, German, Spanish and Chinese (VCFI 0.10.456)
 
+## Milestone 18: Quieter nights, steadier boxes, SCAN AND REPAIR for GO TO (12 to 14 December 2026)
+
+- LATE NIGHT MODE: a tick box on the MIC IS box (also in the Control Panel and setup), off to start with, that follows a quieter voice; off changes nothing (VCF 0.10.472, VCFI 0.10.460)
+- Box big, box average and box small change any open box at once, with no ESCAPE first (VCF 0.10.472, VCFI 0.10.460)
+- "Smaller" works only in Edit Layout, so it never shrinks the tooltip box by mistake (VCF 0.10.471, VCFI 0.10.459)
+- The tings that follow MapWise stay quiet while MapWise's navigation is stopped or paused and draws no line (VCF 0.10.472, VCFI 0.10.460)
+- SCAN AND REPAIR checks the helper and its tings in the game, and the GO TO settings, and puts right only what cannot be used (VCF 0.10.472, VCFI 0.10.460)
+- The download page says how big VCF and VCFI are
+
 ## Still to come
 
 Built, waiting for the author to try them in the game (VCF):
@@ -295,6 +304,7 @@ Built, waiting for the author to try them in the game (VCF):
 - Settled ways: a way walked 3 times is the one GO TO uses (VCF 0.10.467, VCFI 0.10.456)
 - Crossing only the shortest unwalked gap when walked ways do not join (VCF 0.10.468, VCFI 0.10.456)
 - HOT AND COLD, a cowbell that leads you to your own marks out in the wilds, and PLOT ON THE MAP (VCF 0.10.468, VCFI 0.10.456)
+- LATE NIGHT MODE, tried on a quiet night (VCF 0.10.472, VCFI 0.10.460)
 
 Not built yet:
 

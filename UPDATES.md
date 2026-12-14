@@ -5,6 +5,43 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.472 and VCFI 0.10.460: LATE NIGHT MODE, box size at once, SCAN AND REPAIR for GO TO
+
+Published 2026-12-14 05:30 US Mountain Standard Time
+
+**LATE NIGHT MODE (new, off to start with)**
+- A tick box on the MIC IS box, for when you speak more quietly than usual, late at night for example. The same tick box is in the Control Panel (Settings > Listening) and in setup; all three always show the same.
+- Off: VCF hears and blocks exactly as before. Nothing changes.
+- On: the automatic volume may go up to 48 times instead of 16, and a quiet command goes through when its pitch is your own voice, even if the second listener heard nothing. VCF follows your quieter voice within a few commands. Background noise, barks and mouth sounds are still blocked.
+- It needs LEARN MY VOICE (your pitch) and the second listener. FAQ and glossary lines added.
+
+**Box big / box average / box small change the open box at once**
+- Changing the box size now redraws any open VCF box straight away (the flight list, quests, the spellbook, a copied tooltip and the rest), so no ESCAPE is needed first.
+
+**Smaller only in Edit Layout** (from VCF 0.10.471 and VCFI 0.10.459, which were not put on GitHub)
+- "Smaller" works only while Edit Layout is on. Before, it could shrink the tooltip box when it was heard by mistake.
+
+**GO TO tings with MapWise: no tings without a line**
+- MapWise keeps its route after its own navigation is stopped or paused, but then draws no line. The tings that follow MapWise's route now stay quiet then, as the FAQ says. ARRIVED still plays when MapWise says you got there.
+
+**SCAN AND REPAIR covers GO TO**
+- It now checks that the helper in each game folder is the one this VCF has, with all of its tings sound files, and puts it in again if not.
+- It checks the GO TO settings (the tings' octave, speed and volume, and the colours of the path, the guessed parts, THE HOP and the hot and cold dot). Only a value VCF cannot use is put right; your own choices stay as they are.
+
+**Helper add-ons:** VCF 326, VCFI 246.
+
+**Tested:** LATE NIGHT MODE with the author's own recorded takes made as quiet as a late night, and their recorded barks and mouth sounds just as quiet (none got through); off was checked to change nothing. Box size changes and the MapWise tings in a pretend game. SCAN AND REPAIR on a copy of a game folder with an old helper and missing tings. **Not tested in the game yet.**
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `FB65F6F0114E5B99569030C50EF27655205F5B0DFE2BD97E620C7276C2B78F27`
+- VCFI.SETUP.exe: `CABF779B58DC36E07EFF292E85A1DB87C771FD3F7E649983572F68F84A464176`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.470 and VCFI 0.10.458: one ting for a lean, two for a corner
 
 Published 2026-12-12 11:43 US Mountain Standard Time
@@ -2764,34 +2801,3 @@ The words above are the English ones. In French, German, Spanish, Japanese and C
 New default words only apply where you have not chosen your own; your own words are kept. After installing, reload the game twice: the new commands get their hidden keys on the second reload.
 
 VCF is the same as 0.10.86. The game's add-on that comes with VCF and VCFI is now version 71 in both.
-
----
-
-## VCF 0.10.86 (VCFI 0.1.31 unchanged)
-
-Published 2026-11-07 15:32 US Mountain Standard Time
-
-### New in VCF 0.10.86
-
-**Moving through bags, vendors and talk windows by voice**
-- "start move" puts an outline on the open vendor, your bags or a talk window. Move up, down, left and right move it. "stop move" takes it off.
-- The outline switches itself off when its window closes.
-- "move page right" and "move page left" turn the vendor's pages. The outline goes back to the first item on the new page.
-- Switch Side is now called Move My Box, with the default words "move my box".
-
-**A tooltip for the outlined item**
-- The outlined item's tooltip shows in the lower middle of the screen, clear of the game's own controller tooltip. (The comparison with what you have on came in 0.10.88.)
-- "box small", "box average" and "box big" make it half size, normal or twice the size. The size is remembered.
-
-**Use or destroy the outlined bag item**
-- Say "use that" or "destroy that". The outline turns teal for use or red for destroy, and VCF asks first.
-- Answer with X (yes) or B (no) on the controller, or say "yes do that" or "no do not".
-- It cancels by itself after 30 seconds or when the outline moves. Use does nothing while a vendor is open, so nothing is sold by mistake.
-- "yes do that" and "no do not" answer any VCF question box, not only this one.
-
-**Fixed**
-- The game's "blocked from an action only available to the Blizzard UI" box, which could not be closed, no longer appears when moving through windows or turning vendor pages. The spellbook is no longer part of start move.
-
-New default words only apply where you have not chosen your own; your own words are kept. After installing, reload the game twice: the new commands get their hidden keys on the second reload.
-
-The game's add-on that comes with VCF is now version 71. VCFI still uses version 60. These changes are not in VCFI yet.

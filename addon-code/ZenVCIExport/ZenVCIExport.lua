@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "244"
+local VERSION = "246"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -4321,6 +4321,7 @@ do
         end)
     end
     local function later() if C_Timer and C_Timer.After then C_Timer.After(0, copy) else copy() end end   -- after the game has filled its tooltip
+    QG.tipCopy = copy   -- v246 box big / average / small redraws the copy at once (its sig holds the size, so it is rebuilt)
     if gt then
         gt:HookScript("OnShow", later)
         for k = 1, 2 do   -- v276 the game's comparison boxes appear after the main tooltip: copy again when they show or go
@@ -9920,6 +9921,10 @@ do
             if M and M.route == route and not M.done then M.done = true; GT.playTing("arrive") end
             return
         end
+        -- v246 (user, 2026-12-10: "I still had tings even though no line"): MapWise keeps its route after its own navigation is stopped or paused, and then draws
+        -- no line. The tings follow only while MapWise's navigation is running (its line is shown); ARRIVED above still comes when MapWise says you got there.
+        local NV = type(A) == "table" and A.RouteNavigation
+        if type(NV) == "table" and (not NV.active or NV.paused or NV.stopped or (NV.route ~= nil and NV.route ~= route)) then GT.ts = nil return end
         local onTaxi = false; pcall(function() onTaxi = UnitOnTaxi("player") end)
         if onTaxi then return end
         local pn, pw, _, inst = UnitPosition("player")
@@ -10950,6 +10955,29 @@ local function stopMoveStep()
     say1("outline off")
 end
 
+-- v246 (user, 2026-12-12: a size change showed only after ESCAPE): the list for whatever is outlined now, for any kind, so the box can be drawn again at once
+function QG.markListNow()   -- in QG: the add-on stays under the 200 top-level names
+    local k = mark.kind
+    if not k then return {} end
+    local get = ({
+        qreward = function() return TM.qrewardOpen() and TM.qrewardSlots() end, qgreet = qgreetLines,
+        prof = function() return QG.profAny() and QG.profLines() end, profbook = function() return QG.profAny() and QG.profBookLines() end,
+        proftab = function() return QG.profAny() and QG.profTabs() end, trainer = function() return QG.trainerOpen() and QG.trainerLines() end,
+        trade = function() return TM.tradeOpen() and TM.tradeSlots() end, mail = function() return TM.mailOpen() and TM.mailSlots() end,
+        bank = function() return TM.bankOpen() and TM.bankSlots() end, gbank = function() return TM.gbankOpen() and TM.gbankSlots() end,
+        taxi = function() return taxiOpen() and taxiSlots() end, ah = function() return ahOpen() and ahSlots() end,
+        merchant = function() return merchantOpen() and merchantSlots() end, bags = bagSlots,
+        char = function() return QG.charOpen() and QG.charSlots() end, sbook = function() return QG.sbookOpen() and QG.sbookSlots() end,
+        sbooktab = function() return QG.sbookOpen() and QG.sbookSlots(true) end, tal = function() return QG.talOpen() and QG.talSlots() end,
+        taltab = function() return QG.talOpen() and QG.talSlots(true) end, gossip = function() return isUp("GossipFrame") and gossipLines() end,
+        pad = function() return pad.frame and pad.frame:IsShown() and padSlots() end, qmenu = QG.qmenuLines, popup = QG.popupLines, roll = QG.rollLines,
+        qdetail = QG.qdetailLines, qlog = function() return QG.qlogOpen() and QG.qlogLines() end, qmap = function() return QG.mapOpen() and QG.mapPins() end,
+    })[k]
+    if not get then return {} end
+    local okL, list = pcall(get)
+    return (okL and type(list) == "table") and list or {}
+end
+
 -- v71 (2026-11-07, user: three tooltip sizes, chosen by voice): remembered in the saved data
 local function tipSizeStep(scale, word)
     if EM.on then EM.size(word == "large" and 1 or word == "small" and -1 or 0) return end   -- v120 edit layout: bigger / smaller / normal size
@@ -10959,10 +10987,12 @@ local function tipSizeStep(scale, word)
     end
     ZenVCIExportDB._tipScale = scale
     say1("tooltip size: " .. word)
-    if mark.kind then
-        local list = (mark.kind == "trade" and TM.tradeSlots()) or (mark.kind == "mail" and TM.mailSlots()) or (mark.kind == "merchant" and merchantSlots()) or (mark.kind == "bags" and bagSlots()) or (mark.kind == "gossip" and gossipLines()) or {}
-        if #list > 0 then lightUp(list) end   -- shows the outlined item's tooltip again at the new size
-    end
+    -- v246 (user, 2026-12-12): any open VCFI box is drawn again at the new size at once, so no ESCAPE is needed: the outlined line of any list (flight list,
+    -- quests, spellbook ...), or else the copy of the game's own tooltip
+    local list = QG.markListNow()
+    if #list > 0 and mark.i and mark.i >= 1 and mark.i <= #list then lightUp(list) return end   -- shows the outlined line's tooltip again at the new size
+    local okT, t = pcall(tip)
+    if okT and t and t:IsShown() and t.zvMirror and QG.tipCopy then pcall(QG.tipCopy) end
 end
 
 local function selectStep()
@@ -11364,7 +11394,7 @@ local function ensureButton(b)
         ["/click zenvciquestoptions"] = function() end,   -- v144 not aimed: nothing to go back from (the menu key that follows says what to do)
         ["/click zenvciquestmenu"] = function() say1("open a quest in your quest log first: at the map say {Start Move:start move}, move to the quest, say {Select:select}, then say {Quest Options:options}") end,
         ["/click zenvcilinkquest"] = function() say1("outline the quest in your quest log first: at the map say {Start Move:start move} and move to the quest (its line in the list, not its open page), then say {Link Quest:link quest}") end,
-        ["/click zenvcitipsmall"] = function() tipSizeStep(0.5, "small") end, ["/click zenvcitipnormal"] = function() tipSizeStep(1, "normal") end,
+        ["/click zenvcitipsmall"] = function() tipSizeStep(0.5, "small") end, ["/click zenvciemsmall"] = function() if EM.on then EM.size(-1) end end, --[[ v245 "smaller" only in Edit Layout ]] ["/click zenvcitipnormal"] = function() tipSizeStep(1, "normal") end,
         ["/click zenvcitiplarge"] = function() tipSizeStep(2, "large") end, ["/click zenvcistartmove"] = startMoveStep,
         ["/click zenvciusethat"] = function() armOrFire("use", useThatStep, b) end, ["/click zenvcidestroythat"] = function() armOrFire("destroy", destroyThatStep) end,
         ["/click zenvcimoveup"] = function() moveStep("up") end, ["/click zenvcimovedown"] = function() moveStep("down") end,
