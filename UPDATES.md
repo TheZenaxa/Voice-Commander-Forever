@@ -5,6 +5,33 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.489 / VCFI 0.10.472: SCAN AND REPAIR checks the marker size and MapWise route kind; FAQ up to date
+
+Published 2026-12-15 11:03 US Mountain Standard Time
+
+**SCAN AND REPAIR (both)**
+- It now also checks the marker's size (SMALL, AVERAGE or LARGE) and the kind of MapWise route (ON FOOT, FREE ONLY or FASTEST). Only a value VCF cannot use is put right; your own valid choices stay as they are.
+
+**FAQ (both)**
+- The VCF MARKER answer is shorter and up to date: the marker works in WoW Forever, and MapWise shows its own markers only when it leads because GO TO does not know the way yet.
+- The SCAN AND REPAIR answer lists what it checks for GO TO.
+
+**VCFI:** the same changes, with the new text in French, German, Spanish and Chinese.
+
+**Helper add-ons:** VCF 337, VCFI 254 (unchanged).
+
+**Tested:** the SCAN AND REPAIR test in a throwaway folder on both (a bad marker size is put back to AVERAGE, a valid FASTEST route kind is kept, a second scan finds nothing). All 244 core commands still fire.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `B96F8DDDCF49AD739A65F0BC2F4BBE568D7A0666AD824105E17F4660FCB0F26D`
+- VCFI.SETUP.exe: `22017E740A508E4562497420404D5F8253298F129AF34201A5C9E83A755A5A24`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.487 / VCFI 0.10.470: VCFI gets the marker fixes and LEARN MY QUIET VOICE
 
 Published 2026-12-15 01:48 US Mountain Standard Time
@@ -2800,27 +2827,6 @@ Only in VCFI:
 - "take off" has its own words in each spoken language (for example "décoller" in French), and the new question box is shown in French, German, Spanish and Chinese (Simplified and Traditional). These have not been checked by native speakers yet.
 
 The game's add-on that comes with VCF and VCFI is now version 90 in both.
-
----
-
-## VCF 0.10.116 and VCFI 0.1.41
-
-Published 2026-11-09 14:58 US Mountain Standard Time
-
-### New in VCFI 0.1.41
-
-VCFI now has what came to VCF in 0.10.116:
-
-- **The Auction House by voice:** start move, move up / down / left / right through the categories, results and search row, select (or accept) to open a category or an item, go back to return, search now to press Search, and scrolling past the rows on screen with move down and move up. The box shows each item's tooltip with the comparison, the lowest auction price and how many are available, and on a single auction its own price.
-- **Invites:** accept invite and decline invite also answer a guild invite. Accept invite asks yes or no first.
-- These only work while the Auction House is open; everywhere else the commands work as before.
-
-Only in VCFI:
-- "Search now" has its own words in each spoken language (for example "chercher maintenant" in French), and the new question box and name are shown in French, German, Spanish and Chinese (Simplified and Traditional). These have not been checked by native speakers yet.
-
-VCF is the same as 0.10.116. The game's add-on that comes with VCF and VCFI is now version 86 in both.
-
-After installing, use Update and reload the game twice: "search now" gets its key on the second reload.
 
 ---
 
