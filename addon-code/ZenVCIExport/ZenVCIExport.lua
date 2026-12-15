@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "253"
+local VERSION = "254"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -9811,14 +9811,22 @@ do
         end)
         return ok and r
     end
+    -- v337 (user's game 2026-12-15, the marker line: "the game did not keep the pin on map 1454"): read the pin back the way MapWise does
+    -- (RouteWorldNavigation.lua, readWaypoint): straight from C_Map.GetUserWaypoint (MapWise never asks HasUserWaypoint), and its position either as a
+    -- vector (GetXY) or as plain x and y ("native API structures can be plain x/y tables"). VCF asked HasUserWaypoint and GetXY only, so in WoW Forever it
+    -- read nothing back, took its own pin away again, and the marker never showed.
     function GT.readPin()
         local wp, key
         pcall(function()
-            if C_Map.HasUserWaypoint() then
-                wp = C_Map.GetUserWaypoint()
-                local x, y = wp.position:GetXY()
-                key = wp.uiMapID .. string.format(":%.4f:%.4f", x, y)
+            local p = C_Map.GetUserWaypoint()
+            if type(p) ~= "table" and type(p) ~= "userdata" then return end
+            local id, pos, x, y = tonumber(p.uiMapID), p.position, nil, nil
+            if pos ~= nil then
+                local ok, a, b = pcall(function() return pos:GetXY() end)
+                if ok and type(a) == "number" and type(b) == "number" then x, y = a, b
+                elseif type(pos) == "table" and type(pos.x) == "number" and type(pos.y) == "number" then x, y = pos.x, pos.y end
             end
+            if id and id > 0 and x and y then wp = p; key = id .. string.format(":%.4f:%.4f", x, y) end
         end)
         return wp, key
     end
@@ -9892,6 +9900,24 @@ do
         end
         return out
     end
+    -- v335 (user, 2026-12-15: "Yes, change it"): WoW Forever often says the pin's place on the screen is not valid even when it is (MapWise:
+    -- "This client can report Invalid even with a live, correctly projected target"). Then the marker shows only when the game's own distance to the pin
+    -- agrees with the real distance. VCF used to work that out from its own map sizes; MapWise uses the game's world positions, and so does VCF now:
+    -- you and the corner both turned into world yards by the game itself. nil when the game does not give them (then VCF's own distance is used).
+    function GT.worldDist(W)
+        local d
+        pcall(function()
+            local function xy(v) if v and v.GetXY then return v:GetXY() end; if v then return v.x, v.y end end
+            local c1, tw = C_Map.GetWorldPosFromMapPos(W.id, CreateVector2D(W.x, W.y))
+            local pos = C_Map.GetPlayerMapPosition(W.id, "player")
+            local px, py = xy(pos)
+            if not (px and py) then return end
+            local c2, pw = C_Map.GetWorldPosFromMapPos(W.id, CreateVector2D(px, py))
+            local ax, ay = xy(tw); local bx, by = xy(pw)
+            if c1 and c1 == c2 and ax and bx then d = math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2) end
+        end)
+        return d
+    end
     function GT.glowDraw(W, r, g, b)
         local f = GT.glowRing
         if not f then
@@ -9903,9 +9929,22 @@ do
             if C_Navigation.HasValidScreenPosition() ~= true or C_Navigation.WasClampedToScreen() ~= false then return end
             local st = C_Navigation.GetTargetState()
             local dd = C_Navigation.GetDistance and C_Navigation.GetDistance()
-            if st == 1 or st == 2 or (st == 0 and type(dd) == "number" and math.abs(dd - W.dist) <= math.max(2, W.dist * 0.03)) then nav = C_Navigation.GetFrame() end   -- v321 MapWise's check: the game's own distance within 2 yards (3% when far)
+            local ex = GT.worldDist(W) or W.dist   -- v335 the distance in the game's own world yards, as MapWise works it out
+            if st == 1 or st == 2 or (st == 0 and type(dd) == "number" and math.abs(dd - ex) <= math.max(2, ex * 0.03)) then nav = C_Navigation.GetFrame() end   -- v321 MapWise's check: the game's own distance within 2 yards (3% when far)
         end)
-        if not (ok and nav) then f:Hide() return end
+        if not (ok and nav) then
+            f:Hide()
+            GT.mdiagNoNav = GT.mdiagNoNav or GetTime()
+            if GetTime() - GT.mdiagNoNav > 2 then
+                local v, cl, st, dd
+                pcall(function() v = C_Navigation.HasValidScreenPosition(); cl = C_Navigation.WasClampedToScreen(); st = C_Navigation.GetTargetState(); dd = C_Navigation.GetDistance() end)
+                GT.mdiag("nav", "pin placed but the game gives no place on the screen for it (valid " .. tostring(v) .. ", at the screen edge " .. tostring(cl) .. ", state " .. tostring(st)
+                    .. ", game distance " .. tostring(dd and math.floor(dd + 0.5)) .. ", VCF distance " .. tostring(math.floor((GT.worldDist(W) or W.dist) + 0.5)) .. ")")
+            end
+            return
+        end
+        GT.mdiagNoNav = nil
+        if not f:IsShown() then GT.mdiag("shown", "shown on the screen") end
         local R = GT.markR()
         if f.R ~= R then   -- the size chosen in the Control Panel: enough lines to fill it
             f.R = R; f.sx = nil; f.col = nil; f:SetSize(R * 2, R * 2)
@@ -9983,9 +10022,24 @@ do
             f.ShouldClearSuperTrackWhenDestinationReached = GT.glowGuard
         end)
     end
+    -- v336 TEMPORARY (user, 2026-12-15: "OK ADD IT"): the marker never placed the game's pin in the user's game, and the step that stops it cannot be seen
+    -- from outside the game. Once per trip, the first step that stops the marker is said in the VCF messages box ("VCF MARKER: ..."). Nothing is saved.
+    -- Remove once the marker works.
+    function GT.mdiag(key, text)
+        local t = GT.target
+        if GT.mdiagT ~= t then GT.mdiagT = t; GT.mdiagSaid = {} end
+        if GT.mdiagSaid[key] then return end
+        GT.mdiagSaid[key] = true
+        pcall(say1, "VCFI MARKER: " .. text)
+    end
     function GT.glowTick()
         local now = GetTime()
         local W = GT.glowWant
+        if GT.target and not (W and now - W.at < 0.3) then
+            GT.mdiagNoW = GT.mdiagNoW or now
+            if now - GT.mdiagNoW > 3 then GT.mdiag("nowant", "GO TO is leading but asked for no marker") end
+        else GT.mdiagNoW = nil end
+        if W and GT.target and not GT.glowOn() then GT.mdiag("off", "the marker is switched off in the Control Panel") end
         local want = W and now - W.at < 0.3 and GT.glowOn() and not GT.off()
         local mw = GT.mwHolds()
         local S = GT.glowS
@@ -9999,17 +10053,18 @@ do
         -- v332 (user, 2026-12-14: "USE VCF FIRST, THEN FALL BACK TO MAPWISE IF IT IS INSTALLED AND ENABLED"): while GO TO leads a walked way the marker keeps
         -- the pin, MapWise or not. MapWise leads (and shows its own markers) only when GO TO has no way: then GO TO asks for no marker at all.
         if not want then if S then GT.glowEnd(true) end return end
-        if GT.glowLeft then return end
+        if GT.glowLeft then GT.mdiag("left", "MapWise still holds the pin from before") return end
         if not S then
             if GT.glowRefused == W.tid then return end
             if GT.glowRetryAt and now < GT.glowRetryAt then return end   -- v333 a failed try is tried again 2 seconds later (MapWise does), not given up for the trip
-            if not (C_Map and C_Map.SetUserWaypoint and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint and C_Navigation and C_Navigation.GetFrame and UiMapPoint) then return end
+            if not (C_Map and C_Map.SetUserWaypoint and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint and C_Navigation and C_Navigation.GetFrame and UiMapPoint) then
+                GT.mdiag("api", "the game has no pin functions for add-ons here") return end
             -- v332 (user, 2026-12-14: "FIX THE MARKER"; it had never once shown): Forever does not show this setting to add-ons at all, and VCF gave up
             -- whenever it could not read it, so the pin was never placed. MapWise (RouteWorldNavigation.lua: "Forever can report a valid waypoint projection
             -- without exposing this CVar") carries on when it is missing, and so does VCF now. A setting the game does not show is still never written.
             local cv = GT.navCV()
             local owned
-            if cv == "0" then GT.setNavCV("1"); if GT.navCV() ~= "1" then return end; owned = true end
+            if cv == "0" then GT.setNavCV("1"); if GT.navCV() ~= "1" then GT.mdiag("cv", "the game setting In-game Navigation is off and could not be switched on") return end; owned = true end
             local prev = GT.readPin()
             local user, quest
             pcall(function() user = C_SuperTrack.IsSuperTrackingUserWaypoint() end)
@@ -10017,26 +10072,30 @@ do
             owned = owned or GT.glowCvOwed; GT.glowCvOwed = nil
             S = { prev = prev, user = user, quest = quest, cv = owned, tid = W.tid }; GT.glowS = S
         end
-        if GT.navCV() == "0" then GT.glowRefused = W.tid; S.cv = nil; GT.glowEnd(true) return end   -- you switched it off: VCFI leaves it off
+        if GT.navCV() == "0" then GT.mdiag("cvoff", "the game setting In-game Navigation is off"); GT.glowRefused = W.tid; S.cv = nil; GT.glowEnd(true) return end   -- you switched it off: VCFI leaves it off
         local _, k = GT.readPin()
         -- v333 (user, 2026-12-14: "if i have not arrived then the map pin needs to be reapplied"): the game takes its pin away by itself when you come near it.
         -- Gone with no other pin there = the game did it: VCF puts it back. Another pin there = yours: it stays.
         if S.key and not k then S.key = nil; S.cid = nil; S.setAt = nil end
-        if S.key and k ~= S.key then GT.glowRefused = W.tid; S.prev = nil; S.key = nil; GT.glowEnd(false) return end   -- you put your own pin down: it stays
+        if S.key and k ~= S.key then GT.mdiag("own", "another pin took the place of VCF's pin (" .. tostring(k) .. ")"); GT.glowRefused = W.tid; S.prev = nil; S.key = nil; GT.glowEnd(false) return end   -- you put your own pin down: it stays
         if S.cid ~= W.cid and (not S.setAt or now - S.setAt > 0.25) then
             S.setAt = now
             local P = GT.pinPoint(W, S)   -- v332 a map the game lets the pin go on (a city map may refuse it; its zone takes it)
-            if not P then GT.glowRetryAt = now + 2; GT.glowEnd(true) return end
+            if not P then
+                local c1, best = nil, nil; pcall(function() c1 = C_Map.CanSetUserWaypointOnMap(W.id) end); pcall(function() best = C_Map.GetBestMapForUnit("player") end)
+                GT.mdiag("map", "no map takes the pin (GO TO map " .. tostring(W.id) .. " allows a pin: " .. tostring(c1) .. ", you are on map " .. tostring(best) .. ")")
+                GT.glowRetryAt = now + 2; GT.glowEnd(true) return end
             S.pmap = P.map
-            local ok = pcall(function() C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(P.map, P.x, P.y)); C_SuperTrack.SetSuperTrackedUserWaypoint(true) end)
+            local ok, err = pcall(function() C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(P.map, P.x, P.y)); C_SuperTrack.SetSuperTrackedUserWaypoint(true) end)
             local _, k2 = GT.readPin()
-            if not (ok and k2) then GT.glowRetryAt = now + 2; GT.glowEnd(true) return end
+            if not (ok and k2) then GT.mdiag("set", "the game did not keep the pin on map " .. tostring(P.map) .. (ok and "" or (": " .. tostring(err)))); GT.glowRetryAt = now + 2; GT.glowEnd(true) return end
+            GT.mdiag("placed", "pin placed on map " .. tostring(P.map))
             S.key = k2; S.cid = W.cid; GT.glowRetryAt = nil
             GT.glowGuardOn()
         end
         GT.glowDraw(W, GT.markColor())   -- v329 its own colour, not the path's
     end
-    GT.glowFrame = CreateFrame("Frame"); GT.glowFrame:SetScript("OnUpdate", function() pcall(GT.glowTick) end)
+    GT.glowFrame = CreateFrame("Frame"); GT.glowFrame:SetScript("OnUpdate", function() local ok, err = pcall(GT.glowTick); if not ok then GT.mdiag("err", "error: " .. tostring(err)) end end)
     -- v316 HOT AND COLD (user, 2026-12-10: "If I Mark My Spot, can a marker be put on the minimap showing where it is? maybe the audio cue there is the
     -- closer you get to the Spot ... like getting hot, getting cold game kids used to play"). For one of your OWN marks that GO TO draws no path to (it is
     -- not in a town), and for the game's own map pin (user: a pin put on the big map counts; the game draws its own pin and arrow): a cowbell in your

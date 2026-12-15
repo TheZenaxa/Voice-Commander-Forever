@@ -303,13 +303,13 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - GO TO start cue: at the start of a trip, if you are not facing the way, the turn ting plays at once from the side to turn to, then ON THE RIGHT WAY (VCF 0.10.483, VCFI 0.10.469)
 - MARKER SMALL, MARKER AVERAGE and MARKER LARGE by voice and on the MIC IS box, at once (VCF 0.10.483, VCFI 0.10.469)
 - The VCF MARKER shows in WoW Forever: the game's pin is read back the way MapWise does (VCF 0.10.487)
+- VCFI: the marker fixes, LEARNING MY QUIET VOICE and the night voice off, with their words in every language (VCFI 0.10.470)
 
 ## Still to come
 
 Built, waiting for the author to try them in the game (VCF):
 
 - LEARNING MY QUIET VOICE for LATE NIGHT MODE, and voice off at night when the second listener clearly heard it (VCF 0.10.487)
-- VCFI: the marker fixes, LEARNING MY QUIET VOICE and the night voice off (next)
 - The GO TO start cue (VCF 0.10.483, VCFI 0.10.469)
 - MARK MY SPOT with map coordinates, and SHARE MY MAP (VCF 0.10.474)
 - Show It All with the map that comes with VCF (VCF 0.10.475, VCFI 0.10.462)
