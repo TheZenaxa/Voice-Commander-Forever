@@ -281,7 +281,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - VCF no longer closes when a save is busy after a reload (VCF 0.10.469, VCFI 0.10.457)
 - VCFI has all of Milestone 17, with the new FAQ, glossary and settings text in French, German, Spanish and Chinese (VCFI 0.10.456)
 
-## Milestone 18: Quieter nights, steadier boxes, SCAN AND REPAIR for GO TO (12 to 14 December 2026)
+## Milestone 18: Quieter nights, steadier boxes, SCAN AND REPAIR, and trips for GO TO (12 to 14 December 2026)
 
 - LATE NIGHT MODE: a tick box on the MIC IS box (also in the Control Panel and setup), off to start with, that follows a quieter voice; off changes nothing (VCF 0.10.472, VCFI 0.10.460)
 - Box big, box average and box small change any open box at once, with no ESCAPE first (VCF 0.10.472, VCFI 0.10.460)
@@ -293,6 +293,12 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - SHARE MY MAP: a tick box (MIC IS box and Control Panel), off to start with, that makes a map file and opens your email to send it, to help build the map that comes with VCF; a walkway goes in only when someone else has walked it too (VCF 0.10.474)
 - VCFI: MARK MY SPOT with map coordinates and SHARE MY MAP, with their words in every language (VCFI 0.10.462)
 - Show It All uses the map that comes with VCF and VCFI together with your own; your own wins, the walkways join, and USE THE VCF MAP TOO turns it off (VCF 0.10.475, VCFI 0.10.462)
+
+- THE ITINERARY: for a place in another town, the steps with the flight, boat or zeppelin that gets you there quicker, said and shown, each step said again as you reach it; SHOW AS I GO uses only what that character found (VCF 0.10.479, VCFI 0.10.466)
+- ON FOOT, FREE ONLY or FASTEST: which ways a trip may use (VCF 0.10.479, VCFI 0.10.466)
+- The VCF MARKER: a pie-slice wedge whose tip points the way, with its own colour and SMALL, AVERAGE or LARGE (VCF 0.10.479, VCFI 0.10.466)
+- MapWise leads when GO TO has no path yet, only with SHOW IT ALL, and GO TO takes over once it knows the way (VCF 0.10.479, VCFI 0.10.466)
+- "Move up one" (and down, left, right) moves one step (VCF 0.10.479, VCFI 0.10.466)
 
 ## Still to come
 
