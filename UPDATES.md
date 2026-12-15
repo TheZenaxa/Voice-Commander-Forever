@@ -5,6 +5,32 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.490 / VCFI 0.10.474: better German default words
+
+Published 2026-12-15 15:51 US Mountain Standard Time
+
+**VCFI: better German default words** (from a German-speaking tester, thank you)
+- Find foe and next foe: **Gegner suchen** and **nächster Gegner** (Feind sounded too much like Freund, so the friend and foe commands got mixed up).
+- Healthstone: **Heilstein** (shorter than Gesundheitsstein).
+- Voice shrink and voice expand: **Stimme einklappen** and **Stimme ausklappen**. They fold the MIC IS box down to its header bar and open it again; the old words read like making the voice quieter or louder.
+- Your own words still win: if you typed your own words for one of these commands, they stay as they are. Otherwise the new words work as soon as you update.
+
+**VCF** is unchanged: the same 0.10.490 as the last release.
+
+**Helper add-ons:** VCF 337, VCFI 254 (unchanged).
+
+**Tested:** all 244 core commands still fire. The new German words are **not tested by voice yet**.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `C701C8D7AA8769F98F6B9703E3818196C3EF70E674E26660F6752B58ED066EA5`
+- VCFI.SETUP.exe: `8DD4AF5904413F4A1763E789A418C0981DCD38F7AE49E10BF9AD0EEF79D70C4E`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.490 / VCFI 0.10.473: FAQ: your own shortcuts and the shared map
 
 Published 2026-12-15 11:14 US Mountain Standard Time
@@ -2799,31 +2825,6 @@ Only in VCFI:
 VCF is the same as 0.10.126. The game's add-on that comes with VCF and VCFI is now version 94 in both.
 
 After installing, use Update and reload the game twice: "enter" gets its key on the second reload.
-
----
-
-## VCF 0.10.126 (VCFI 0.1.42 unchanged)
-
-Published 2026-11-09 17:17 US Mountain Standard Time
-
-### New: an on-screen keypad for the Auction House
-
-- With the outline on the search box, or on a quantity box when buying, say **select** and a keypad appears.
-- **Numbers** (for quantities): 1 2 3 / 4 5 6 / 7 8 9 / Backspace 0 Done.
-- **Letters** (for the search box): in keyboard order (Q W E R T Y...) with Space, Backspace and Done. The last key switches to A B C order and back; your choice is remembered.
-- **move up / down / left / right** go over the keys; say **enter** to press the outlined key. The tooltip box shows the key and what you have typed so far.
-- **Done** closes the keypad and puts the outline back on the box. Then say **search now** to search.
-- Each key goes straight into that one box. Nothing is typed on your keyboard, so no letter can open a game window by accident.
-
-### Buying with "buy that"
-
-- **At a vendor:** the first "buy that" changes the outline's colour and says what would be bought; say **buy that** again within 30 seconds to buy it. Moving the outline or waiting cancels. This works like "use that" in your bags.
-- **In the Auction House:** "buy that" presses the game's own Buy Now or Buyout button for the auction or quantity on screen; the game's own check comes after.
-- **move right** from the Auction House lists now reaches the buying screen's buttons (Buy Now, Buyout, Bid, Cancel). The box shows each name, and "(not available now)" when it is greyed out.
-
-After installing, use Update and reload the game twice: "enter" gets its key on the second reload.
-
-The game's add-on that comes with VCF is now version 94.
 
 ---
 
