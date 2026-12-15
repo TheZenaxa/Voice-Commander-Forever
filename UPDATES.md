@@ -5,6 +5,50 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.479 / VCFI 0.10.466: THE ITINERARY, the VCF MARKER wedge, MapWise when GO TO has no path
+
+Published 2026-12-14 21:00 US Mountain Standard Time
+
+**GO TO: THE ITINERARY, for a place in another town (both)**
+- When you choose a place in another town, GO TO works out from VCF's own map whether a flight, a boat or a zeppelin gets you there quicker than walking, and gives you the steps, for example: 1, go to the flight master in The Crossroads. 2, fly to Ratchet. 3, in Ratchet, go to Bank.
+- The steps are said once and read aloud, and shown in the tooltip box for 15 seconds with the step you are on marked. Each step is said again as you reach it: at the flight master "fly to Ratchet", and when you land "you are in Ratchet". Then GO TO lights the path to the place.
+- SHOW AS I GO uses only what that character found itself: nothing from your other characters, the map that comes with VCF, or MapWise.
+- SHOW IT ALL uses every ride any of your characters took, with the map that comes with VCF. A flight is still only suggested between flight points that character knows.
+- VCF learns a character's flight points when it opens a flight master's map, and learns a flight, boat or zeppelin when anyone takes it. A ride is only suggested when it saves at least a minute. The times it compares are rough guesses.
+- Which ways a trip may use is your choice, in the Control Panel (Settings > Go to) and in Setup: ON FOOT (no flights, boats or zeppelins), FREE ONLY (boats, zeppelins and the tram, never a paid flight) or FASTEST (paid flights too). ON FOOT is ticked to start.
+- New FAQ ("What is THE ITINERARY, for a place in another town?") and glossary entry (THE ITINERARY).
+
+**GO TO: the VCF MARKER (both)**
+- The ring on the game screen is replaced by a wedge, like a slice of pie, with its 45-degree tip pointing the way to go.
+- Its own colour picker (separate from the path colour) and three sizes: SMALL, AVERAGE and LARGE.
+
+**GO TO with MapWise, if you have it (both)**
+- MAPWISE WHEN GO TO HAS NO PATH (ticked to start): when GO TO knows no walked way to a place yet, MapWise leads you there and the GO TO tings follow its line. GO TO keeps learning, and takes over with its own line as soon as it knows the way. If you stop MapWise or pick another route in it, VCF leaves it alone.
+- MapWise follows your ON FOOT / FREE ONLY / FASTEST choice.
+- MapWise is only used with SHOW IT ALL, never with SHOW AS I GO. It is never needed: without it GO TO works as before.
+
+**Voice: "move up one", "move down one", "move left one" and "move right one" now each move one step (both).** Before, Windows could hear "move up one" as "move up twenty".
+
+**Fixed:** unticking USE THE VCF MAP TOO on its own now reaches the game.
+
+**The map that comes with VCF and VCFI** is remade from the author's latest play.
+
+**VCFI:** all the new screen text is in French, German, Spanish and Chinese. The new in-game GO TO lines (the itinerary steps and the MapWise lines) are still in English.
+
+**Helper add-ons:** VCF 330, VCFI 250.
+
+**Tested:** pretend-game checks for the itinerary (Show as I Go never borrowing, unknown flight points left out, boats and zeppelins across the sea, each step as you reach it, saving a flight master's map), the MapWise hand-off with and without MapWise, and the marker's pointing, colours and sizes. All 241 core commands still fire. **Not tested in the game yet.**
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `A36140B28A732E498AA434104372A557BEE51F77B18BBD20500AC1CF26DF5700`
+- VCFI.SETUP.exe: `30134A9973F5059F748C51EB805155AE3C942314F66DEBCA338FBFE6B77AA3F7`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.475 / VCFI 0.10.462: Show It All uses the map that comes with VCF too
 
 Published 2026-12-14 15:52 US Mountain Standard Time
@@ -2802,23 +2846,3 @@ Only in VCFI:
 - The new group is shown in French, German, Spanish and Chinese (Simplified and Traditional), with the words you say in each language. These have not been checked by native speakers yet.
 
 The game's add-on that comes with VCF and VCFI is still version 73.
-
----
-
-## VCF 0.10.88 and VCFI 0.1.33
-
-Published 2026-11-07 16:38 US Mountain Standard Time
-
-### New in VCFI 0.1.33
-
-VCFI now has the comparison that came to VCF in 0.10.88:
-
-- When the outlined item at a vendor or in your bags is something you can wear or wield, what you have on in that slot shows in its own box, next to the outlined item's tooltip in the lower middle of the screen.
-- Rings, trinkets and one-hand weapons show both items you have on.
-- Nothing worn in that slot, or an item you cannot wear: no comparison box.
-- The boxes follow the tooltip's three sizes, stay on the screen, and keep clear of the vendor window and your bags. When a row does not fit, the comparison boxes stack above.
-- It works with the game in any language VCFI supports: it uses the game's own names for the slots.
-
-After installing, reload the game once.
-
-VCF is the same as 0.10.88. The game's add-on that comes with VCF and VCFI is now version 73 in both.

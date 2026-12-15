@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "248"
+local VERSION = "250"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -7422,6 +7422,7 @@ do
         ZenVCIExportDB._gotoOwn[gid] = ZenVCIExportDB._gotoOwn[gid] or { walk = {}, spots = {} }
         return ZenVCIExportDB._gotoOwn[gid]
     end
+    GT.ownDb = ownDb   -- v330 the itinerary reads this character's own flight points
     local function db()
         if GT.writing then return GT.writing end   -- inside a write pass: the table being written
         if GT.noLearn() and type(ZENVCI_GOTO_BASE) == "table" then
@@ -8016,7 +8017,7 @@ do
     ev:SetScript("OnEvent", function(_, e)
         if GT.off() or GT.noLearn() then return end
         pcall(function()
-            if EVT[e] then GT.learnPlace(EVT[e]) return end
+            if EVT[e] then if e == "TAXIMAP_OPENED" then pcall(GT.noteFlightPoints) end GT.learnPlace(EVT[e]) return end
             if e == "MERCHANT_SHOW" and CanMerchantRepair and CanMerchantRepair() then GT.learnPlace("Repair", true) end   -- v249 repair NPCs
             local t2 = GT.npcTitle()
             if not t2 then return end
@@ -9300,6 +9301,7 @@ do
     -- and lights the path once you are in that town. A place that is not in a town, a creature (the Bestiary) or a dungeon entrance: where it is, no path.
     -- (Before, a place in another map asked On foot or Public transport and led from map to map; that is gone.)
     function GT.setGoal(t, said)
+        if not GT.itInner then GT.it = nil end   -- v330 a new place ends the itinerary of the last one
         if GT.hc and not GT.hc.pin then GT.hcStop() end   -- v316 a new choice replaces hot and cold for a mark
         local here, hx, hy = GT.here()
         local origin = t.src == "questie" and " (from Questie)" or ""
@@ -9316,6 +9318,7 @@ do
         end
         local mine = here and hx and GT.townAt(here.id, GT.subNow())
         if not (here and hx and here.id == t.id and mine == t.town) then
+            if not GT.itInner and GT.itPlan(t) then return end   -- v330 a flight, boat or zeppelin makes it quicker: the itinerary leads
             GT.goal = t; GT.target = nil; GT.close()
             say1(t.name .. origin .. " is in " .. t.town .. ((t.city and t.town ~= t.city) and (", " .. t.city) or "") .. (where and (", " .. where) or "") .. ". The path lights up when you are in " .. t.town)
             return
@@ -9399,7 +9402,7 @@ do
         GT.backs = GT.backs or {}
         if e.name == "Back" then GT.restore = table.remove(GT.backs)
         else GT.backs[#GT.backs + 1] = { page = GT.page or 1, i = mark.i }; if #GT.backs > 20 then table.remove(GT.backs, 1) end end
-        if e.act == "stop" then local only = GT.hc and not (GT.target or GT.goal); GT.target = nil; GT.goal = nil; GT.hcStop(); GT.close(); say1(only and "hot and cold is off" or "the path is off") return end
+        if e.act == "stop" then local only = GT.hc and not (GT.target or GT.goal); GT.it = nil; GT.target = nil; GT.goal = nil; GT.hcStop(); GT.close(); say1(only and "hot and cold is off" or "the path is off") return end
         if e.act == "pin" then   -- v316 the game's own map pin
             local t = e.t
             if GT.glowS then GT.glowS.prev = nil; GT.glowS.key = nil; GT.glowEnd(false) end
@@ -9818,16 +9821,49 @@ do
         if restore then GT.glowRestore(S) end
         if S.cv and GT.navCV() == "1" then GT.setNavCV("0") end
     end
+    -- v329 THE MARKER (user, 2026-12-14: "I want a triangle ... that points in the direction we are meant to be going as VCF marker"; "TWO 90S AND 1 45,
+    -- THE 45 IS THE TIP OR HOWEVER THAT SLICE OF CAKE OR PIE LOOK IS"): a filled pie slice whose 45-degree tip points the way the path goes on from that
+    -- corner, turned as you turn (straight ahead points up the screen, a way to your right points right). It replaces the ring, at the same spot.
+    -- Its colour and size are its own (user, 2026-12-14: "a color picker for it yes, independent of the minimap's color line. and I want a small average
+    -- large size choice, average being the same size as MapWise's"): MapWise's ring is 84 pixels across (radius 42), so Average is a wedge 84 long.
+    GT.WEDGE_SIZES = { 56, 84, 118 }
+    function GT.markR()
+        local g = type(ZENVCI_GOTO) == "table" and ZENVCI_GOTO or {}
+        return GT.WEDGE_SIZES[(tonumber(g.msize) or 1) + 1] or 84
+    end
+    function GT.markColor()
+        local g = type(ZENVCI_GOTO) == "table" and ZENVCI_GOTO or {}
+        local c = type(g.mark) == "string" and g.mark:match("^%x%x%x%x%x%x$") or "2ee6d6"
+        return tonumber(c:sub(1, 2), 16) / 255, tonumber(c:sub(3, 4), 16) / 255, tonumber(c:sub(5, 6), 16) / 255
+    end
+    function GT.wedgeRays(R) return math.max(12, math.ceil(2 * R * math.sin(math.rad(22.5)) / 1.6) + 1) end   -- close enough to look filled at any size
+    function GT.wedgeDir(W)   -- the way on from the corner, on the screen: x right, y up; straight up when the game does not tell which way you face
+        local face; pcall(function() face = GetPlayerFacing() end)
+        if type(face) ~= "number" or not (W.ue and W.un) then return 0, 1 end
+        local fwdE, fwdN = -math.sin(face), math.cos(face)
+        local rightE, rightN = math.cos(face), math.sin(face)
+        local f, rt = W.ue * fwdE + W.un * fwdN, W.ue * rightE + W.un * rightN
+        local l = math.sqrt(f * f + rt * rt); if l < 1e-6 then return 0, 1 end
+        return rt / l, f / l
+    end
+    function GT.wedgePoints(sx, sy, R)   -- tip, the two back corners and the rays that fill it, around the centre of the frame
+        R = R or 84
+        local N = GT.wedgeRays(R)
+        local tx, ty = sx * R * 0.6, sy * R * 0.6   -- the tip a little ahead of the corner, the body behind it
+        local out = {}
+        local half = math.rad(22.5)
+        for i = 0, N - 1 do
+            local a = -half + 2 * half * i / (N - 1)
+            local bx, by = -sx, -sy   -- back from the tip, turned by a
+            local rx, ry = bx * math.cos(a) - by * math.sin(a), bx * math.sin(a) + by * math.cos(a)
+            out[#out + 1] = { tx, ty, tx + rx * R, ty + ry * R }
+        end
+        return out
+    end
     function GT.glowDraw(W, r, g, b)
         local f = GT.glowRing
-        if not f then   -- MapWise's ring: 48 short lines in a circle, its brightness pulsing (radius 30 here, 42 in MapWise)
-            f = CreateFrame("Frame", nil, UIParent); f:SetSize(72, 72); f:EnableMouse(false); f:SetFrameStrata("HIGH"); f.lines = {}
-            for i = 1, 48 do
-                local a1, a2 = (i - 1) * 2 * math.pi / 48, i * 2 * math.pi / 48
-                local ln = f:CreateLine(nil, "OVERLAY"); ln:SetThickness(2.5)
-                ln:SetStartPoint("CENTER", f, 30 * math.cos(a1), 30 * math.sin(a1)); ln:SetEndPoint("CENTER", f, 30 * math.cos(a2), 30 * math.sin(a2))
-                f.lines[i] = ln
-            end
+        if not f then
+            f = CreateFrame("Frame", nil, UIParent); f:SetSize(96, 96); f:EnableMouse(false); f:SetFrameStrata("HIGH"); f.lines = {}
             f.t0 = GetTime(); GT.glowRing = f
         end
         local nav
@@ -9838,7 +9874,23 @@ do
             if st == 1 or st == 2 or (st == 0 and type(dd) == "number" and math.abs(dd - W.dist) <= math.max(2, W.dist * 0.03)) then nav = C_Navigation.GetFrame() end   -- v321 MapWise's check: the game's own distance within 2 yards (3% when far)
         end)
         if not (ok and nav) then f:Hide() return end
-        if f.col ~= (r .. ":" .. g .. ":" .. b) then f.col = r .. ":" .. g .. ":" .. b; for _, ln in ipairs(f.lines) do ln:SetColorTexture(r, g, b, 1) end end
+        local R = GT.markR()
+        if f.R ~= R then   -- the size chosen in the Control Panel: enough lines to fill it
+            f.R = R; f.sx = nil; f.col = nil; f:SetSize(R * 2, R * 2)
+            local N = GT.wedgeRays(R)
+            for i = #f.lines + 1, N do local ln = f:CreateLine(nil, "OVERLAY"); ln:SetThickness(3.5); f.lines[i] = ln end
+            for i, ln in ipairs(f.lines) do if i <= N then ln:Show() else ln:Hide() end end
+        end
+        if f.col ~= (r .. ":" .. g .. ":" .. b) then
+            f.col = r .. ":" .. g .. ":" .. b
+            for _, ln in ipairs(f.lines) do ln:SetColorTexture(r, g, b, 1) end
+        end
+        local sx, sy = GT.wedgeDir(W)
+        if f.sx ~= sx or f.sy ~= sy then
+            f.sx, f.sy = sx, sy
+            local P = GT.wedgePoints(sx, sy, R)
+            for i, q in ipairs(P) do f.lines[i]:SetStartPoint("CENTER", f, q[1], q[2]); f.lines[i]:SetEndPoint("CENTER", f, q[3], q[4]) end
+        end
         pcall(function() f:ClearAllPoints(); f:SetPoint("CENTER", nav, "CENTER"); f:SetFrameLevel((nav:GetFrameLevel() or 0) + 1) end)
         f:SetAlpha(0.25 + 0.65 * (1 + math.cos((GetTime() - f.t0) * 2 * math.pi / 2.4)) * 0.5)
         f:Show()
@@ -9885,7 +9937,7 @@ do
             if not (ok and k2) then GT.glowRefused = W.tid; GT.glowEnd(true) return end
             S.key = k2; S.cid = W.cid
         end
-        GT.glowDraw(W, W.r, W.g, W.b)
+        GT.glowDraw(W, GT.markColor())   -- v329 its own colour, not the path's
     end
     GT.glowFrame = CreateFrame("Frame"); GT.glowFrame:SetScript("OnUpdate", function() pcall(GT.glowTick) end)
     -- v316 HOT AND COLD (user, 2026-12-10: "If I Mark My Spot, can a marker be put on the minimap showing where it is? maybe the audio cue there is the
@@ -10044,6 +10096,329 @@ do
     -- the same tings follow MapWise's route: turn now, on the right way, wrong way, arrived. Only the parts you walk or ride (no flight, zeppelin or boat).
     -- MapWise (by MaeX78) shares its route with other add-ons (MapWiseAPI); VCF only reads it. Its own tick box, on to start. Without MapWise nothing changes.
     function GT.mwOn() local g = type(ZENVCI_GOTO) == "table" and type(ZENVCI_GOTO.ting) == "table" and ZENVCI_GOTO.ting or {}; return g.mw ~= false end
+    -- v329 (user, 2026-12-14: "when VCF cannot fill a line it was supposed to fall to mapwise"; "VCF IS STILL LEARNING EVEN IF FOLLOWING A MAPWISE LINE.
+    -- EVENTUALLY ALL IN CITY OR SETTLEMENT, VILLAGE TOWN ETC LINES WILL BE VCF"): when GO TO knows no walked way to the place (it would only draw a straight
+    -- guess, or the place is in another town or map), it hands the place to MapWise through the way MapWise offers other add-ons (MapWiseAPI.RouteUI:RouteTo:
+    -- it opens MapWise's route window and starts MapWise's navigation by itself). MapWise draws the line and its marker, the GO TO tings follow it, and GO TO
+    -- draws nothing of its own then (never two lines). VCF keeps learning all the while; the moment GO TO has a walked way there it takes over and stops
+    -- MapWise's navigation (only a route VCF started). If you stop MapWise or choose another route in it, that is yours and VCF leaves it. Without MapWise,
+    -- or with MAPWISE WHEN GO TO HAS NO PATH unticked, nothing changes.
+    -- v330 THE ITINERARY (user, 2026-12-14: "VCF needs to indicate which town you need to fly to and or the zeppelin to catch or boat ... a small
+    -- itinerary"; "relying on mapwise data is truly the BACKUP plan"; "show as I go wouldnt fall back on anything. That character only knows what it
+    -- has discovered. the ACCOUNT might know it, but show as I go is individual"). When a place is in another town, GO TO works out from VCF's own
+    -- data whether a flight, boat or zeppelin gets you there quicker, says the steps once, shows them in the tooltip box, and says each step again as
+    -- you reach it. The rides come from the map GO TO uses: SHOW AS I GO only what this character took itself; SHOW IT ALL every character's, with the
+    -- map that comes with VCF. A flight only between flight points this character knows (its flight masters' maps, and flights it took). The route
+    -- choice says what may be used: ON FOOT none, FREE ONLY boats, zeppelins and the tram, FASTEST flights too. Times are rough guesses, used only to
+    -- compare: about 9 yards a second on the ground, 30 in the air, and 2 minutes waiting for a boat or zeppelin.
+    function GT.wpos(id, x, y)   -- the continent and world yards of a spot on a map, or nil
+        if not (id and x and y) then return nil end
+        GT.wcache = GT.wcache or {}
+        local key = id .. ":" .. math.floor(x * 4000) .. ":" .. math.floor(y * 4000)
+        local w = GT.wcache[key]
+        if w ~= nil then return w or nil end
+        w = false
+        pcall(function()
+            local cont, v = C_Map.GetWorldPosFromMapPos(id, CreateVector2D(x, y))
+            if cont and v then local wx, wy = v:GetXY(); if wx and wy then w = { c = cont, x = wx, y = wy } end end
+        end)
+        GT.wcache[key] = w
+        return w or nil
+    end
+    function GT.fpShort(n) n = tostring(n or ""); return (n:match("^([^,]+),") or n) end   -- "Crossroads, The Barrens" -> "Crossroads"
+    function GT.noteFlightPoints()   -- a flight master's map is open: the flight points this character knows, kept for this character only
+        local o = GT.ownDb(); if not o then return end
+        local c, px, py = GT.here()
+        local here = c and px and GT.wpos(c.id, px, py)
+        local list = {}
+        pcall(function()
+            local tm = GetTaxiMapID and GetTaxiMapID()
+            local nodes = tm and C_TaxiMap and C_TaxiMap.GetAllTaxiNodes and C_TaxiMap.GetAllTaxiNodes(tm)
+            for _, n in ipairs(nodes or {}) do
+                if type(n) == "table" and type(n.name) == "string" and (n.state == 0 or n.state == 1) then
+                    local e = { name = n.name, cur = n.state == 0 }
+                    if n.position then
+                        local x, y = n.position:GetXY()
+                        e.w = GT.wpos(tm, x, y)
+                        if e.w then pcall(function()
+                            local info = C_Map.GetMapInfoAtPosition(tm, x, y)
+                            local _, pos = C_Map.GetMapPosFromWorldPos(e.w.c, CreateVector2D(e.w.x, e.w.y), info.mapID)
+                            if pos then e.m = info.mapID; e.mx, e.my = pos:GetXY() end
+                        end) end
+                    end
+                    list[#list + 1] = e
+                end
+            end
+        end)
+        if #list == 0 then pcall(function()   -- no node positions in this game: names only, and the one you stand at gets your own spot
+            for i = 1, (NumTaxiNodes and NumTaxiNodes() or 0) do
+                local k = TaxiNodeGetType(i)
+                if k == "CURRENT" or k == "REACHABLE" then list[#list + 1] = { name = TaxiNodeName(i), cur = k == "CURRENT" } end
+            end
+        end) end
+        o.fp = o.fp or {}
+        local cur
+        for _, e in ipairs(list) do
+            if type(e.name) == "string" then
+                local r = o.fp[e.name] or {}; o.fp[e.name] = r
+                local w, m, mx, my = e.w, e.m, e.mx, e.my
+                if e.cur and here then w, m, mx, my = here, c.id, px, py; cur = e.name elseif e.cur then cur = e.name end
+                if w then r.c, r.x, r.y = w.c, math.floor(w.x + 0.5), math.floor(w.y + 0.5) end
+                if m and mx then r.m, r.mx, r.my = m, math.floor(mx * 100000 + 0.5) / 100000, math.floor(my * 100000 + 0.5) / 100000 end
+            end
+        end
+        if cur then   -- where you can fly from here
+            local r = o.fp[cur]; r.to = r.to or {}
+            for _, e in ipairs(list) do if not e.cur and type(e.name) == "string" then r.to[e.name] = true end end
+        end
+    end
+    function GT.itKind() local g = type(ZENVCI_GOTO) == "table" and ZENVCI_GOTO or {}; return math.max(0, math.min(2, tonumber(g.mwkind) or 0)) end
+    function GT.itPlan(t)   -- true when an itinerary with a ride leads to t
+        local c, px, py = GT.here(); if not (c and px) then return false end
+        local A, B = GT.wpos(c.id, px, py), GT.wpos(t.id, t.x, t.y)
+        if not (A and B) then return false end
+        local kind, own = GT.itKind(), GT.ownMap()
+        local far = A.c ~= B.c
+        if kind == 0 then
+            if far then say1(t.name .. " is across the sea: ON FOOT has no way there. FREE ONLY adds boats and zeppelins, FASTEST adds flights too") end
+            return false
+        end
+        local o = GT.ownDb() or {}
+        local fp = type(o.fp) == "table" and o.fp or {}
+        local known = {}   -- the flight points this character knows: its flight masters, and both ends of each flight it took
+        for _, r in pairs(fp) do if type(r) == "table" and r.c then known[#known + 1] = r end end
+        for _, l in ipairs(type(o.links) == "table" and o.links or {}) do
+            if type(l) == "table" and l.k == "Flight" then
+                local a, b = GT.wpos(l.fm, l.fx, l.fy), GT.wpos(l.tm, l.tx, l.ty)
+                if a then known[#known + 1] = a end; if b then known[#known + 1] = b end
+            end
+        end
+        local function knows(w) for _, k in ipairs(known) do if k.c == w.c and (k.x - w.x) ^ 2 + (k.y - w.y) ^ 2 < 22500 then return true end end return false end
+        local P = { A, B }   -- 1 you, 2 the place, then the stops
+        local function stop(w, name, m, mx, my)   -- a stop within 60 yards of another is the same stop
+            for i = 3, #P do local q = P[i]; if q.c == w.c and (q.x - w.x) ^ 2 + (q.y - w.y) ^ 2 < 3600 then if not q.m and m then q.m, q.mx, q.my = m, mx, my end; if not q.name then q.name = name end return i end end
+            P[#P + 1] = { c = w.c, x = w.x, y = w.y, name = name, m = m, mx = mx, my = my }
+            return #P
+        end
+        local out = {}
+        local function ride(k, a, an, am, ax, ay, b, bn, bm, bx, by)
+            local i, j = stop(a, an, am, ax, ay), stop(b, bn, bm, bx, by)
+            if i == j then return end
+            local s = 240
+            if P[i].c == P[j].c then local d = math.sqrt((P[i].x - P[j].x) ^ 2 + (P[i].y - P[j].y) ^ 2); s = (k == "Flight") and (d * 1.3 / 30 + 20) or (d / 25 + 120) end
+            out[i] = out[i] or {}
+            table.insert(out[i], { i = i, j = j, k = k, s = s })
+        end
+        for _, l in ipairs(type(db().links) == "table" and db().links or {}) do
+            if type(l) == "table" and type(l.k) == "string" and (kind == 2 or l.k ~= "Flight") then
+                local a, b = GT.wpos(l.fm, l.fx, l.fy), GT.wpos(l.tm, l.tx, l.ty)
+                if a and b and (l.k ~= "Flight" or own or (knows(a) and knows(b))) then
+                    ride(l.k, a, l.fn, l.fm, l.fx, l.fy, b, l.tn, l.tm, l.tx, l.ty)
+                    ride(l.k, b, l.tn, l.tm, l.tx, l.ty, a, l.fn, l.fm, l.fx, l.fy)   -- the way back too
+                end
+            end
+        end
+        if kind == 2 then   -- the flights this character's flight masters showed it
+            for name, r in pairs(fp) do
+                if type(r) == "table" and r.c and type(r.to) == "table" then
+                    for n2 in pairs(r.to) do
+                        local r2 = fp[n2]
+                        if type(r2) == "table" and r2.c then ride("Flight", r, GT.fpShort(name), r.m, r.mx, r.my, r2, GT.fpShort(n2), r2.m, r2.mx, r2.my) end
+                    end
+                end
+            end
+        end
+        local function walk(i, j) local p, q = P[i], P[j]; if p.c ~= q.c then return nil end return math.sqrt((p.x - q.x) ^ 2 + (p.y - q.y) ^ 2) * 1.25 / 9 end
+        local N, dist, prev, via, done = #P, {}, {}, {}, {}
+        for i = 1, N do dist[i] = math.huge end
+        dist[1] = 0
+        for _ = 1, N do
+            local u, best = nil, math.huge
+            for i = 1, N do if not done[i] and dist[i] < best then u, best = i, dist[i] end end
+            if not u or u == 2 then break end
+            done[u] = true
+            for v = 1, N do if not done[v] then local s = walk(u, v); if s and best + s < dist[v] then dist[v] = best + s; prev[v] = u; via[v] = nil end end end
+            for _, r in ipairs(out[u] or {}) do if not done[r.j] and best + r.s < dist[r.j] then dist[r.j] = best + r.s; prev[r.j] = u; via[r.j] = r end end
+        end
+        if dist[2] == math.huge then
+            if far then say1(t.name .. " is across the sea, and " .. (own and "this character knows" or "VCFI knows") .. " no " .. (kind == 1 and "boat or zeppelin" or "boat, zeppelin or flight") .. " that gets there yet") end
+            return false
+        end
+        local rides, v = {}, 2
+        while v and v ~= 1 do if via[v] then table.insert(rides, 1, via[v]) end; v = prev[v] end
+        if #rides == 0 then return false end
+        local w = walk(1, 2)
+        if w and (dist[2] > w - 60 or dist[2] > w * 0.8) then return false end   -- a ride has to save at least a minute, and a fifth of the time
+        local I = { goal = t, P = P, rides = rides, n = 1, stage = "to", steps = {}, at = {}, go = {}, rd = {}, ln = {} }
+        local function nm(i) return P[i].name or "there" end
+        for k, r in ipairs(rides) do
+            local what = r.k == "Flight" and "the flight master" or ("the " .. r.k:lower())
+            I.at[k] = what .. " in " .. nm(r.i)
+            local first = (k == 1) and walk(1, r.i) and walk(1, r.i) * 9 / 1.25 < 60
+            if not (first or (k > 1 and rides[k - 1].j == r.i)) then I.steps[#I.steps + 1] = "go to " .. I.at[k]; I.go[k] = #I.steps end
+            I.steps[#I.steps + 1] = (r.k == "Flight" and "fly to " or ("take the " .. r.k:lower() .. " to ")) .. nm(r.j)
+            I.rd[k] = #I.steps; I.go[k] = I.go[k] or #I.steps
+        end
+        I.steps[#I.steps + 1] = "in " .. nm(rides[#rides].j) .. ", go to " .. t.name
+        I.cur = 1
+        I.title = "Trip to " .. t.name .. (t.town and (" in " .. t.town) or "")
+        GT.it = I; GT.close()
+        local line = I.title .. ": "
+        for k, s in ipairs(I.steps) do line = line .. k .. ", " .. s .. ". " end
+        GT.itSay(line)
+        GT.itShow()
+        if I.go[1] == I.rd[1] then I.stage = "at"; GT.target = nil; GT.goal = nil else GT.itLead(rides[1].i, I.at[1]) end
+        return true
+    end
+    function GT.itSay(line) say1(line); if ZenVCMsg and ZenVCMsg.queue then pcall(ZenVCMsg.queue, line) end end
+    function GT.itLead(i, name)   -- GO TO leads to a stop of the itinerary: its own path in a town, MapWise (SHOW IT ALL only) over land
+        local I = GT.it; if not I then return end
+        local p = I.P[i]
+        GT.target = nil; GT.goal = nil
+        if not (p.m and p.mx) then return end
+        local d = { id = p.m, x = p.mx, y = p.my, name = name, sub = p.name, src = "trip", said = 0 }
+        d.town = GT.townAt(p.m, p.name) or GT.townNear(p.m, p.mx, p.my)
+        local c, px = GT.here()
+        if d.town and c and px and c.id == p.m and GT.townAt(c.id, GT.subNow()) == d.town then GT.target = d else GT.goal = d end
+    end
+    function GT.itShow()   -- the steps in the tooltip box for 15 seconds, the one you are on marked, when the box is not showing something else
+        local I = GT.it; if not I then return end
+        pcall(function()
+            local t = tip()
+            if t:IsShown() and not t.zvIt then return end
+            t:SetOwner(UIParent, "ANCHOR_NONE"); t:ClearAllPoints(); t:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 140); t:SetClampedToScreen(true)
+            t:ClearLines(); t:SetText(I.title, 1, 0.82, 0)
+            for k, s in ipairs(I.steps) do t:AddLine((k == I.cur and "> " or "   ") .. k .. ". " .. s, 1, 1, 1, true) end
+            t:Show()
+            local mark = {}; t.zvIt = mark
+            C_Timer.After(15, function() pcall(function()
+                if t.zvIt == mark and t:IsShown() and _G["ZenVCTooltipTextLeft1"] and _G["ZenVCTooltipTextLeft1"]:GetText() == I.title then t:Hide() end
+                if t.zvIt == mark then t.zvIt = nil end
+            end) end)
+        end)
+    end
+    function GT.itTick()   -- the step you are on: at a stop, or landed after a ride
+        local I = GT.it; if not I then return end
+        local c, px, py = GT.here(); if not (c and px) then return end
+        local w = GT.wpos(c.id, px, py); if not w then return end
+        local function near(q, yd) return q.c == w.c and (q.x - w.x) ^ 2 + (q.y - w.y) ^ 2 < yd * yd end
+        for k = #I.rides, I.n, -1 do
+            local q = I.P[I.rides[k].j]
+            if near(q, 300) then   -- landed (or there by any way): the next step
+                local name = q.name or "there"
+                I.n = k + 1
+                local nx = I.rides[I.n]
+                if nx then
+                    if nx.i == I.rides[k].j then
+                        I.stage = "at"; I.cur = I.rd[I.n]; GT.target = nil; GT.goal = nil
+                        GT.itSay("you are in " .. name .. ": " .. I.steps[I.cur])
+                    else
+                        I.stage = "to"; I.cur = I.go[I.n]
+                        GT.itSay("you are in " .. name .. ": " .. I.steps[I.cur])
+                        GT.itLead(nx.i, I.at[I.n])
+                    end
+                    GT.itShow()
+                else
+                    I.cur = #I.steps; GT.itShow()
+                    GT.it = nil; GT.target = nil; GT.goal = nil
+                    GT.itInner = true; pcall(GT.setGoal, I.goal, "you are in " .. name .. ": path to " .. (I.goal.name or "there")); GT.itInner = false
+                end
+                return
+            end
+        end
+        local r = I.rides[I.n]
+        if r and I.stage == "to" and near(I.P[r.i], 40) then
+            I.stage = "at"; I.cur = I.rd[I.n]
+            GT.itSay("you are at " .. I.at[I.n] .. ": " .. I.steps[I.cur])
+            GT.itShow()
+        end
+    end
+    function GT.mwFallOn() return not (type(ZENVCI_GOTO) == "table" and ZENVCI_GOTO.nomwfall) end
+    function GT.mwApi()
+        local A = _G.MapWiseAPI
+        local V, R = type(A) == "table" and A.RouteUI, type(A) == "table" and A.RoutePlanner
+        if type(V) == "table" and type(V.RouteTo) == "function" and type(R) == "table" and type(R.World) == "function" then return A, V, R end
+    end
+    -- v329 which of MapWise's routes (user, 2026-12-14: "the player may not be able to fly if they don't know the path. and no need to spend cash on a
+    -- flight from crossroads to ratchet ... unless the player just wants to and has silvers to burn"): ON FOOT (MapWise's walking route, the default),
+    -- FREE ONLY (its Eco route: walking plus free boats, zeppelins and the tram, no paid flight) or FASTEST (MapWise's own pick). MapWise's route cards
+    -- are 1 Eco, 2 Flight, 3 Mixed, 4 walking; choosing one as the user would keeps MapWise from switching to its fastest.
+    function GT.mwKind() local g = type(ZENVCI_GOTO) == "table" and ZENVCI_GOTO or {}; local k = tonumber(g.mwkind) or 0; return k == 1 and 1 or (k == 0 and 4 or nil) end
+    function GT.mwPick(M, A, V)   -- true once the kind wanted is shown (or cannot be had)
+        if not M.want or M.picked then return true end
+        local R = A.RoutePlanner
+        if not (type(R) == "table" and type(R.routes) == "table") then M.picked = true return true end   -- a MapWise without route cards: its own pick, nothing said
+        local r = R.routes[M.want]
+        if type(r) ~= "table" or r.pending then return GetTime() - M.at > 15 and GT.mwNoKind(M) end
+        if r.error then return GT.mwNoKind(M) end
+        M.picked = true
+        pcall(function() V:ShowRoute(M.want, true) end)
+        return true
+    end
+    function GT.mwNoKind(M)
+        M.picked = true
+        say1("MapWise has no " .. (M.want == 4 and "on-foot" or "free") .. " route to " .. (M.d.name or "there") .. ": it uses its own pick. You can choose another in its window")
+        return true
+    end
+    function GT.mwLeads()   -- false, true, or "arrived": is MapWise still leading the route VCF handed it?
+        local M = GT.mwMine; if not M then return false end
+        local A, V = GT.mwApi(); if not A then GT.mwMine = nil return false end
+        local NV = A.RouteNavigation
+        if M.route == nil and not GT.mwPick(M, A, V) then return true end   -- v329 waiting for the kind of route chosen in the Control Panel
+        local route = V.activeRoute
+        if M.route == nil then   -- MapWise is still working the way out
+            if type(route) == "table" and route ~= M.before and not route.pending and not route.error then M.route = route
+            elseif GetTime() - M.at < 15 then return true
+            else GT.mwMine = nil return false end
+        end
+        if route ~= M.route then GT.mwMine = nil return false end   -- another route was chosen in MapWise: it is yours now
+        if route.completed or (type(NV) == "table" and NV.arrived) then return "arrived" end
+        if type(NV) == "table" and NV.stopped then GT.mwMine = nil return false end   -- you stopped it in MapWise
+        return true
+    end
+    function GT.mwHand(d)   -- d: the place (id, x, y, name); true while MapWise leads to it
+        if not (GT.mwFallOn() and not GT.ownMap() and type(d) == "table" and d.id and d.x and d.y) then return false end   -- v330 never with SHOW AS I GO
+        local M = GT.mwMine
+        if M and M.d.id == d.id and math.abs(M.d.x - d.x) < 1e-4 and math.abs(M.d.y - d.y) < 1e-4 then M.d = d return true end   -- the same place (a town reached on the way)
+        if d.mwDone then return false end
+        local A, V, R = GT.mwApi(); if not A then return false end
+        if M then GT.mwLetGo() end
+        local ok, started = pcall(function()
+            local goal = R:World(d.id, d.x, d.y, d.name)
+            if not goal then return false end
+            local before = V.activeRoute
+            local r = V:RouteTo(goal, true)
+            if r then GT.mwMine = { d = d, before = before, at = GetTime(), want = GT.mwKind() } end
+            return r
+        end)
+        if not (ok and started) then d.mwDone = true return false end
+        say1("no walked path to " .. (d.name or "there") .. " yet: MapWise leads you there. GO TO keeps learning, and takes over once it knows the way")
+        return true
+    end
+    function GT.mwLetGo()   -- stops MapWise's navigation, only on the route VCF started
+        local M = GT.mwMine; GT.mwMine = nil
+        if not (M and M.route) then return end
+        pcall(function()
+            local A, V = GT.mwApi()
+            if A and V.activeRoute == M.route and type(A.RouteNavigation) == "table" and A.RouteNavigation.Stop then A.RouteNavigation:Stop() end
+        end)
+    end
+    function GT.mwFollow(d)   -- one tick while MapWise leads to d: its tings, and "Destination reached" when MapWise says you are there. true while it leads
+        local st = GT.mwLeads()
+        if st == "arrived" then
+            GT.mwMine = nil
+            local line = "Destination reached: " .. (d.name or "there")
+            say1(line); if ZenVCMsg and ZenVCMsg.queue then pcall(ZenVCMsg.queue, line) end
+            pcall(GT.mwTing)
+            if GT.target == d then GT.target = nil end
+            if GT.goal == d then GT.goal = nil end
+            return true
+        end
+        if not st then d.mwDone = true return false end   -- MapWise let it go: GO TO's own way again
+        GT.mwAcc = (GT.mwAcc or 0) + 1
+        if GT.mwAcc >= 2 then GT.mwAcc = 0; pcall(GT.mwTing) end
+        return true
+    end
     function GT.mwTing()
         if not (GT.tingCfg() and GT.mwOn()) then GT.mw = nil return end
         local A = _G.MapWiseAPI
@@ -10157,7 +10532,7 @@ do
     function GT.tick()
         if not GT.migrated then GT.migrated = true; pcall(GT.migrateOwn) end
         if GT.isOpen() and GT.stamp and GetTime() - GT.stamp > 25 then GT.close(); say1("go to closed: no answer for 25 seconds") end
-        if GT.off() then GT.target = nil; if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end; return end   -- v241 switched off in the Control Panel
+        if GT.off() then GT.target = nil; if GT.mwMine then pcall(GT.mwLetGo) end; if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end; return end   -- v241 switched off in the Control Panel
         if not GT.noLearn() then
             pcall(GT.learn)
             pcall(GT.noteDungeon)
@@ -10167,17 +10542,26 @@ do
         GT.qAcc = (GT.qAcc or 0) + 1   -- v261 Questie is asked about the map you are in about once a second, whether or not VCF is learning
         if GT.qAcc >= 20 then GT.qAcc = 0; pcall(GT.qEnsure) end
         if GT.goal then pcall(GT.leg) end
+        GT.itAcc = (GT.itAcc or 0) + 1
+        if GT.it and GT.itAcc >= 10 then GT.itAcc = 0; pcall(GT.itTick) end   -- v330 the itinerary: about twice a second
         GT.dmAcc = (GT.dmAcc or 0) + 1
         if GT.dmAcc >= 2 then GT.dmAcc = 0; pcall(GT.dunMarks) end
         local t = GT.target
         if not t then
             if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end
+            local g = GT.goal   -- v329 a place in another town: MapWise leads there
+            if g and GT.mwHand(g) and GT.mwFollow(g) then return end
+            if not g and GT.mwMine then pcall(GT.mwLetGo) end   -- GO TO closed or the place reached: VCF's MapWise route stops too
             GT.mwAcc = (GT.mwAcc or 0) + 1
             if GT.mwAcc >= 2 then GT.mwAcc = 0; pcall(GT.mwTing) end
             return
         end
         local c, px, py = GT.here()
-        if not (c and px and c.id == t.id) then if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end; return end
+        if not (c and px and c.id == t.id) then
+            if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end
+            if c and px and GT.mwHand(t) then GT.mwFollow(t) end   -- v329 the place is in another map: MapWise leads there
+            return
+        end
         local w, h = GT.size(t.id)
         local now = GetTime()
         if t.town and GT.townAt(c.id, GT.subNow()) ~= t.town then   -- v242 (from VCF 315) left the town: the path waits until you are back in it
@@ -10195,6 +10579,11 @@ do
         if not GT.routeAt or not rf or rf.t ~= t or now - GT.routeAt > 1.5 or ((px - rf.x) * w) ^ 2 + ((py - rf.y) * h) ^ 2 >= 1 then
             local rp, rr, _, ra = GT.route(t.id, px, py, t.x, t.y, t.avoid); GT.pts, GT.rough, GT.alt, GT.altFor = rp, rr, ra, rp; GT.routeAt = now; GT.routeFrom = { x = px, y = py, t = t }
         end
+        if GT.rough and GT.mwHand(t) and GT.mwFollow(t) then   -- v329 no walked way known: MapWise leads, GO TO draws nothing of its own
+            if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end
+            return
+        end
+        if not GT.rough and GT.mwMine then pcall(GT.mwLetGo); say1("GO TO knows the way to " .. t.name .. " from here, and leads you now") end   -- v329 learned: VCF takes over
         if GT.rough and GT.noRough() then   -- v244 only known walkways: nothing drawn where none is known
             if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end
             if not t.toldRough then t.toldRough = true; say1("no known path to " .. t.name .. " yet. Tick Use pathing even for unknown areas in the Control Panel for a straight line") end
@@ -10291,13 +10680,15 @@ do
                     end
                 end
                 if not gx then ga = math.min(45, cum[#pts]); gx, gy = at(ga) end
-                cp = { t = t, id = c.id, x = gx / w, y = gy / h, tol = math.max(2, math.min(7, ga * 0.25)) }
+                local nx, ny = at(ga + 6)   -- v329 the way on from the corner, for the marker's tip (back along the way at the very end)
+                if (nx - gx) ^ 2 + (ny - gy) ^ 2 < 1 then local bx, by = at(math.max(0, ga - 6)); nx, ny = gx + (gx - bx), gy + (gy - by) end
+                cp = { t = t, id = c.id, x = gx / w, y = gy / h, tol = math.max(2, math.min(7, ga * 0.25)), ue = nx - gx, un = -(ny - gy) }
                 GT.glowCp = cp
             end
             if cp then
                 cp.seen = now
                 GT.glowWant = { id = c.id, x = cp.x, y = cp.y, cid = string.format("%.5f:%.5f", cp.x, cp.y),
-                    dist = math.sqrt((cp.x * w - PX0) ^ 2 + (cp.y * h - PY0) ^ 2), tid = t, at = now, r = r, g = g, b = b }
+                    dist = math.sqrt((cp.x * w - PX0) ^ 2 + (cp.y * h - PY0) ^ 2), tid = t, at = now, r = r, g = g, b = b, ue = cp.ue, un = cp.un }
             end
         end
         if Minimap and Minimap:IsVisible() then
