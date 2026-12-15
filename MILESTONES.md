@@ -300,11 +300,15 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - MapWise leads when GO TO has no path yet, only with SHOW IT ALL, and GO TO takes over once it knows the way (VCF 0.10.479, VCFI 0.10.466)
 - "Move up one" (and down, left, right) moves one step (VCF 0.10.479, VCFI 0.10.466)
 - VCFI: the itinerary and MapWise lines in the game in French, German, Spanish, Chinese and Japanese (VCFI 0.10.467)
+- GO TO start cue: at the start of a trip, if you are not facing the way, the turn ting plays at once from the side to turn to, then ON THE RIGHT WAY (VCF 0.10.483, VCFI 0.10.469)
+- MARKER SMALL, MARKER AVERAGE and MARKER LARGE by voice and on the MIC IS box, at once (VCF 0.10.483, VCFI 0.10.469)
 
 ## Still to come
 
 Built, waiting for the author to try them in the game (VCF):
 
+- The VCF MARKER showing in the game: the pin is now placed the way MapWise places it, but the marker is not showing yet in the author's test; being worked on (VCF 0.10.483, VCFI 0.10.469)
+- The GO TO start cue (VCF 0.10.483, VCFI 0.10.469)
 - MARK MY SPOT with map coordinates, and SHARE MY MAP (VCF 0.10.474)
 - Show It All with the map that comes with VCF (VCF 0.10.475, VCFI 0.10.462)
 - Automatic reloads ("Do the reloads for me")

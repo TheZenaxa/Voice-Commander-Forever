@@ -3,6 +3,11 @@
 -- A line not in this table shows in English. Copyright (c) TheZenaxa, all rights reserved.
 ZENVCI_TEXT = {
   ["fr"] = {
+    ["Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "Dites {Marker Small:marker small}, {Marker Average:marker average} ou {Marker Large:marker large} pour changer la taille du REPÈRE VCFI",
+    ["Say {Select:select} to turn the path off. Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "Dites {Select:select} pour éteindre le chemin. Dites {Marker Small:marker small}, {Marker Average:marker average} ou {Marker Large:marker large} pour changer la taille du REPÈRE VCFI",
+    ["VCFI MARKER size: small"] = "taille du REPÈRE VCFI : petit",
+    ["VCFI MARKER size: average"] = "taille du REPÈRE VCFI : moyen",
+    ["VCFI MARKER size: large"] = "taille du REPÈRE VCFI : grand",
     ["go to the flight master in <0>"] = "allez au maître de vol à <0>",
     ["go to the zeppelin in <0>"] = "allez au zeppelin à <0>",
     ["go to the boat in <0>"] = "allez au bateau à <0>",
@@ -574,6 +579,11 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "aucun chemin parcouru n'est encore connu : c'est une ligne droite, et elle peut traverser des endroits dangereux",
   },
   ["de"] = {
+    ["Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "Sag {Marker Small:marker small}, {Marker Average:marker average} oder {Marker Large:marker large}, um die Größe der VCFI-MARKIERUNG zu ändern",
+    ["Say {Select:select} to turn the path off. Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "Sag {Select:select}, um den Weg auszuschalten. Sag {Marker Small:marker small}, {Marker Average:marker average} oder {Marker Large:marker large}, um die Größe der VCFI-MARKIERUNG zu ändern",
+    ["VCFI MARKER size: small"] = "Größe der VCFI-MARKIERUNG: klein",
+    ["VCFI MARKER size: average"] = "Größe der VCFI-MARKIERUNG: mittel",
+    ["VCFI MARKER size: large"] = "Größe der VCFI-MARKIERUNG: groß",
     ["go to the flight master in <0>"] = "geh zum Flugmeister in <0>",
     ["go to the zeppelin in <0>"] = "geh zum Zeppelin in <0>",
     ["go to the boat in <0>"] = "geh zum Schiff in <0>",
@@ -1145,6 +1155,11 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "noch kein gelaufener Weg bekannt: das ist eine gerade Linie, und sie kann durch gefährliches Gebiet führen",
   },
   ["es"] = {
+    ["Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "Di {Marker Small:marker small}, {Marker Average:marker average} o {Marker Large:marker large} para cambiar el tamaño del MARCADOR VCFI",
+    ["Say {Select:select} to turn the path off. Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "Di {Select:select} para apagar el camino. Di {Marker Small:marker small}, {Marker Average:marker average} o {Marker Large:marker large} para cambiar el tamaño del MARCADOR VCFI",
+    ["VCFI MARKER size: small"] = "tamaño del MARCADOR VCFI: pequeño",
+    ["VCFI MARKER size: average"] = "tamaño del MARCADOR VCFI: mediano",
+    ["VCFI MARKER size: large"] = "tamaño del MARCADOR VCFI: grande",
     ["go to the flight master in <0>"] = "ve al maestro de vuelo en <0>",
     ["go to the zeppelin in <0>"] = "ve al zepelín en <0>",
     ["go to the boat in <0>"] = "ve al barco en <0>",
@@ -1716,6 +1731,11 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "aún no se conoce ningún camino recorrido: es una línea recta, y puede cruzar terreno peligroso",
   },
   ["zh-CN"] = {
+    ["Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "说 {Marker Small:marker small}, {Marker Average:marker average} 或 {Marker Large:marker large} 来改变 VCFI 标记的大小",
+    ["Say {Select:select} to turn the path off. Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "说 {Select:select} 关闭路线. 说 {Marker Small:marker small}, {Marker Average:marker average} 或 {Marker Large:marker large} 来改变 VCFI 标记的大小",
+    ["VCFI MARKER size: small"] = "VCFI 标记大小：小",
+    ["VCFI MARKER size: average"] = "VCFI 标记大小：中",
+    ["VCFI MARKER size: large"] = "VCFI 标记大小：大",
     ["go to the flight master in <0>"] = "去<0>的飞行管理员",
     ["go to the zeppelin in <0>"] = "去<0>的飞艇",
     ["go to the boat in <0>"] = "去<0>的船",
@@ -2287,6 +2307,11 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "还不知道走过的路：这是一条直线，可能会穿过危险的地方",
   },
   ["ja"] = {
+    ["Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "{Marker Small:marker small}, {Marker Average:marker average} または {Marker Large:marker large} と言うと VCFI マーカーの大きさが変わります",
+    ["Say {Select:select} to turn the path off. Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "道を消すには {Select:select} と言ってください. {Marker Small:marker small}, {Marker Average:marker average} または {Marker Large:marker large} と言うと VCFI マーカーの大きさが変わります",
+    ["VCFI MARKER size: small"] = "VCFI マーカーの大きさ：小",
+    ["VCFI MARKER size: average"] = "VCFI マーカーの大きさ：中",
+    ["VCFI MARKER size: large"] = "VCFI マーカーの大きさ：大",
     ["go to the flight master in <0>"] = "<0>のフライトマスターへ行く",
     ["go to the zeppelin in <0>"] = "<0>の飛行船へ行く",
     ["go to the boat in <0>"] = "<0>の船へ行く",
@@ -2858,6 +2883,11 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "まだ歩いた道がわかりません。これは直線で、危険な場所を通ることがあります",
   },
   ["zh-TW"] = {
+    ["Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "說 {Marker Small:marker small}, {Marker Average:marker average} 或 {Marker Large:marker large} 來改變 VCFI 標記的大小",
+    ["Say {Select:select} to turn the path off. Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "說 {Select:select} 關閉路線. 說 {Marker Small:marker small}, {Marker Average:marker average} 或 {Marker Large:marker large} 來改變 VCFI 標記的大小",
+    ["VCFI MARKER size: small"] = "VCFI 標記大小：小",
+    ["VCFI MARKER size: average"] = "VCFI 標記大小：中",
+    ["VCFI MARKER size: large"] = "VCFI 標記大小：大",
     ["go to the flight master in <0>"] = "去<0>的飛行管理員",
     ["go to the zeppelin in <0>"] = "去<0>的飛艇",
     ["go to the boat in <0>"] = "去<0>的船",

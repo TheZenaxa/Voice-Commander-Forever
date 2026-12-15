@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "251"
+local VERSION = "253"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -9198,7 +9198,7 @@ do
             { name = "Dungeons", act = "dungeons", hint = "Say {Select:select} for the dungeons and where their entrances are" },
             { name = "Search", act = "search", hint = "Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak a name" },
         }
-        if GT.target or GT.goal then out[#out + 1] = { name = "Turn off the path to " .. (GT.goal and GT.goal.name or GT.target.name), act = "stop", hint = "Say {Select:select} to turn the path off" }
+        if GT.target or GT.goal then out[#out + 1] = { name = "Turn off the path to " .. (GT.goal and GT.goal.name or GT.target.name), act = "stop", hint = "Say {Select:select} to turn the path off. Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER" }
         elseif GT.hc then out[#out + 1] = { name = "Turn off hot and cold for " .. GT.hc.name, act = "stop", hint = "Say {Select:select} to stop the cowbell" } end
         -- v316 (user, 2026-12-10: "an option to PLOT it from the menu too? that we have, not mapwise, but ours"): the game's own map pin on the place chosen
         local pt = GT.goal or GT.target or (GT.hc and not GT.hc.pin and GT.hc)
@@ -9332,7 +9332,7 @@ do
     -- and an all-on-land way is known too, the list asks which. Otherwise it just leads, and says when the only known way has a drop or a swim.
     function GT.offerWay(t, said)
         local c, px, py = GT.here()
-        local function lead(extra) GT.target = t; GT.close(); say1(said .. (extra or "") .. ". It turns off when you get there") end
+        local function lead(extra) GT.target = t; GT.close(); say1(said .. (extra or "") .. ". It turns off when you get there"); GT.markTip() end
         if not (c and px and c.id == t.id) then return lead() end
         local _, rough, has = GT.route(t.id, px, py, t.x, t.y)
         if rough or not has or not (has.drop or has.swim) then return lead() end
@@ -9414,7 +9414,7 @@ do
         if e.act == "cancel" then GT.close(); say1("go to closed") return end
         if e.act == "way" then
             e.t.avoid = e.avoid or nil; GT.target = e.t; GT.close()
-            say1(e.said .. (e.avoid and ", all on land" or "") .. ". It turns off when you get there") return
+            say1(e.said .. (e.avoid and ", all on land" or "") .. ". It turns off when you get there"); GT.markTip() return
         end
         if e.act == "dungeons" then GT.page = 1; build(GT.dungeonList()); mark.i = GT.backMark(1); lightUp(GT.lines) return end
         if e.act == "dungeon" then
@@ -9673,6 +9673,25 @@ do
         local al = math.sqrt(ax * ax + ay * ay)
         local off = 0
         if al > 0.5 then off = math.deg(math.acos(math.max(-1, math.min(1, (ax * fe + ay * fn) / al)))) end
+        -- v334 THE START CUE (user, 2026-12-15: "the initial cue to get me facing the right way should be immediate, once it is seen that I am not facing
+        -- the right way ... it really only needs to be done at the start of the trip"): at the start of a trip only, the moment you face more than 45 degrees
+        -- from the line, the turn ting for the side the line is on, at once (one ting for a lean, two for 60 degrees or more, as at a corner). Facing along the
+        -- line (within 25 degrees) then gives ON THE RIGHT WAY. Already facing it, or 6 yards walked: the start is over and the tings are as before.
+        if not TS.start then TS.start = { X = X, Y = Y } end
+        local ST = TS.start
+        if not ST.done then
+            if math.sqrt((X - ST.X) ^ 2 + (Y - ST.Y) ^ 2) > 6 then ST.done = true
+            elseif al > 0.5 then
+                if not ST.cued and off > 45 then
+                    ST.cued = true
+                    local side = (fe * ay - fn * ax) > 0 and "L" or "R"
+                    GT.playTing("now" .. side)
+                    if off >= 60 then C_Timer.After(0.18, function() GT.playTing("now" .. side) end) end
+                    return
+                elseif ST.cued and off < 25 then ST.done = true; GT.playTing("right") return
+                elseif not ST.cued then ST.done = true end
+            end
+        end
         -- WRONG WAY: moving, and more than 120 degrees off the path, for over a second and a half; again every 4 seconds while it lasts
         if spd > 0.5 and off > 120 then
             TS.wrongSince = TS.wrongSince or now
@@ -9829,7 +9848,20 @@ do
     GT.WEDGE_SIZES = { 56, 84, 118 }
     function GT.markR()
         local g = type(ZENVCI_GOTO) == "table" and ZENVCI_GOTO or {}
-        return GT.WEDGE_SIZES[(tonumber(g.msize) or 1) + 1] or 84
+        return GT.WEDGE_SIZES[(GT.msizeLive or tonumber(g.msize) or 1) + 1] or 84   -- v252 a size said or ticked on the MIC IS box counts at once
+    end
+    -- v252 (user, 2026-12-14: "should also be on the MIC IS... so user can judge if that size is a good size without having to open and close control panel";
+    -- "the tooltip size yes has voiced commands that are instant"): MARKER SMALL, MARKER AVERAGE and MARKER LARGE change the marker at once. VCF saves
+    -- the choice too, so the next reload keeps it.
+    -- (user, 2026-12-14: "update the FAQ and Helper On Screen tips too"): once a session, when a path lights up with the marker on, how to change its size
+    function GT.markTip()
+        if GT.markTold or not GT.glowOn() then return end
+        GT.markTold = true
+        say1("Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER")
+    end
+    function GT.setMarkSize(k, word)
+        GT.msizeLive = k
+        say1("VCFI MARKER size: " .. word)
     end
     function GT.markColor()
         local g = type(ZENVCI_GOTO) == "table" and ZENVCI_GOTO or {}
@@ -9895,6 +9927,62 @@ do
         f:SetAlpha(0.25 + 0.65 * (1 + math.cos((GetTime() - f.t0) * 2 * math.pi / 2.4)) * 0.5)
         f:Show()
     end
+    -- v332 where the game's pin can go for a spot on a GO TO map, found the way MapWise finds it (RouteWorldNavigation.lua, W:Project): the spot in world
+    -- yards, then the GO TO map itself, the map you stand on and the map the pin went on last, each only if the game lets a pin go on it and the point comes
+    -- back within 2 yards of the spot; else the map the game picks for that spot. Before, VCF tried only the GO TO map and gave up when that one refused.
+    function GT.pinPoint(W, S)
+        local function xy(v)
+            if type(v) ~= "table" and type(v) ~= "userdata" then return end
+            local ok, x, y = pcall(function() return v:GetXY() end)
+            if ok and type(x) == "number" and type(y) == "number" then return x, y end
+            if type(v.x) == "number" and type(v.y) == "number" then return v.x, v.y end
+        end
+        local function can(id) local ok, r = pcall(C_Map.CanSetUserWaypointOnMap, id); return ok and r == true end
+        local cont, wpos
+        pcall(function() cont, wpos = C_Map.GetWorldPosFromMapPos(W.id, CreateVector2D(W.x, W.y)) end)
+        local wx, wy = xy(wpos)
+        if not (type(cont) == "number" and wx and C_Map.GetMapPosFromWorldPos) then
+            if can(W.id) then return { map = W.id, x = W.x, y = W.y } end
+            return nil
+        end
+        local function cand(over)
+            local id, pos
+            local ok = pcall(function() if over then id, pos = C_Map.GetMapPosFromWorldPos(cont, wpos, over) else id, pos = C_Map.GetMapPosFromWorldPos(cont, wpos) end end)
+            if not ok or type(id) ~= "number" or id <= 0 then return nil end
+            local x, y = xy(pos)
+            if not (x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1) or not can(id) then return nil end
+            local c2, back
+            pcall(function() c2, back = C_Map.GetWorldPosFromMapPos(id, CreateVector2D(x, y)) end)
+            local bx, by = xy(back)
+            if c2 ~= cont or not bx or math.sqrt((bx - wx) ^ 2 + (by - wy) ^ 2) > 2 then return nil end
+            return { map = id, x = x, y = y }
+        end
+        local ids, seen = {}, {}
+        local function add(id) if type(id) == "number" and id > 0 and not seen[id] then seen[id] = true; ids[#ids + 1] = id end end
+        add(W.id)
+        local best; pcall(function() best = C_Map.GetBestMapForUnit("player") end); add(best)
+        if S and S.pmap then add(S.pmap) end
+        local up = W.id   -- then the maps above it (a city refuses the pin: its zone, then the continent)
+        for _ = 1, 3 do local info; pcall(function() info = C_Map.GetMapInfo(up) end); up = info and info.parentMapID; if not up or up <= 0 then break end; add(up) end
+        for _, id in ipairs(ids) do local p = cand(id); if p then return p end end
+        return cand()
+    end
+    -- v333 MapWise's arrival guard (RouteWorldNavigation.lua, EnsureArrivalGuard): the game's own pin frame clears the pin when you come within its own
+    -- reach, which is wider than a corner of the path. While the pin is VCF's, unchanged, and GO TO is leading, the game is told not to clear it; any
+    -- other pin is left to the game as before.
+    function GT.glowGuardOn()
+        pcall(function()
+            local f = SuperTrackedFrame
+            if not f or type(f.ShouldClearSuperTrackWhenDestinationReached) ~= "function" or f.ShouldClearSuperTrackWhenDestinationReached == GT.glowGuard then return end
+            local orig = f.ShouldClearSuperTrackWhenDestinationReached
+            GT.glowGuard = function(frame, ...)
+                local S = GT.glowS
+                if frame == f and S and S.key then local _, k = GT.readPin(); if k == S.key then return false end end
+                return orig(frame, ...)
+            end
+            f.ShouldClearSuperTrackWhenDestinationReached = GT.glowGuard
+        end)
+    end
     function GT.glowTick()
         local now = GetTime()
         local W = GT.glowWant
@@ -9908,16 +9996,18 @@ do
             if LF.cv then if want then GT.glowCvOwed = true elseif GT.navCV() == "1" then GT.setNavCV("0") end end   -- still wanted: VCFI keeps owing it back
             GT.glowLeft = nil
         end
-        if S and mw then GT.glowLeft = { key = S.key, prev = S.prev, user = S.user, quest = S.quest, cv = S.cv }; GT.glowS = nil; if GT.glowRing then GT.glowRing:Hide() end return end
+        -- v332 (user, 2026-12-14: "USE VCF FIRST, THEN FALL BACK TO MAPWISE IF IT IS INSTALLED AND ENABLED"): while GO TO leads a walked way the marker keeps
+        -- the pin, MapWise or not. MapWise leads (and shows its own markers) only when GO TO has no way: then GO TO asks for no marker at all.
         if not want then if S then GT.glowEnd(true) end return end
-        if mw or GT.glowLeft then return end   -- MapWise first: it keeps the pin
+        if GT.glowLeft then return end
         if not S then
             if GT.glowRefused == W.tid then return end
+            if GT.glowRetryAt and now < GT.glowRetryAt then return end   -- v333 a failed try is tried again 2 seconds later (MapWise does), not given up for the trip
             if not (C_Map and C_Map.SetUserWaypoint and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint and C_Navigation and C_Navigation.GetFrame and UiMapPoint) then return end
-            local can = false; pcall(function() can = C_Map.CanSetUserWaypointOnMap(W.id) end)
-            if not can then return end
+            -- v332 (user, 2026-12-14: "FIX THE MARKER"; it had never once shown): Forever does not show this setting to add-ons at all, and VCF gave up
+            -- whenever it could not read it, so the pin was never placed. MapWise (RouteWorldNavigation.lua: "Forever can report a valid waypoint projection
+            -- without exposing this CVar") carries on when it is missing, and so does VCF now. A setting the game does not show is still never written.
             local cv = GT.navCV()
-            if cv ~= "0" and cv ~= "1" then return end   -- a setting this game does not have is never written
             local owned
             if cv == "0" then GT.setNavCV("1"); if GT.navCV() ~= "1" then return end; owned = true end
             local prev = GT.readPin()
@@ -9929,13 +10019,20 @@ do
         end
         if GT.navCV() == "0" then GT.glowRefused = W.tid; S.cv = nil; GT.glowEnd(true) return end   -- you switched it off: VCFI leaves it off
         local _, k = GT.readPin()
+        -- v333 (user, 2026-12-14: "if i have not arrived then the map pin needs to be reapplied"): the game takes its pin away by itself when you come near it.
+        -- Gone with no other pin there = the game did it: VCF puts it back. Another pin there = yours: it stays.
+        if S.key and not k then S.key = nil; S.cid = nil; S.setAt = nil end
         if S.key and k ~= S.key then GT.glowRefused = W.tid; S.prev = nil; S.key = nil; GT.glowEnd(false) return end   -- you put your own pin down: it stays
         if S.cid ~= W.cid and (not S.setAt or now - S.setAt > 0.25) then
             S.setAt = now
-            local ok = pcall(function() C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(W.id, W.x, W.y)); C_SuperTrack.SetSuperTrackedUserWaypoint(true) end)
+            local P = GT.pinPoint(W, S)   -- v332 a map the game lets the pin go on (a city map may refuse it; its zone takes it)
+            if not P then GT.glowRetryAt = now + 2; GT.glowEnd(true) return end
+            S.pmap = P.map
+            local ok = pcall(function() C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(P.map, P.x, P.y)); C_SuperTrack.SetSuperTrackedUserWaypoint(true) end)
             local _, k2 = GT.readPin()
-            if not (ok and k2) then GT.glowRefused = W.tid; GT.glowEnd(true) return end
-            S.key = k2; S.cid = W.cid
+            if not (ok and k2) then GT.glowRetryAt = now + 2; GT.glowEnd(true) return end
+            S.key = k2; S.cid = W.cid; GT.glowRetryAt = nil
+            GT.glowGuardOn()
         end
         GT.glowDraw(W, GT.markColor())   -- v329 its own colour, not the path's
     end
@@ -11927,6 +12024,8 @@ local function ensureButton(b)
         ["/click zenvcilinkquest"] = function() say1("outline the quest in your quest log first: at the map say {Start Move:start move} and move to the quest (its line in the list, not its open page), then say {Link Quest:link quest}") end,
         ["/click zenvcitipsmall"] = function() tipSizeStep(0.5, "small") end, ["/click zenvciemsmall"] = function() if EM.on then EM.size(-1) end end, --[[ v245 "smaller" only in Edit Layout ]] ["/click zenvcitipnormal"] = function() tipSizeStep(1, "normal") end,
         ["/click zenvcitiplarge"] = function() tipSizeStep(2, "large") end, ["/click zenvcistartmove"] = startMoveStep,
+        ["/click zenvcimarksmall"] = function() ZenVCIGoto.setMarkSize(0, "small") end, ["/click zenvcimarkaverage"] = function() ZenVCIGoto.setMarkSize(1, "average") end,   -- v252
+        ["/click zenvcimarklarge"] = function() ZenVCIGoto.setMarkSize(2, "large") end,
         ["/click zenvciusethat"] = function() armOrFire("use", useThatStep, b) end, ["/click zenvcidestroythat"] = function() armOrFire("destroy", destroyThatStep) end,
         ["/click zenvcimoveup"] = function() moveStep("up") end, ["/click zenvcimovedown"] = function() moveStep("down") end,
         ["/click zenvcimoveleft"] = function() moveStep("left") end, ["/click zenvcimoveright"] = function() moveStep("right") end,

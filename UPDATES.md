@@ -5,6 +5,34 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.483 / VCFI 0.10.469: start cue for GO TO, marker size, marker pin fixes
+
+Published 2026-12-15 00:16 US Mountain Standard Time
+
+**GO TO: the start cue**
+- At the start of a trip, if you are not facing the way, the turn ting plays at once from the side to turn to: one ting for a small turn, two for 60 degrees or more. Once you face along the path, ON THE RIGHT WAY plays. After that the tings work as before.
+
+**VCF MARKER**
+- Size by voice and on the MIC IS box: say marker small, marker average or marker large, or tick it on the MIC IS box. It changes at once and is kept.
+- How the marker places the game's pin, copied from how MapWise does it: it no longer gives up when WoW Forever hides the in-game navigation setting, it finds a map that accepts the pin (a city's zone if the city refuses it), the pin is put back if the game removes it before you arrive, and a failed try is tried again after 2 seconds. VCF goes first; MapWise leads only where GO TO does not know the way. The pin is dropped at "Destination reached".
+- **Known issue:** the marker is still not showing in our own game test. This is being worked on.
+
+**Both:** the same changes in VCF and VCFI. FAQ, glossary and Control Panel text updated (VCFI in its languages).
+
+**Helper add-ons:** VCF 334, VCFI 253.
+
+**Tested:** pretend-game tests for the start cue and the pin (all pass in both), and the earlier ting tests give the same tings as before. All 244 core commands still fire. The start cue is **not tested in the game yet**.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `5208521414AF35BAB617387FC957EC6AC755B9F38AC77D4ED2A1EBAAC509DEC7`
+- VCFI.SETUP.exe: `84CEA1C4B75298520C09B9F611734DE1165977046D520EA22273BA8F85A60833`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.479 / VCFI 0.10.467: the itinerary and MapWise lines in your language (VCFI)
 
 Published 2026-12-14 21:28 US Mountain Standard Time
@@ -2830,28 +2858,3 @@ Published 2026-11-09 10:04 US Mountain Standard Time
 After installing, use Update and reload the game twice: new keys reach the game on the second reload.
 
 The game's add-on that comes with VCF and VCFI is still version 74.
-
----
-
-## VCF 0.10.91 and VCFI 0.1.36
-
-Published 2026-11-09 09:37 US Mountain Standard Time
-
-### Important fix: voice commands pressing the wrong things
-
-If your voice commands suddenly opened the wrong windows or did nothing, while plain ones like sit still worked, this is the fix. Please update.
-
-- **What happened:** saying "use that" on a bag item made the game block the add-on. The add-on then switched all its hidden keys off, and they stayed off through restarts and logins. Commands on the game's own keys kept working; everything on a hidden key did not.
-- **Fixed:** "use that" now uses the item the way the game allows, like your own macro. A blocked action no longer switches your voice keys off. If your keys were switched off, they come back on the first time you log in with this version.
-- "Use that" cannot pick a new bag item during combat; the game does not allow that for any add-on. For something you need mid-fight, such as a healing potion, give it words in RENAME AN ITEM, which works in combat.
-
-### Importing a shared profile
-
-- An import can no longer switch off the Interaction and Movement commands (looting, talking, the window and bag commands, jump, sit, autorun). It can still switch them on and change their words.
-- Everything else, such as emotes and chat, still follows the shared profile, off included.
-- The import question says so.
-
-Only in VCFI:
-- The new import question is shown in French, German, Spanish and Chinese (Simplified and Traditional). These have not been checked by native speakers yet.
-
-The game's add-on that comes with VCF and VCFI is now version 74. After installing, restart the game once.
