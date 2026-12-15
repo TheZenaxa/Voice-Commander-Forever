@@ -5,6 +5,30 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.490 / VCFI 0.10.475: German Gegner for every enemy command
+
+Published 2026-12-15 15:55 US Mountain Standard Time
+
+**VCFI: German "Feind" is now "Gegner" everywhere**
+- Target nearest enemy: **Gegner**. Last enemy: **letzter Gegner**. Previous enemy: **vorheriger Gegner**. They now match "Gegner suchen" and "nächster Gegner" from the last update, and none of them sounds like Freund.
+- Your own words still win: if you typed your own words for one of these commands, they stay as they are.
+
+**VCF** is unchanged: the same 0.10.490 as the last release.
+
+**Helper add-ons:** VCF 337, VCFI 254 (unchanged).
+
+**Tested:** all 244 core commands still fire. The new German words are **not tested by voice yet**.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `C701C8D7AA8769F98F6B9703E3818196C3EF70E674E26660F6752B58ED066EA5`
+- VCFI.SETUP.exe: `6119C1F109D49863C3B0D20616DAE7564CD598644F24F369B9B7444B04B87797`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.490 / VCFI 0.10.474: better German default words
 
 Published 2026-12-15 15:51 US Mountain Standard Time
@@ -2844,22 +2868,5 @@ Only in VCFI:
 - The zoom words are in each spoken language (for example "clic avant" and "clic arrière" in French), and the new names and Glossary entry are shown in French, German, Spanish and Chinese (Simplified and Traditional). These have not been checked by native speakers yet.
 
 After installing, use Update and reload the game twice: the zoom keys reach the game on the second reload.
-
-The game's add-on that comes with VCF and VCFI is still version 74.
-
----
-
-## VCF 0.10.92 and VCFI 0.1.37
-
-Published 2026-11-09 10:04 US Mountain Standard Time
-
-### More hidden keys
-
-- **VCF and VCFI had run out of hidden keys for some characters.** New commands, such as an item given words in RENAME AN ITEM, then got no key, and saying their words did nothing (the log said "no key for it in the game yet").
-- **45 new key combinations are added:** Alt+Shift with a letter, a number, or one of [ ] ; ' , . / \ `. All 45 were tested in the game first, and all arrived.
-- They are handed out only after the keys already in use, so every key you already have stays the same.
-- Nothing in the game or on your keyboard uses these combinations by default. If you bound one of them yourself, VCF will not take it.
-
-After installing, use Update and reload the game twice: new keys reach the game on the second reload.
 
 The game's add-on that comes with VCF and VCFI is still version 74.

@@ -305,7 +305,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - The VCF MARKER shows in WoW Forever: the game's pin is read back the way MapWise does (VCF 0.10.487)
 - VCFI: the marker fixes, LEARNING MY QUIET VOICE and the night voice off, with their words in every language (VCFI 0.10.470)
 - SCAN AND REPAIR also checks the marker size and the kind of MapWise route (VCF 0.10.489, VCFI 0.10.472)
-- VCFI: better German default words from a German-speaking tester (VCFI 0.10.474)
+- VCFI: better German default words from a German-speaking tester (VCFI 0.10.474, 0.10.475)
 
 ## Still to come
 
