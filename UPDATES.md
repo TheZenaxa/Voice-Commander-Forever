@@ -5,6 +5,32 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.491 / VCFI 0.10.476: the UPDATE icon shows how to update and opens the download page
+
+Published 2026-12-15 16:08 US Mountain Standard Time
+
+**The UPDATE icon helps you update (both)**
+- The UPDATE icon runs the newest setup file already on your PC (in Downloads, or where you last ran the installer). It never downloads anything itself.
+- When it finds no newer setup file, its box now shows three short steps, the download page's link, and buttons: OPEN THE DOWNLOAD PAGE (opens this page in your web browser), COPY THE LINK and OK.
+- To update: 1. Open the download page. 2. Download the setup file into your Downloads folder. 3. Click the UPDATE icon.
+- The FAQ answer "How do I update" has the same steps, and the glossary explains the UPDATE icon.
+
+**VCFI:** the same, with the steps and buttons in French, German, Spanish and Chinese.
+
+**Helper add-ons:** VCF 337, VCFI 254 (unchanged).
+
+**Tested:** the new UPDATE box in the author's own setup. All 244 core commands still fire.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `7E73C7E8A59F6F13E88E3286F25E47276506E1C8709C3E5FDB61F7FA741C87B1`
+- VCFI.SETUP.exe: `95918D816307B818F34ACA0EF5951F0AFE46B14866D6B1229E1AF1D02ECD5892`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.490 / VCFI 0.10.475: German Gegner for every enemy command
 
 Published 2026-12-15 15:55 US Mountain Standard Time
@@ -2849,24 +2875,3 @@ Only in VCFI:
 VCF is the same as 0.10.126. The game's add-on that comes with VCF and VCFI is now version 94 in both.
 
 After installing, use Update and reload the game twice: "enter" gets its key on the second reload.
-
----
-
-## VCF 0.10.97 and VCFI 0.1.38
-
-Published 2026-11-09 10:35 US Mountain Standard Time
-
-### New: zoom the camera by voice
-
-- **"click in"** zooms the camera in one step and **"click out"** zooms it out one step, like one notch of the mouse wheel.
-- **Add a number for more steps,** up to ten: "click in five" zooms in five steps, "click out ten" zooms out ten.
-- It uses the game's own camera zoom, so it works wherever your mouse pointer is. At the game's closest or farthest zoom, extra steps simply do nothing.
-- In the Control Panel the commands are Zoom In and Zoom Out (and Zoom In 2 to 10, Zoom Out 2 to 10), in the Movement group. Like every command, their words can be changed, and each one keeps its own number of steps.
-- The Glossary explains it under "Click in / click out (1 to 10)".
-
-Only in VCFI:
-- The zoom words are in each spoken language (for example "clic avant" and "clic arrière" in French), and the new names and Glossary entry are shown in French, German, Spanish and Chinese (Simplified and Traditional). These have not been checked by native speakers yet.
-
-After installing, use Update and reload the game twice: the zoom keys reach the game on the second reload.
-
-The game's add-on that comes with VCF and VCFI is still version 74.
