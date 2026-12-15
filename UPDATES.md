@@ -5,6 +5,30 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.490 / VCFI 0.10.473: FAQ: your own shortcuts and the shared map
+
+Published 2026-12-15 11:14 US Mountain Standard Time
+
+**FAQ (both)**
+- "Does GO TO use the map that comes with VCF?" now also says: a shortcut you walk yourself is used whenever it is shorter than the shipped way, and a way you have walked 3 times is preferred. What you walk stays on your PC.
+- That answer no longer says "Not tested in the game yet": the shared map is in use in the author's game.
+
+**VCFI:** the same change in French, German, Spanish and Chinese.
+
+**Helper add-ons:** VCF 337, VCFI 254 (unchanged).
+
+**Tested:** all 244 core commands still fire.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `C701C8D7AA8769F98F6B9703E3818196C3EF70E674E26660F6752B58ED066EA5`
+- VCFI.SETUP.exe: `71168CD1B82B021B645FF51861C21D88AA3517F3223F938B47516DE33C2A307F`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.489 / VCFI 0.10.472: SCAN AND REPAIR checks the marker size and MapWise route kind; FAQ up to date
 
 Published 2026-12-15 11:03 US Mountain Standard Time
@@ -2800,33 +2824,6 @@ Published 2026-11-09 17:17 US Mountain Standard Time
 After installing, use Update and reload the game twice: "enter" gets its key on the second reload.
 
 The game's add-on that comes with VCF is now version 94.
-
----
-
-## VCF 0.10.122 and VCFI 0.1.42
-
-Published 2026-11-09 16:08 US Mountain Standard Time
-
-### New: fly from a flight master by voice
-
-- At a flight master with the flight map open, **start move** puts the outline on the places you can fly to, A to Z. **move up / down** go through them.
-- The box (lower middle, like the other tooltips) shows the place's name and the cost.
-- **take off** flies there. VCF asks yes or no first: say "yes do that" or press X to fly, "no do not" or B to stay. Select and accept do not fly you, so nothing takes off without a yes.
-- If you do not have the coin, the game simply says so and nothing happens.
-
-### Important fix: a key that came before game crashes
-
-- Five game crashes each began in the exact second "move right" was pressed, which used Alt+Ctrl+Shift+PageDown. That key is never used again; "move right" gets another key. Since the change: no crash.
-- Use Update and reload the game twice so the new key reaches the game.
-
-### Also
-
-- The add-on keeps fewer notes: the ones that had answered their questions (turn timing, Auction House survey, login timing, comparison, loot) are removed.
-
-Only in VCFI:
-- "take off" has its own words in each spoken language (for example "décoller" in French), and the new question box is shown in French, German, Spanish and Chinese (Simplified and Traditional). These have not been checked by native speakers yet.
-
-The game's add-on that comes with VCF and VCFI is now version 90 in both.
 
 ---
 
