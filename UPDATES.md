@@ -5,6 +5,37 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.487 / VCFI 0.10.469: the VCF MARKER shows in WoW Forever, LEARN MY QUIET VOICE
+
+Published 2026-12-15 01:21 US Mountain Standard Time
+
+**VCF MARKER now shows in WoW Forever (VCF)**
+- The marker never showed in Forever: VCF placed the game's pin, then read it back in a way Forever does not answer, thought it was gone, and took it away again. VCF now reads the pin back the way MapWise does, and the marker shows. Tested in the author's game.
+- The same fix lets HOT AND COLD notice a pin you put on the map yourself.
+- When the game says the pin's place on the screen is not valid, VCF now checks its distance against the game's own world positions, as MapWise does.
+- For now, once per trip the VCF messages box says how the marker is doing ("VCF MARKER: pin placed ...", "shown on the screen"). This is temporary and goes in a later update.
+
+**LATE NIGHT MODE (VCF)**
+- LEARNING MY QUIET VOICE: a tick box in LEARN MY WORDS. Say your commands as quietly as you do at night, and VCF learns how quiet you are, the pitch of your quiet voice and how much voice each word has quietly. Used only while LATE NIGHT MODE is ticked; your daytime learning is not changed, and barks, mouth sounds and noise are still blocked.
+- With LATE NIGHT MODE ticked, your sleep phrase (voice off) also goes through when Windows was unsure of it but the second listener clearly heard it. It never wakes VCF.
+- At night the "ignored" line in the MIC IS box now also says why.
+
+**VCFI** is unchanged: the same 0.10.469 as the last release. These changes come to VCFI next.
+
+**Helper add-ons:** VCF 337, VCFI 253.
+
+**Tested:** pretend-game tests for the marker (the old helper gives the exact line seen in the game, the new one keeps the pin) and the marker in the author's game; a test with the author's own recorded voice made night-quiet: none of 73 recorded barks and mouth sounds got through, and LATE NIGHT MODE off is unchanged. All 244 core commands still fire. LEARN MY QUIET VOICE and the night voice off are **not tested in the game yet**.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `A657D1B3A98D04EFA6AE5E524F5D46D702545F84F32B79A4D604C30CD3D2D6F0`
+- VCFI.SETUP.exe: `84CEA1C4B75298520C09B9F611734DE1165977046D520EA22273BA8F85A60833`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.483 / VCFI 0.10.469: start cue for GO TO, marker size, marker pin fixes
 
 Published 2026-12-15 00:16 US Mountain Standard Time
@@ -2796,30 +2827,6 @@ Published 2026-11-09 14:54 US Mountain Standard Time
 After installing, use Update and reload the game twice: "search now" gets its key on the second reload.
 
 The game's add-on that comes with VCF is now version 86. VCFI's add-on is version 76 (description only).
-
----
-
-## VCF 0.10.104 and VCFI 0.1.39
-
-Published 2026-11-09 11:27 US Mountain Standard Time
-
-### New: turn your character by voice
-
-- **"go left"** turns your character left one step and **"go right"** turns right one step. One step is 30 degrees, like one hour on a clock face.
-- **Add a number for more steps,** up to six: "go left three" is a quarter turn, and "go left six" turns you to face the other way.
-- It uses the game's own Turn Left and Turn Right, held for exactly the time the turn takes. The steps were measured in the game: six steps come out at 177 to 183 degrees.
-- Together with Autorun, this lets you move around without a controller or mouse.
-- In the Control Panel the commands are Turn Left 1 to 6 and Turn Right 1 to 6, in the Movement group. Like every command, their words can be changed, and each one keeps its own number of steps.
-- The Glossary explains it under "Go left / go right (1 to 6)".
-
-Also: the game's add-on keeps a small read-only note of how far each turn went, so the steps can be checked. It only reads which way you face and changes nothing.
-
-Only in VCFI:
-- The turn words are in each spoken language (for example "pivot gauche" and "pivot droite" in French), and the new names and Glossary entry are shown in French, German, Spanish and Chinese (Simplified and Traditional). These have not been checked by native speakers yet.
-
-After installing, use Update and reload the game twice: the turn keys reach the game on the second reload.
-
-The game's add-on that comes with VCF and VCFI is now version 75.
 
 ---
 
