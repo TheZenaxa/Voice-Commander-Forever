@@ -299,6 +299,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - The VCF MARKER: a pie-slice wedge whose tip points the way, with its own colour and SMALL, AVERAGE or LARGE (VCF 0.10.479, VCFI 0.10.466)
 - MapWise leads when GO TO has no path yet, only with SHOW IT ALL, and GO TO takes over once it knows the way (VCF 0.10.479, VCFI 0.10.466)
 - "Move up one" (and down, left, right) moves one step (VCF 0.10.479, VCFI 0.10.466)
+- VCFI: the itinerary and MapWise lines in the game in French, German, Spanish, Chinese and Japanese (VCFI 0.10.467)
 
 ## Still to come
 

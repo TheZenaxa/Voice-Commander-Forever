@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "250"
+local VERSION = "251"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -10252,16 +10252,16 @@ do
         local I = { goal = t, P = P, rides = rides, n = 1, stage = "to", steps = {}, at = {}, go = {}, rd = {}, ln = {} }
         local function nm(i) return P[i].name or "there" end
         for k, r in ipairs(rides) do
-            local what = r.k == "Flight" and "the flight master" or ("the " .. r.k:lower())
-            I.at[k] = what .. " in " .. nm(r.i)
+            I.at[k] = GT.itF(r.k == "Flight" and "the flight master in <0>" or ("the " .. r.k:lower() .. " in <0>"), nm(r.i))
+            I.kd = I.kd or {}; I.kd[k] = r.k == "Flight" and "flight master" or r.k:lower()   -- whole sentences per kind, so "go to the" reads right in every language
             local first = (k == 1) and walk(1, r.i) and walk(1, r.i) * 9 / 1.25 < 60
-            if not (first or (k > 1 and rides[k - 1].j == r.i)) then I.steps[#I.steps + 1] = "go to " .. I.at[k]; I.go[k] = #I.steps end
-            I.steps[#I.steps + 1] = (r.k == "Flight" and "fly to " or ("take the " .. r.k:lower() .. " to ")) .. nm(r.j)
+            if not (first or (k > 1 and rides[k - 1].j == r.i)) then I.steps[#I.steps + 1] = GT.itF("go to the " .. I.kd[k] .. " in <0>", nm(r.i)); I.go[k] = #I.steps end
+            I.steps[#I.steps + 1] = GT.itF(r.k == "Flight" and "fly to <0>" or ("take the " .. r.k:lower() .. " to <0>"), nm(r.j))
             I.rd[k] = #I.steps; I.go[k] = I.go[k] or #I.steps
         end
-        I.steps[#I.steps + 1] = "in " .. nm(rides[#rides].j) .. ", go to " .. t.name
+        I.steps[#I.steps + 1] = GT.itF("in <0>, go to <1>", nm(rides[#rides].j), t.name)
         I.cur = 1
-        I.title = "Trip to " .. t.name .. (t.town and (" in " .. t.town) or "")
+        I.title = t.town and GT.itF("Trip to <0> in <1>", t.name, t.town) or GT.itF("Trip to <0>", t.name)
         GT.it = I; GT.close()
         local line = I.title .. ": "
         for k, s in ipairs(I.steps) do line = line .. k .. ", " .. s .. ". " end
@@ -10270,7 +10270,13 @@ do
         if I.go[1] == I.rd[1] then I.stage = "at"; GT.target = nil; GT.goal = nil else GT.itLead(rides[1].i, I.at[1]) end
         return true
     end
-    function GT.itSay(line) say1(line); if ZenVCMsg and ZenVCMsg.queue then pcall(ZenVCMsg.queue, line) end end
+    function GT.itSay(line) say1(line); if ZenVCMsg and ZenVCMsg.queue then pcall(ZenVCMsg.queue, QG.tr(line)) end end
+    -- VCFI helper 251: a step's words in the game's language. The template is looked up whole (its <0> <1> are filled in after), so it never
+    -- matches other lines the way a {0} line can.
+    function GT.itF(key, a, b)
+        local s = QG.tr(key)
+        return (s:gsub("<(%d)>", function(n) n = tonumber(n); if n == 0 then return tostring(a or "") end return tostring(b or "") end))
+    end
     function GT.itLead(i, name)   -- GO TO leads to a stop of the itinerary: its own path in a town, MapWise (SHOW IT ALL only) over land
         local I = GT.it; if not I then return end
         local p = I.P[i]
@@ -10311,10 +10317,10 @@ do
                 if nx then
                     if nx.i == I.rides[k].j then
                         I.stage = "at"; I.cur = I.rd[I.n]; GT.target = nil; GT.goal = nil
-                        GT.itSay("you are in " .. name .. ": " .. I.steps[I.cur])
+                        GT.itSay(GT.itF("you are in <0>: <1>", name, I.steps[I.cur]))
                     else
                         I.stage = "to"; I.cur = I.go[I.n]
-                        GT.itSay("you are in " .. name .. ": " .. I.steps[I.cur])
+                        GT.itSay(GT.itF("you are in <0>: <1>", name, I.steps[I.cur]))
                         GT.itLead(nx.i, I.at[I.n])
                     end
                     GT.itShow()
@@ -10329,7 +10335,7 @@ do
         local r = I.rides[I.n]
         if r and I.stage == "to" and near(I.P[r.i], 40) then
             I.stage = "at"; I.cur = I.rd[I.n]
-            GT.itSay("you are at " .. I.at[I.n] .. ": " .. I.steps[I.cur])
+            GT.itSay(GT.itF("you are at the " .. I.kd[I.n] .. " in <0>: <1>", I.P[r.i].name or "there", I.steps[I.cur]))
             GT.itShow()
         end
     end
@@ -10408,7 +10414,7 @@ do
         if st == "arrived" then
             GT.mwMine = nil
             local line = "Destination reached: " .. (d.name or "there")
-            say1(line); if ZenVCMsg and ZenVCMsg.queue then pcall(ZenVCMsg.queue, line) end
+            say1(line); if ZenVCMsg and ZenVCMsg.queue then pcall(ZenVCMsg.queue, QG.tr(line)) end   -- VCFI 251: read aloud in the game's language too
             pcall(GT.mwTing)
             if GT.target == d then GT.target = nil end
             if GT.goal == d then GT.goal = nil end

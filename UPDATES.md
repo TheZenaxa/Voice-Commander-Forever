@@ -5,6 +5,30 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.479 / VCFI 0.10.467: the itinerary and MapWise lines in your language (VCFI)
+
+Published 2026-12-14 21:28 US Mountain Standard Time
+
+**VCFI: THE ITINERARY and the MapWise lines in your language**
+- The in-game GO TO lines added in VCFI 0.10.466 are now in French, German, Spanish, Chinese (simplified and traditional) and Japanese: the trip steps ("go to the flight master in ...", "fly to ...", "in ..., go to ..."), "you are at the flight master", "you are in ...", the lines for a place across the sea, and the MapWise lines.
+- "Destination reached" is now also read aloud in your language, not only shown.
+
+**VCF** is unchanged: the same 0.10.479 as the last release.
+
+**Helper add-ons:** VCF 330, VCFI 251.
+
+**Tested:** a pretend-game trip in every language: the plan, the step at the flight master, landing, and a place across the sea, all in the right language, with English unchanged. All 241 core commands still fire. **Not tested in the game yet.**
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `A36140B28A732E498AA434104372A557BEE51F77B18BBD20500AC1CF26DF5700`
+- VCFI.SETUP.exe: `81BC6828EF45457982711E18A01A5BF7E8C0DB26AC762358638563C3AE6175FB`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.479 / VCFI 0.10.466: THE ITINERARY, the VCF MARKER wedge, MapWise when GO TO has no path
 
 Published 2026-12-14 21:00 US Mountain Standard Time
@@ -2831,18 +2855,3 @@ Only in VCFI:
 - The new import question is shown in French, German, Spanish and Chinese (Simplified and Traditional). These have not been checked by native speakers yet.
 
 The game's add-on that comes with VCF and VCFI is now version 74. After installing, restart the game once.
-
----
-
-## VCF 0.10.89 and VCFI 0.1.34
-
-Published 2026-11-07 16:45 US Mountain Standard Time
-
-### New in VCF 0.10.89 and VCFI 0.1.34
-
-- **The Glossary has a new group, WINDOWS BY VOICE,** so you know what to say: start move and stop move, move up, down, left and right, move my box, move page right and move page left, box small, box average and box big, use that and destroy that, and yes do that and no do not.
-
-Only in VCFI:
-- The new group is shown in French, German, Spanish and Chinese (Simplified and Traditional), with the words you say in each language. These have not been checked by native speakers yet.
-
-The game's add-on that comes with VCF and VCFI is still version 73.
