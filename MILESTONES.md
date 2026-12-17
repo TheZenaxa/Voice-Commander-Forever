@@ -307,6 +307,9 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - SCAN AND REPAIR also checks the marker size and the kind of MapWise route (VCF 0.10.489, VCFI 0.10.472)
 - VCFI: better German default words from a German-speaking tester (VCFI 0.10.474, 0.10.475)
 - The UPDATE icon shows short update steps and opens the download page when no new setup file is on the PC (VCF 0.10.491, VCFI 0.10.476)
+- LEARN MY WORDS shows the two tick boxes it needs and says whether it can learn; RECORD MY VOICE marked as recommended for the best results (VCF 0.10.492, VCFI 0.10.477)
+- SCAN AND REPAIR drops quiet voice takes that were too loud, and FORGET MY QUIET VOICE as the last resort (VCF 0.10.492, VCFI 0.10.477)
+- VCFI: the Control Panel's group list in every screen language, and clearer German words for moving and following (VCFI 0.10.477)
 
 ## Still to come
 

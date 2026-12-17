@@ -5,6 +5,43 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.492 / VCFI 0.10.477: LEARN MY WORDS shows what it needs, quiet voice repair, German fixes
+
+Published 2026-12-17 12:15 US Mountain Standard Time
+
+**LEARN MY WORDS shows what it needs (both)**
+- LEARN MY WORDS only keeps how you say your words when LEARN MY VOICE and WORD FINGERPRINTS are both ticked, and both are off to start with. Its window now shows those two tick boxes at the top, linked to the same boxes in the Control Panel, and says plainly whether it can learn right now.
+- RECORD MY VOICE is now marked as recommended for the best results. It is still optional and opt in only, and the only place recordings are kept, on your own PC.
+- A new FAQ answer: "I did LEARN MY WORDS, but my words never show READY. Why?"
+
+**Quiet voice repair (both)**
+- SCAN AND REPAIR now finds quiet voice takes that were louder than your usual daytime commands, which would make LATE NIGHT MODE stricter. It drops only those takes and keeps the rest.
+- FORGET MY QUIET VOICE (LAST RESORT), next to LEARNING MY QUIET VOICE in LEARN MY WORDS, clears only the quiet voice learning, after asking. Your daytime learning stays.
+
+**voice shrink and voice expand (both)**
+- Their description now says what they do: shrink the MIC IS box down to its title bar, and open it back to full size.
+
+**VCFI**
+- The Control Panel's list of groups on the left was still in English in every screen language. It now shows in French, German, Spanish and Chinese, including the ARRANGE, UP and DOWN buttons.
+- German: "Bewegen starten / stoppen" are now "Bewegen beginnen / beenden", and "Gehen starten / stoppen" are now "Gehen beginnen / beenden", because the two words were too easy to mix up. If you typed your own words for these, yours are kept.
+- Everything new above is in French, German, Spanish and Chinese. Thanks to our German tester for the feedback.
+
+**Shared GO TO map:** updated.
+
+**Helper add-ons:** VCF 337, VCFI 254 (unchanged).
+
+**Tested:** all 244 core commands still fire, the SCAN AND REPAIR test passes in both, and VCFI's language test passes.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `375D9E11A5AC481CD639E264267C2B386A9F7FBB12FC75E135F05DE401806635`
+- VCFI.SETUP.exe: `1F8652477CDFE480BFC2B0C05B1D49C903E6CEB9721168069360BBA4023B517F`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.491 / VCFI 0.10.476: the UPDATE icon shows how to update and opens the download page
 
 Published 2026-12-15 16:08 US Mountain Standard Time
@@ -2855,23 +2892,3 @@ Published 2026-11-09 19:56 US Mountain Standard Time
 After installing, reload the game twice.
 
 The game's add-on that comes with VCF is now version 99.
-
----
-
-## VCF 0.10.126 and VCFI 0.1.43
-
-Published 2026-11-09 17:19 US Mountain Standard Time
-
-### New in VCFI 0.1.43
-
-VCFI now has what came to VCF in 0.10.126:
-
-- **An on-screen keypad** for the Auction House search box and quantity boxes: say select on the box, move over the keys, and say enter (in your language) to press one. Numbers for quantities; letters in keyboard order, with a key that switches to A B C order. Done closes it. Nothing is typed on your keyboard, so no letter can open a game window by accident.
-- **Buying with "buy that":** at a vendor, say it once to see what would be bought (the outline changes colour), and again to buy. In the Auction House it presses the game's own Buy Now or Buyout button. The buying screen's buttons can now be outlined.
-
-Only in VCFI:
-- The new "enter" has its own words in each spoken language (for example "valider" in French), and its name is shown in French, German, Spanish and Chinese (Simplified and Traditional). These have not been checked by native speakers yet. The keypad's own keys are letters and numbers, the same in every language.
-
-VCF is the same as 0.10.126. The game's add-on that comes with VCF and VCFI is now version 94 in both.
-
-After installing, use Update and reload the game twice: "enter" gets its key on the second reload.
