@@ -311,6 +311,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - SCAN AND REPAIR drops quiet voice takes that were too loud, and FORGET MY QUIET VOICE as the last resort (VCF 0.10.492, VCFI 0.10.477)
 - VCFI: the Control Panel's group list in every screen language, and clearer German words for moving and following (VCFI 0.10.477)
 - The shared GO TO map reaches the game at start whenever it changed, even when the helper did not (VCF 0.10.493, VCFI 0.10.478)
+- VCFI: LEARN MY WORDS status lines and Control Panel messages in the player's language (VCFI 0.10.479)
 
 ## Still to come
 

@@ -5,6 +5,31 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.493 / VCFI 0.10.479: more of VCFI's screens in your language
+
+Published 2026-12-17 13:09 US Mountain Standard Time
+
+**VCFI: more of the screen in your language**
+- Some lines in LEARN MY WORDS still showed in English in French, German, Spanish and Chinese: the "Done" line after each word (with how many fingerprints were kept), several take lines, the quiet voice lines and two lines in YOUR RESULTS. They now show in your language.
+- The same for messages in the Control Panel: switching a command on or off (for all characters or one), checking or unchecking every command in a group, and changing a command's key. Also the ALSO LISTEN FOR line under VOICE PROFILE and the line under the command list.
+- Thanks to our German tester for spotting it.
+
+**VCF:** no change; the VCF download is the same file as in 0.10.493.
+
+**Helper add-ons:** VCF 337, VCFI 254 (unchanged).
+
+**Tested:** the changed lines checked in German with the program's own translation rules; all 244 core commands still fire, and VCFI's language test passes.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `C8714201B21329F7E6CE4D49CC9A428E4B0F8017A285A730C35DE74ADA345849`
+- VCFI.SETUP.exe: `84B51B4475393B2D692C93111C02D612374BE098543418E9620B472D56E9CBAF`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.493 / VCFI 0.10.478: the shared GO TO map now reaches your game
 
 Published 2026-12-17 12:26 US Mountain Standard Time
@@ -2849,41 +2874,3 @@ Only in VCFI:
 The game's add-on that comes with VCF and VCFI is now version 108 in both.
 
 After installing, reload the game twice.
-
----
-
-## VCF 0.10.138 (VCFI 0.1.43 unchanged)
-
-Published 2026-11-09 21:11 US Mountain Standard Time
-
-### New: the bank by voice
-
-- At the bank, say **start move** (or **move start**). The outline goes over the bank's slots, its tabs and its buttons, such as Purchase and the bag slots. The tooltip box shows each one.
-- **select** on a tab opens it, and on a button presses it. When you buy a bank slot, the game asks its own question first.
-- **move my box** goes between the bank and your bags.
-
-### New: "move that"
-
-- Say **move that** on an item to pick it up. Move to where it should go and say **move that** again to put it down. On another item, the two swap places.
-- It works in your bags for sorting, and between the bank and your bags.
-- **stop move** while you are holding an item puts it back where it was.
-
-### New: the guild bank (PENDING TESTING)
-
-- It works like the bank: **start move**, the tabs and buttons, and **move that** between the guild bank and your bags.
-- It has not been tested in the game yet.
-
-### Answering the game's questions
-
-- **tick yes** and **tick no** answer the question box the game shows: an invite, buying a bank slot, or anything else it asks. They replace "accept invite" and "decline invite".
-- **tick yes** asks yes or no in VCF first. **tick no** answers straight away.
-- Every VCF question box now says the words that answer it: **yes do that** or **no do not**.
-
-### Also
-
-- Mail: the item count and the money in the mail summary now read correctly.
-- For testing, the game's add-on keeps a short note of your controller button presses next to its voice key presses. It stays on your computer and nothing is uploaded. It will be taken out when testing is done.
-
-After installing, reload the game twice.
-
-The game's add-on that comes with VCF is now version 105.
