@@ -27,6 +27,10 @@ Size: VCF and VCFI are each about 200 MB to download and about 345 to 370 MB onc
 <p><a href="UPDATES.md"><img src="buttons/updates-green.png" width="315" height="50" alt="UPDATES, newest first: what changed in each release, with dates"></a></p>
 <p><a href="MILESTONES.md"><img src="buttons/milestones-aqua.png" width="178" height="50" alt="MILESTONES: what is done and what is still to come"></a></p>
 
+<p><img src="buttons/thanks-teal-orange.png" width="153" height="50" alt="THANKS"></p>
+
+- German testing and feedback: [mycrocast](https://www.mycrocast.com/)
+
 ## AN IN-GAME GUIDE
 
 VCF Guide is a small add-on that explains VCF and VCFI inside the game: type /vcfguide (or /vcfhelp). VCF and VCFI put it in your game folder for you. It is also on CurseForge: https://www.curseforge.com/wow/addons/vcf-guide-voice-commander-forever
@@ -74,10 +78,6 @@ A free tool that shows how well Windows understands you and how good the transla
 ## CHECKING YOUR DOWNLOAD
 
 Each release lists a fingerprint (SHA256) for every file, and a virus-scan result. To check a download is exactly the file published here: in Windows PowerShell, type `Get-FileHash` and a space, drag the file onto the window, press Enter, and compare the Hash with the release.
-
-## THANKS
-
-- German testing and feedback: mycrocast (https://www.mycrocast.com/)
 
 ## ABOUT
 
