@@ -27,9 +27,9 @@ Size: VCF and VCFI are each about 200 MB to download and about 345 to 370 MB onc
 <p><a href="UPDATES.md"><img src="buttons/updates-green.png" width="315" height="50" alt="UPDATES, newest first: what changed in each release, with dates"></a></p>
 <p><a href="MILESTONES.md"><img src="buttons/milestones-aqua.png" width="178" height="50" alt="MILESTONES: what is done and what is still to come"></a></p>
 
-<p><img src="buttons/thanks-kitty.png" width="242" height="50" alt="THANKS"></p>
+<p><a href="THANKS.md"><img src="buttons/thanks-kitty.png" width="242" height="50" alt="THANKS: the people who help test VCF and VCFI"></a></p>
 
-- German testing and feedback: [mycrocast](https://www.mycrocast.com/)
+- German testing and feedback: [mycrocast](https://www.mycrocast.com/), since 15 December 2026
 
 ## AN IN-GAME GUIDE
 
