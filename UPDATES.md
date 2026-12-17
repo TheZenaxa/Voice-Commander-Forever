@@ -5,6 +5,31 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.493 / VCFI 0.10.478: the shared GO TO map now reaches your game
+
+Published 2026-12-17 12:26 US Mountain Standard Time
+
+**The shared GO TO map now reaches your game (both)**
+- The GO TO map that comes with VCF and VCFI is updated with most releases, but until now it was only put into your game when the helper add-on itself had a new version. In 0.10.492 / 0.10.477 the helper did not change, so the new map stayed out of the game for anyone who already had that helper.
+- Now, every time VCF or VCFI starts, it compares its shared map with the one in your game and copies the new one in when they differ. Then /RELOAD the game to use it.
+- Only that one file is copied. Your own map, everything your game has learned as you walk, is kept in the game's own saved file and is never touched, and neither is your command list.
+
+**Everything from 0.10.492 / 0.10.477 is included.**
+
+**Helper add-ons:** VCF 337, VCFI 254 (unchanged).
+
+**Tested:** in a copied game folder, an older shared map is replaced at start, a matching one is left alone, a newer helper keeps its own map, and the command list is never touched. All 244 core commands still fire, and VCFI's language test passes.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `C8714201B21329F7E6CE4D49CC9A428E4B0F8017A285A730C35DE74ADA345849`
+- VCFI.SETUP.exe: `3BCD9BCA42B9A0AEF02978C9CD9F44E758EBDA313E58C43BCB19E636FDDA8565`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.492 / VCFI 0.10.477: LEARN MY WORDS shows what it needs, quiet voice repair, German fixes
 
 Published 2026-12-17 12:15 US Mountain Standard Time
@@ -2862,33 +2887,3 @@ Published 2026-11-09 21:11 US Mountain Standard Time
 After installing, reload the game twice.
 
 The game's add-on that comes with VCF is now version 105.
-
----
-
-## VCF 0.10.131 (VCFI 0.1.43 unchanged)
-
-Published 2026-11-09 19:56 US Mountain Standard Time
-
-### New: mail by voice
-
-- At a mailbox, say **start move** (or **move start**) to begin. Nothing appears until you do.
-- **Your inbox:** move up and down through your mail. The tooltip box shows who it is from, the subject, money, items and the days left. Say **select** to open a mail; the box shows the letter.
-- **get that** takes the outlined item or money into your bags. Mail that is cash on delivery is not taken by voice.
-- **Sending:** select the Send Mail tab. On the To box, **select** gives a list: Type a name (the on-screen letter pad) first, then your characters. Move through it and say **enter** to choose. The Subject and letter use the letter pad, the money boxes the number pad. **move my box** goes to your bags, where **use that** attaches an item.
-- **send mail**, said once, shows the whole mail in the box; said again within 30 seconds it sends it.
-
-### New: trade by voice
-
-- After a trade opens, say **start move**. The box shows who the trade is with and both sides of it.
-- **use that** in your bags puts an item in the trade. **select** on your gold, silver or copper opens the number pad.
-- **finish trade**, said once, shows what you give and what you get; said again within 30 seconds it accepts. If either side changes the trade in between, nothing is accepted and the new terms are shown.
-- Trade has not been tested with another player yet.
-
-### Also
-
-- **move start** now works as well as **start move**, everywhere.
-- While the outline is in the mailbox or a trade, the game's typing cursor is kept out of their boxes, so your voice commands are not typed into them.
-
-After installing, reload the game twice.
-
-The game's add-on that comes with VCF is now version 99.

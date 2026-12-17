@@ -310,6 +310,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - LEARN MY WORDS shows the two tick boxes it needs and says whether it can learn; RECORD MY VOICE marked as recommended for the best results (VCF 0.10.492, VCFI 0.10.477)
 - SCAN AND REPAIR drops quiet voice takes that were too loud, and FORGET MY QUIET VOICE as the last resort (VCF 0.10.492, VCFI 0.10.477)
 - VCFI: the Control Panel's group list in every screen language, and clearer German words for moving and following (VCFI 0.10.477)
+- The shared GO TO map reaches the game at start whenever it changed, even when the helper did not (VCF 0.10.493, VCFI 0.10.478)
 
 ## Still to come
 
