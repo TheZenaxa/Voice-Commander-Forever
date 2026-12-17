@@ -312,6 +312,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - VCFI: the Control Panel's group list in every screen language, and clearer German words for moving and following (VCFI 0.10.477)
 - The shared GO TO map reaches the game at start whenever it changed, even when the helper did not (VCF 0.10.493, VCFI 0.10.478)
 - VCFI: LEARN MY WORDS status lines and Control Panel messages in the player's language (VCFI 0.10.479)
+- The UPDATE icon checks this page when clicked and offers UPDATE NOW, which downloads, checks the fingerprint and installs (VCF 0.10.494, VCFI 0.10.480)
 
 ## Still to come
 

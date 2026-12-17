@@ -5,6 +5,34 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.494 / VCFI 0.10.480: the UPDATE icon can download the update for you
+
+Published 2026-12-17 16:58 US Mountain Standard Time
+
+**The UPDATE icon can download the update for you (both)**
+- Click the UPDATE VCF NET or UPDATE VCFI icon on your desktop. Only then does it check this download page for a newer version.
+- When there is a newer version, a window shows it and what changed, with three choices: UPDATE NOW, OPEN THE DOWNLOAD PAGE, or CANCEL.
+- UPDATE NOW downloads the setup file into your Downloads folder, checks its fingerprint (a damaged or changed file is refused), then installs it. Your settings and words are kept.
+- When you already have the newest version, it says so, and there is nothing to download.
+- Nothing is downloaded unless you click UPDATE NOW, and VCF and VCFI never check by themselves.
+- Without the internet, it works as before: it runs a newer setup file it finds in your Downloads folder.
+- This update itself still has to be installed the old way (download the setup file, then click the UPDATE icon). From the next update on, UPDATE NOW does it for you.
+- The FAQ, the glossary and the privacy answer explain it, in every VCFI screen language too.
+
+**Helper add-ons:** VCF 337, VCFI 254 (unchanged).
+
+**Tested:** in a test copy of each program, the UPDATE window found the newest release, downloaded the real setup file and checked its fingerprint; the file matched the release exactly. All 244 core commands still fire, and VCFI's language test passes.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `0D6254EDA39B8A9F5BBB195D6971D12443807963619725781BF73F7C12B9E780`
+- VCFI.SETUP.exe: `78BFDFBDDEE8AA40B46E70C52F6E1200F7B560B24D6169C0401560675E3E1AFF`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.493 / VCFI 0.10.479: more of VCFI's screens in your language
 
 Published 2026-12-17 13:09 US Mountain Standard Time
@@ -2847,30 +2875,3 @@ The game picks the NPC in front of you only after a real touch of the controller
 After installing, reload the game twice.
 
 The game's add-on that comes with VCF is now version 109.
-
----
-
-## VCF 0.10.142 and VCFI 0.1.45
-
-Published 2026-11-09 21:54 US Mountain Standard Time
-
-### New in both
-
-- **Camera up / lower camera (1 to 3):** tilts the camera a little up or down. "camera up one" is the smallest nudge, "two" twice that, "three" twice that again. "lower camera one" to "three" go the other way.
-- **Choosing a quest reward:** when a quest offers a choice, say **start move**, move to the reward, **select** it, then **complete**. With nothing to choose, select and complete work as before.
-- **The glossary** now lists the window commands (start move, select, enter, buy, take off, finish trade, send mail, get that, move that, tick yes and tick no, camera up and more), each with where to find it in the Control Panel.
-
-### New in VCFI 0.1.45
-
-VCFI now has everything that came to VCF from 0.10.127 to 0.10.142:
-- Trade, mail (inbox, "get that", sending), the bank, "move that", and the guild bank (PENDING TESTING).
-- Answering the game's question boxes ("tick yes" / "tick no" in English). Every VCFI question box shows the words that answer it.
-- "move start" as well as "start move" (English).
-- For testing, the game's add-on keeps a short note of your controller button presses next to its voice key presses. It stays on your computer and nothing is uploaded. It will be taken out when testing is done.
-
-Only in VCFI:
-- The new commands have words in each spoken language (for example "finir échange", "Post senden", "cámara arriba uno", "回答是"), and the new screen text is shown in French, German, Spanish and Chinese (Simplified and Traditional). These have not been checked by native speakers yet.
-
-The game's add-on that comes with VCF and VCFI is now version 108 in both.
-
-After installing, reload the game twice.
