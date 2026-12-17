@@ -75,6 +75,10 @@ A free tool that shows how well Windows understands you and how good the transla
 
 Each release lists a fingerprint (SHA256) for every file, and a virus-scan result. To check a download is exactly the file published here: in Windows PowerShell, type `Get-FileHash` and a space, drag the file onto the window, press Enter, and compare the Hash with the release.
 
+## THANKS
+
+- German testing and feedback: mycrocast (https://www.mycrocast.com/)
+
 ## ABOUT
 
 VCF, VCFI and the voice language test are free, independent, unofficial fan-made accessibility tools by TheZenaxa. They are not made by, endorsed by, or affiliated with Blizzard Entertainment. Nobody may sell them or charge for them.
