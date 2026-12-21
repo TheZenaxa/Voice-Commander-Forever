@@ -5,6 +5,39 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.504 / VCFI 0.10.487: dictation ends with one word, and Search lists the nearest first
+
+Published 2026-12-21 15:30 US Mountain Standard Time
+
+**Dictation is easier to finish (both)**
+- Say "send" or "enter" by itself when you are done, or "cancel" to take back what you dictated. This works in chat, mail, the Auction House, GO TO's Search and when you name your own marker. "stop dictation" still works.
+- Pressing Enter or Escape on the keyboard ends dictation too.
+- Inside a longer sentence, those words are typed like any other word.
+- When you whisper, spell the name first, say your message, then say "send".
+- While dictation is on, a box at the bottom of the game screen says DICTATION IS ON and shows the words that end it. It stays until dictation has really ended. Clicks go through it to the game.
+
+**GO TO's Search (both)**
+- The nearest matches come first: the map you are on, then the rest of the continent, then what is across the sea.
+- Spaces no longer matter: "flightmaster" finds the Flight Master.
+- The search box always closes when dictation ends. Before, it could stay on the screen until you reloaded.
+- The map that comes with VCF and VCFI grew: Ironforge and Dun Morogh are new.
+
+**VCFI:** you end dictation in your own language: envoyer, valider, annuler (French); senden, eingeben, abbrechen (German); enviar, introducir, cancelar (Spanish); 发送, 输入, 取消 (Simplified Chinese); 發送, 輸入, 取消 (Traditional Chinese); 送信, 入力, キャンセル (Japanese). These words and the new text have not been checked by native speakers yet.
+
+**Helper add-ons:** VCF 345, VCFI 259. After updating, start VCF or VCFI, log in, and reload twice.
+
+**Tested:** in the game with VCF: Search by dictation finished with "send", the DICTATION IS ON box, and the packed saving of learned walkways from the last release. Tested outside the game only: "enter" and "cancel", the endings in mail and the Auction House, the nearest-first order, and everything new in VCFI. All 244 core commands still fire.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `6D690A3FAB1152DE4E845C88CF0370B364746E60C8CF997E54A12031427FC391`
+- VCFI.SETUP.exe: `8C98D31045C1BBCF392A64D81FF7535721DF53F4F1549F904DB3D3504D54A6A6`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.498 / VCFI 0.10.484: your learned GO TO map stays safe, and starting areas are learned
 
 Published 2026-12-21 13:57 US Mountain Standard Time

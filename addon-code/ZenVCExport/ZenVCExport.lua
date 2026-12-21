@@ -49,7 +49,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "341"
+local VERSION = "345"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -5179,7 +5179,7 @@ function TM.dictFill(t)
     t:SetScale(ds); t:ClearAllPoints(); t:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 140 / ds); t:SetClampedToScreen(true)
     t:SetText(QG.tr("Dictating"), 1, 0.82, 0)
     t:AddLine(txt ~= "" and txt or QG.tr("(nothing yet)"), 1, 1, 1, true)
-    t:AddLine(QG.say(QG.tr("Say {Stop Dictation:stop dictation} (or dictation stop) when it is right")), 1, 0.74, 0.85, true)
+    t:AddLine(QG.say(QG.tr("Say send or {Keypad Enter:enter} when it is right, or cancel to throw it away")), 1, 0.74, 0.85, true)
     -- v255 (user: "hints for how to backspace or clear needs to be here ... this is for the AH too")
     t:AddLine(QG.say(QG.tr("To take back the last word say erase word. To take back the last thing you said, erase. To empty the box say clear")), 1, 0.74, 0.85, true)
     t:AddLine(QG.say(QG.tr("For punctuation say period, comma, question mark, exclamation point, colon, or open quote and close quote")), 1, 0.74, 0.85, true)
@@ -5190,6 +5190,18 @@ function TM.dictFill(t)
     t:SetFrameLevel(math.max(t.zvLevel0, ((GameTooltip and GameTooltip:GetFrameLevel()) or 0)) + 50)
     t.zvDict = true
     pad.dictLast = txt
+end
+-- v344 (user, 2026-12-21: "MAKE SURE IT IS TRUE FOR EVERY USE"): "send" and "enter" press Enter, and the game does its own thing with it in each box (a mail's To goes
+-- on to the subject, the Auction House searches). Whatever that is, after Enter in the box being dictated into, no box keeps the keyboard, so voice commands work.
+-- A letter's text (many lines) is not hooked: Enter must stay a new line there when you type by hand; the watcher takes that line off after dictation.
+function TM.dictHook(box)
+    TM.dictHooked = TM.dictHooked or setmetatable({}, { __mode = "k" })
+    if TM.dictHooked[box] or not box.HookScript or (box.IsMultiLine and box:IsMultiLine()) then return end
+    TM.dictHooked[box] = true
+    box:HookScript("OnEnterPressed", function(self)
+        if pad.dictBox ~= self then return end   -- typed by hand: the game's own way, untouched
+        C_Timer.After(0, function() pcall(function() local f = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus(); if f and f.ClearFocus then f:ClearFocus() end end) end)
+    end)
 end
 function TM.dictRefresh()
     pcall(function()
@@ -6555,7 +6567,7 @@ local function padBuild(rows)
     local footH = 0
     if footOn then
         pad.foot:ClearAllPoints(); pad.foot:SetPoint("TOPLEFT", pad.frame, "TOPLEFT", gap, y - 2); pad.foot:SetWidth(math.max(widest, cols * (size + gap) + gap + size) - gap * 2)
-        pad.foot:SetText(QG.say(QG.tr("Say {Dictation:dictation} to speak into this box, then {Stop Dictation:stop dictation}")))
+        pad.foot:SetText(QG.say(QG.tr("Say {Dictation:dictation} to speak into this box, then send or {Keypad Enter:enter}")))
         pad.foot:Show(); footH = (pad.foot:GetStringHeight() or 16) + 8
     else pad.foot:Hide() end
     pad.frame:SetSize(pad.names and (300 + gap * 2) or math.max(widest, cols * (size + gap) + gap + size), #rows * (size + gap) + gap + footH)
@@ -6594,7 +6606,8 @@ local function padClose(toBox)
         local q = box0 and box0.GetText and box0:GetText() or ""
         mark.kind, mark.i = nil, 0
         markerOff()
-        if toBox and q ~= "" then pcall(ZenVCGoto.searchRun, q) end
+        if pad.dictWait then return end   -- v342 dictation is starting: the box stays, with whatever is spelled in it
+        if toBox and q ~= "" then pcall(ZenVCGoto.searchRun, q) else pcall(ZenVCGoto.sboxClose) end   -- v342 nothing in it, or the pad was closed: the box goes too
         return
     end
     if pad.from == "whisper" then
@@ -7255,6 +7268,16 @@ C_Timer.NewTicker(0.5, function()
                 else tt.zvDict = nil; if tt.zvLevel0 then tt:SetFrameStrata(tt.zvStrata0 or "TOOLTIP"); tt:SetFrameLevel(tt.zvLevel0); tt.zvLevel0 = nil end; tt:Hide() end
             end)
         end
+        -- v342 Enter ends dictation: in a letter's text the game adds a new line instead, so that line is taken off and the box lets go of the keyboard
+        if pad.dictBox then pcall(function()
+            local tx = pad.dictBox:GetText() or ""
+            if select(2, tx:gsub("\n", "")) > (pad.dictNl or 0) then   -- v344 wherever the cursor was, not only at the end
+                local c = pad.dictBox.GetCursorPosition and pad.dictBox:GetCursorPosition() or #tx
+                if tx:sub(c, c) ~= "\n" then c = #tx - (tx:reverse():find("\n") or 1) + 1 end
+                local b = pad.dictBox
+                b:SetText(tx:sub(1, c - 1) .. tx:sub(c + 1)); b:ClearFocus()
+            end
+        end) end
         if pad.dictBox and (pad.dictBox:GetText() or "") ~= pad.dictLast then TM.dictRefresh() end   -- v231 the tooltip follows the typed words
         -- v98 (user: "it should only do that once MOVE START or START MOVE is initiated")
         if (mark.kind == "mail" and TM.mailOpen()) or (mark.kind == "trade" and TM.tradeOpen()) or (mark.kind == "pad" and (pad.from == "mail" or pad.from == "trade")) then
@@ -9443,9 +9466,47 @@ do
             GT.sbox = CreateFrame("EditBox", "ZenVCGotoSearchBox", UIParent, "InputBoxTemplate")
             GT.sbox:SetSize(300, 32); GT.sbox:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 620); GT.sbox:SetAutoFocus(false)
             GT.sbox:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-            GT.sbox:SetScript("OnEditFocusLost", function(self) local q = self:GetText() or ""; if q ~= "" then pcall(GT.searchRun, q) end end)   -- after dictation
+            GT.sbox:SetScript("OnEditFocusLost", function(self)   -- after dictation
+                -- v342 (user, 2026-12-21: "place [to] dictate remained on screen"): ended with nothing in it, the box closes too
+                if (self:GetText() or ""):find("%S") then pcall(GT.searchRun, self:GetText()) elseif self:IsShown() then local nm = GT.naming; GT.sboxClose(); say1(nm and "nothing was marked" or "search closed") end
+            end)
         end
         return GT.sbox
+    end
+    function GT.sboxClose() if GT.sbox then GT.sbox:Hide(); GT.sbox:SetText("") end; GT.naming = nil end
+    -- v342 "flightmaster" (how dictation writes it) finds the Flight Master: spaces, hyphens, apostrophes, commas and full stops do not count
+    function GT.squash(s) return ((s or ""):lower():gsub("[%s%-'%.,]", "")) end
+    -- v345 (user, 2026-12-21: "Yes, nearest first"): what Search found, the ones on the map you are on first, nearest first, then the rest of this continent, nearest
+    -- first (the game's own world yards), then what is across the sea or cannot be measured, by name and zone as before.
+    function GT.nearFirst(items)
+        local c, x, y = GT.here()
+        if not (c and x) then return items end
+        local function world(id, px, py)
+            local cont, wx, wy
+            pcall(function()
+                local v; cont, v = C_Map.GetWorldPosFromMapPos(id, CreateVector2D(px, py))
+                if v and v.GetXY then wx, wy = v:GetXY() elseif v then wx, wy = v.x, v.y end
+            end)
+            if cont and wx and wy then return cont, wx, wy end
+        end
+        local w, h = GT.size(c.id)
+        local mc, mx, my = world(c.id, x, y)
+        local keys = {}
+        for i, it in ipairs(items) do
+            local rank, d = 3, 0
+            if it.city.id == c.id then rank, d = 1, math.sqrt(((it.x - x) * w) ^ 2 + ((it.y - y) * h) ^ 2)
+            elseif mc then
+                local ic, ix, iy = world(it.city.id, it.x, it.y)
+                if ic == mc then rank, d = 2, math.sqrt((ix - mx) ^ 2 + (iy - my) ^ 2) end
+            end
+            keys[it] = { rank, d, i }
+        end
+        table.sort(items, function(a, b)
+            local p, q = keys[a], keys[b]
+            for k = 1, 3 do if p[k] ~= q[k] then return p[k] < q[k] end end
+            return false
+        end)
+        return items
     end
     -- the pad's Done (or the end of dictation): the matches in every city
     function GT.searchRun(q)
@@ -9460,8 +9521,9 @@ do
         end
         q = (q or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
         if q == "" then return end
-        local hits = {}
-        for _, it in ipairs(GT.everything({ places = true, npcs = true, friends = true, guild = true, things = true, areas = true })) do if it.name:lower():find(q, 1, true) then hits[#hits + 1] = it end end
+        local hits, qs = {}, GT.squash(q)
+        for _, it in ipairs(GT.everything({ places = true, npcs = true, friends = true, guild = true, things = true, areas = true })) do if it.name:lower():find(q, 1, true) or (qs ~= "" and GT.squash(it.name):find(qs, 1, true)) then hits[#hits + 1] = it end end
+        pcall(GT.nearFirst, hits)
         GT.page = 1; build(GT.listOf(hits, "nothing found for " .. q)); mark.kind, mark.i = "goto", (#hits > 0 and 2 or 1); lightUp(GT.lines)
         say1(#hits .. " found for " .. q .. ". {Move Down:move down} and say {Select:select}")
     end
@@ -9629,7 +9691,7 @@ do
             GT.close()
             padOpen(box, nil, "goto")
             lightUp(padSlots())
-            say1("the name for this spot: spell it on the letter pad and say Done, or say {Dictation:dictation} and speak it, then {Stop Dictation:stop dictation}")
+            say1("the name for this spot: spell it on the letter pad and say Done, or say {Dictation:dictation} and speak it, then say send or {Keypad Enter:enter}")
             return
         end
         if e.act == "first" then GT.page = 1; build(GT.first(GT.here())); mark.i = GT.backMark(2); lightUp(GT.lines) return end
@@ -9645,7 +9707,7 @@ do
             GT.close()
             padOpen(box, nil, "goto")
             lightUp(padSlots())
-            say1("search: spell it on the letter pad and say Done, or say {Dictation:dictation} and speak it, then {Stop Dictation:stop dictation}")
+            say1("search: spell it on the letter pad and say Done, or say {Dictation:dictation} and speak it, then say send or {Keypad Enter:enter}")
             return
         end
         if e.act == "to" then
@@ -12171,11 +12233,14 @@ local function ensureButton(b)
             pcall(function()
                 if mark.kind == "pad" and pad.box and pad.from ~= "whisper" and pad.box.SetFocus then
                     local box, from0 = pad.box, pad.from
-                    padClose(true)
+                    pad.dictWait = true; pcall(padClose, true); pad.dictWait = nil
+                    pad.dictLast = box.GetText and box:GetText() or ""   -- v342 what it holds before a word is spoken
+                    pad.dictNl = select(2, pad.dictLast:gsub("\n", ""))
+                    TM.dictHook(box)
                     pad.dictBox = box   -- v231 the mail check leaves this box its keyboard
                     box:SetFocus()
                     pcall(function() local tt = tip(); if tt:IsShown() then tt:ClearLines(); TM.dictFill(tt); tt:Show() end end)   -- v231 the tooltip shows the box's text
-                    say1("dictating into the box: speak, then say {Stop Dictation:stop dictation}")
+                    say1("dictating into the box: speak, then say send or {Keypad Enter:enter} when done, or cancel")
                     -- v231 record for the Auction House check: which box has the keyboard a second later
                     C_Timer.After(1, function() pcall(function()
                         local f = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()

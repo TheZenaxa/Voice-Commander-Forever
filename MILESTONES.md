@@ -315,6 +315,10 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - The UPDATE icon checks this page when clicked and offers UPDATE NOW, which downloads, checks the fingerprint and installs (VCF 0.10.494, VCFI 0.10.480)
 - GO TO learns walkways within 150 yards of any trainer, vendor or repair it has learned, starting areas included (VCF 0.10.498, VCFI 0.10.484; tried in the game with VCF)
 - SHARE MY MAP reads the new way walkways are saved (VCF 0.10.498, VCFI 0.10.484; checked outside the game)
+- Walkways saved packed, so the saved map stays far under the game's size limit and is not lost (VCF 0.10.498, VCFI 0.10.484; working in the game with VCF)
+- MARK MY SPOT saves your own marker with its map coordinates (VCF 0.10.474; working in the game)
+- DICTATION IS ON: a box on the game screen until dictation has really ended (VCF 0.10.504, VCFI 0.10.487; working in the game with VCF)
+- Dictation into GO TO's Search finished with "send", and the search box always closes (VCF 0.10.504, VCFI 0.10.487; working in the game with VCF)
 
 ## Still to come
 
@@ -322,7 +326,7 @@ Built, waiting for the author to try them in the game (VCF):
 
 - LEARNING MY QUIET VOICE for LATE NIGHT MODE, and voice off at night when the second listener clearly heard it (VCF 0.10.487)
 - The GO TO start cue (VCF 0.10.483, VCFI 0.10.469)
-- MARK MY SPOT with map coordinates, and SHARE MY MAP (VCF 0.10.474)
+- SHARE MY MAP (VCF 0.10.474)
 - Show It All with the map that comes with VCF (VCF 0.10.475, VCFI 0.10.462)
 - Automatic reloads ("Do the reloads for me")
 - GO TO with Questie and the shared pool of places
@@ -335,10 +339,11 @@ Built, waiting for the author to try them in the game (VCF):
 - Crossing only the shortest unwalked gap when walked ways do not join (VCF 0.10.468, VCFI 0.10.456)
 - HOT AND COLD, a cowbell that leads you to your own marks out in the wilds, and PLOT ON THE MAP (VCF 0.10.468, VCFI 0.10.456)
 - LATE NIGHT MODE, tried on a quiet night (VCF 0.10.472, VCFI 0.10.460)
-- Walkways saved packed, so the saved map stays far under the game's size limit and is not lost (VCF 0.10.498, VCFI 0.10.484)
 - MapWise stops as soon as GO TO takes over, so the VCF MARKER stays on the screen (VCF 0.10.498, VCFI 0.10.484)
 - Two walked pieces that end within 2 yards of each other are joined (VCF 0.10.498, VCFI 0.10.484)
 - SCAN AND REPAIR copies your own words to a character that is missing them, and says why VCF switched a command off (VCF 0.10.498, VCFI 0.10.484)
+- "enter" and "cancel" to end dictation, and the endings in mail and the Auction House (VCF 0.10.504, VCFI 0.10.487)
+- GO TO's Search lists the nearest first and ignores spaces (VCF 0.10.504, VCFI 0.10.487)
 
 Not built yet:
 
