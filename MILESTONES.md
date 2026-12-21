@@ -313,6 +313,8 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - The shared GO TO map reaches the game at start whenever it changed, even when the helper did not (VCF 0.10.493, VCFI 0.10.478)
 - VCFI: LEARN MY WORDS status lines and Control Panel messages in the player's language (VCFI 0.10.479)
 - The UPDATE icon checks this page when clicked and offers UPDATE NOW, which downloads, checks the fingerprint and installs (VCF 0.10.494, VCFI 0.10.480)
+- GO TO learns walkways within 150 yards of any trainer, vendor or repair it has learned, starting areas included (VCF 0.10.498, VCFI 0.10.484; tried in the game with VCF)
+- SHARE MY MAP reads the new way walkways are saved (VCF 0.10.498, VCFI 0.10.484; checked outside the game)
 
 ## Still to come
 
@@ -333,6 +335,10 @@ Built, waiting for the author to try them in the game (VCF):
 - Crossing only the shortest unwalked gap when walked ways do not join (VCF 0.10.468, VCFI 0.10.456)
 - HOT AND COLD, a cowbell that leads you to your own marks out in the wilds, and PLOT ON THE MAP (VCF 0.10.468, VCFI 0.10.456)
 - LATE NIGHT MODE, tried on a quiet night (VCF 0.10.472, VCFI 0.10.460)
+- Walkways saved packed, so the saved map stays far under the game's size limit and is not lost (VCF 0.10.498, VCFI 0.10.484)
+- MapWise stops as soon as GO TO takes over, so the VCF MARKER stays on the screen (VCF 0.10.498, VCFI 0.10.484)
+- Two walked pieces that end within 2 yards of each other are joined (VCF 0.10.498, VCFI 0.10.484)
+- SCAN AND REPAIR copies your own words to a character that is missing them, and says why VCF switched a command off (VCF 0.10.498, VCFI 0.10.484)
 
 Not built yet:
 

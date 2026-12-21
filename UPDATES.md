@@ -5,6 +5,43 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.498 / VCFI 0.10.484: your learned GO TO map stays safe, and starting areas are learned
+
+Published 2026-12-21 13:57 US Mountain Standard Time
+
+**Your learned GO TO map no longer outgrows the game (both)**
+- The game refuses an add-on's saved file once it holds too many values. A very well explored map could reach that size; the game then started the file empty, and the learned walkways were lost. This happened to the author on 19 December.
+- Walkways are now saved packed, a small part of the size limit, and read back exactly as they were. Nothing changes in how GO TO learns or leads.
+- The first time you log out or reload with the new helper, your map is switched over for you.
+- If the rest of the saved data ever gets large, a message tells you.
+- If you go back to an older version after this update, it cannot read the packed walkways, so they seem to be missing. They are still in the file, and come back when you update again.
+
+**GO TO (both)**
+- Walkways are now learned within 150 yards of any trainer, vendor (General Supplies, Trade Supplies or any other) or repair it has learned, even where the game gives no area name, such as a starting area. Ways walked there before this update were not saved, so walk them once more.
+- When MapWise started a trip and GO TO then found your own walked way, MapWise could still put its pin over the VCF MARKER. MapWise is now stopped at that moment. A trip you started in MapWise yourself is left alone.
+- Two walked pieces that end within 2 yards of each other are joined, so your marker leads across a small break. Never across water or a drop. Longer gaps between towns are still for MapWise.
+- The map that comes with VCF and VCFI grew.
+
+**SCAN AND REPAIR (both)**
+- A new character starts with only the built-in words. SCAN AND REPAIR now finds when a character is missing the words you chose for your other characters, and copies them. Words the character already has are not changed.
+- When a potion, bandage, food, drink or mount command is switched off because there is none on your bars, the message now says so, and that it turns back on by itself.
+
+**VCFI:** the new text is in French, German, Spanish and Chinese (Simplified and Traditional), not yet checked by native speakers.
+
+**Helper add-ons:** VCF 341, VCFI 258. After updating, start VCF or VCFI, log in, and reload twice.
+
+**Tested:** learning walkways in a starting area was tried in the game with VCF. The packed saving, the MapWise change, the joining and the new SCAN AND REPAIR checks were tested outside the game, the saving on copies of real saved maps (up to 77,867 walkway points, every one read back exactly); they have not been tried in the game yet. All 244 core commands still fire.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `52229895ADBE078773BC9BBC7D0B9D8A96C74FBF16749BB262C454E11531F19D`
+- VCFI.SETUP.exe: `9407471404EBB250B8FF82EB938B05321A3DDE2DCFE6044FA4EFAB26B9B33A22`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.494 / VCFI 0.10.480: the UPDATE icon can download the update for you
 
 Published 2026-12-17 16:58 US Mountain Standard Time
@@ -2855,23 +2892,3 @@ Assuming your MIC is ON and hearing your voice: face the NPC and say the words f
 The game's add-on that comes with VCF and VCFI is now version 110 in both.
 
 After installing, reload the game twice.
-
----
-
-## VCF 0.10.143 (VCFI 0.1.45 unchanged)
-
-Published 2026-11-09 22:37 US Mountain Standard Time
-
-### An NPC does not answer talk or shop?
-
-Assuming your MIC is ON and hearing your voice: face the NPC and say **friend** first (Target Nearest Friendly), then say **talk** or **shop** again. Touching the controller stick works too.
-
-The game picks the NPC in front of you only after a real touch of the controller. Targeting the NPC by voice gets around that. This tip is now in the READ ME FIRST.
-
-### Also
-
-- Before **shop**, **talk** and **en pee see**, VCF briefly lets the game pick NPCs for keyboard keys too (the game's SoftTargetInteract setting goes from 1 to 3), then sets it back to 1 after 3 seconds, and again when you log out. Loot, mining, skinning, herbalism and fishing are not touched.
-
-After installing, reload the game twice.
-
-The game's add-on that comes with VCF is now version 109.

@@ -3,6 +3,8 @@
 -- A line not in this table shows in English. Copyright (c) TheZenaxa, all rights reserved.
 ZENVCI_TEXT = {
   ["fr"] = {
+    ["VCFI Helper: {0} saved GO TO map part(s) could not be read back. They are kept as they were (packedBad); tell the author."] = "VCFI Helper : {0} partie(s) de la carte GO TO enregistrée(s) n'ont pas pu être relues. Elles sont gardées telles quelles (packedBad) ; prévenez l'auteur.",
+    ["VCFI Helper: the saved data other than the GO TO walkways is getting large ({0} values; the game refuses a file of about 262,000). Tell the author before it grows further."] = "VCFI Helper : les données enregistrées autres que les chemins de GO TO deviennent grandes ({0} valeurs ; le jeu refuse un fichier d'environ 262 000). Prévenez l'auteur avant qu'elles grandissent encore.",
     ["Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "Dites {Marker Small:marker small}, {Marker Average:marker average} ou {Marker Large:marker large} pour changer la taille du REPÈRE VCFI",
     ["Say {Select:select} to turn the path off. Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "Dites {Select:select} pour éteindre le chemin. Dites {Marker Small:marker small}, {Marker Average:marker average} ou {Marker Large:marker large} pour changer la taille du REPÈRE VCFI",
     ["VCFI MARKER size: small"] = "taille du REPÈRE VCFI : petit",
@@ -579,6 +581,8 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "aucun chemin parcouru n'est encore connu : c'est une ligne droite, et elle peut traverser des endroits dangereux",
   },
   ["de"] = {
+    ["VCFI Helper: {0} saved GO TO map part(s) could not be read back. They are kept as they were (packedBad); tell the author."] = "VCFI Helper: {0} gespeicherte(r) Teil(e) der GO TO-Karte konnte(n) nicht zurückgelesen werden. Sie bleiben, wie sie sind (packedBad); sag es dem Autor.",
+    ["VCFI Helper: the saved data other than the GO TO walkways is getting large ({0} values; the game refuses a file of about 262,000). Tell the author before it grows further."] = "VCFI Helper: Die gespeicherten Daten außer den Wegen von GO TO werden groß ({0} Werte; das Spiel lehnt eine Datei von etwa 262.000 ab). Sag es dem Autor, bevor sie weiter wachsen.",
     ["Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "Sag {Marker Small:marker small}, {Marker Average:marker average} oder {Marker Large:marker large}, um die Größe der VCFI-MARKIERUNG zu ändern",
     ["Say {Select:select} to turn the path off. Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "Sag {Select:select}, um den Weg auszuschalten. Sag {Marker Small:marker small}, {Marker Average:marker average} oder {Marker Large:marker large}, um die Größe der VCFI-MARKIERUNG zu ändern",
     ["VCFI MARKER size: small"] = "Größe der VCFI-MARKIERUNG: klein",
@@ -1155,6 +1159,8 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "noch kein gelaufener Weg bekannt: das ist eine gerade Linie, und sie kann durch gefährliches Gebiet führen",
   },
   ["es"] = {
+    ["VCFI Helper: {0} saved GO TO map part(s) could not be read back. They are kept as they were (packedBad); tell the author."] = "VCFI Helper: {0} parte(s) guardada(s) del mapa de GO TO no se pudieron volver a leer. Se guardan tal como estaban (packedBad); avisa al autor.",
+    ["VCFI Helper: the saved data other than the GO TO walkways is getting large ({0} values; the game refuses a file of about 262,000). Tell the author before it grows further."] = "VCFI Helper: los datos guardados aparte de los caminos de GO TO se están haciendo grandes ({0} valores; el juego rechaza un archivo de unos 262.000). Avisa al autor antes de que crezcan más.",
     ["Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "Di {Marker Small:marker small}, {Marker Average:marker average} o {Marker Large:marker large} para cambiar el tamaño del MARCADOR VCFI",
     ["Say {Select:select} to turn the path off. Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "Di {Select:select} para apagar el camino. Di {Marker Small:marker small}, {Marker Average:marker average} o {Marker Large:marker large} para cambiar el tamaño del MARCADOR VCFI",
     ["VCFI MARKER size: small"] = "tamaño del MARCADOR VCFI: pequeño",
@@ -1731,6 +1737,8 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "aún no se conoce ningún camino recorrido: es una línea recta, y puede cruzar terreno peligroso",
   },
   ["zh-CN"] = {
+    ["VCFI Helper: {0} saved GO TO map part(s) could not be read back. They are kept as they were (packedBad); tell the author."] = "VCFI Helper：有 {0} 个已保存的 GO TO 地图部分无法读回。它们按原样保留（packedBad）；请告诉作者。",
+    ["VCFI Helper: the saved data other than the GO TO walkways is getting large ({0} values; the game refuses a file of about 262,000). Tell the author before it grows further."] = "VCFI Helper：除 GO TO 路径以外的已保存数据正在变大（{0} 个值；游戏会拒绝约 262,000 个值的文件）。请在它继续变大之前告诉作者。",
     ["Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "说 {Marker Small:marker small}, {Marker Average:marker average} 或 {Marker Large:marker large} 来改变 VCFI 标记的大小",
     ["Say {Select:select} to turn the path off. Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "说 {Select:select} 关闭路线. 说 {Marker Small:marker small}, {Marker Average:marker average} 或 {Marker Large:marker large} 来改变 VCFI 标记的大小",
     ["VCFI MARKER size: small"] = "VCFI 标记大小：小",
@@ -2883,6 +2891,8 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "まだ歩いた道がわかりません。これは直線で、危険な場所を通ることがあります",
   },
   ["zh-TW"] = {
+    ["VCFI Helper: {0} saved GO TO map part(s) could not be read back. They are kept as they were (packedBad); tell the author."] = "VCFI Helper：有 {0} 個已儲存的 GO TO 地圖部分無法讀回。它們按原樣保留（packedBad）；請告訴作者。",
+    ["VCFI Helper: the saved data other than the GO TO walkways is getting large ({0} values; the game refuses a file of about 262,000). Tell the author before it grows further."] = "VCFI Helper：除 GO TO 路徑以外的已儲存資料正在變大（{0} 個值；遊戲會拒絕約 262,000 個值的檔案）。請在它繼續變大之前告訴作者。",
     ["Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "說 {Marker Small:marker small}, {Marker Average:marker average} 或 {Marker Large:marker large} 來改變 VCFI 標記的大小",
     ["Say {Select:select} to turn the path off. Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER"] = "說 {Select:select} 關閉路線. 說 {Marker Small:marker small}, {Marker Average:marker average} 或 {Marker Large:marker large} 來改變 VCFI 標記的大小",
     ["VCFI MARKER size: small"] = "VCFI 標記大小：小",

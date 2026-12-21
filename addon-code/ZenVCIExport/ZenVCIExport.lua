@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "254"
+local VERSION = "258"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -7423,6 +7423,226 @@ do
         return ZenVCIExportDB._gotoOwn[gid]
     end
     GT.ownDb = ownDb   -- v330 the itinerary reads this character's own flight points
+    -- v257 (VCF 340) SAVED-FILE PACKING (user, 2026-12-21: "ok. fix"; "I NEED THIS FIXED AND WORKING"). The game's Lua refuses a saved file that holds more than about
+    -- 262,000 different values (Lua 5.1: "constant table overflow"), and every walkway point is two of them. On 2026-12-19 the file passed that, the game could
+    -- not read it at the next login, and the helper started empty and saved over it: the walkways were lost. Now, at logout (and /reload), each map's
+    -- walkways ('lines'), the old pre-v317 'walk' and each character's 'seen' list are written as ONE text each (root.packed), and when the game loads the
+    -- helper they are read back exactly as they were (numbers with 17 digits). Learning, leading and everything else work as before. A text that cannot be
+    -- read back is kept as it is (root.packedBad) and never written over. Own reader, no loadstring.
+    GT.PACKED = { "lines", "walk", "seen" }
+    function GT.packSer(v, b)
+        local t = type(v)
+        if t == "number" then b[#b + 1] = "n" .. string.format("%.17g", v) .. ";"
+        elseif t == "string" then b[#b + 1] = "s" .. #v .. ":" .. v
+        elseif t == "boolean" then b[#b + 1] = v and "t" or "f"
+        elseif t == "table" then
+            b[#b + 1] = "{"
+            for k, x in pairs(v) do
+                local tk, tx = type(k), type(x)
+                local okk = tk == "string" or (tk == "number" and k == k and k ~= math.huge and k ~= -math.huge)
+                local okx = tx == "string" or tx == "boolean" or tx == "table" or (tx == "number" and x == x and x ~= math.huge and x ~= -math.huge)
+                if okk and okx then GT.packSer(k, b); GT.packSer(x, b) end
+            end
+            b[#b + 1] = "}"
+        end
+    end
+    function GT.packDe(s, i)
+        local c = s:byte(i)
+        if c == 110 then local j = s:find(";", i + 1, true); local n = tonumber(s:sub(i + 1, j - 1)); if n == nil then error("bad number at " .. i) end; return n, j + 1
+        elseif c == 115 then local j = s:find(":", i + 1, true); local n = tonumber(s:sub(i + 1, j - 1)); return s:sub(j + 1, j + n), j + n + 1
+        elseif c == 116 then return true, i + 1
+        elseif c == 102 then return false, i + 1
+        elseif c == 123 then
+            local t = {}; i = i + 1
+            while true do
+                local d = s:byte(i)
+                if d == 125 then return t, i + 1 end
+                if d == nil then error("cut short") end
+                local k, x
+                k, i = GT.packDe(s, i); x, i = GT.packDe(s, i)
+                t[k] = x
+            end
+        end
+        error("bad text at " .. tostring(i))
+    end
+    function GT.packRoots()
+        local r = {}
+        if type(ZenVCIExportDB) ~= "table" then return r end
+        if type(ZenVCIExportDB._goto) == "table" then r[#r + 1] = ZenVCIExportDB._goto end
+        for _, o in pairs(type(ZenVCIExportDB._gotoOwn) == "table" and ZenVCIExportDB._gotoOwn or {}) do if type(o) == "table" then r[#r + 1] = o end end
+        return r
+    end
+    function GT.unpackRoot(root)   -- returns how many texts were read back and how many could not be
+        local P, B = root.packed, root.packedBad
+        if type(P) ~= "table" and type(B) ~= "table" then return 0, 0 end
+        root.packedBad = nil   -- v258 texts that could not be read last time are tried again; what still cannot be read goes back in
+        local good, bad = 0, 0
+        local function size(t) local n = 0; for _ in pairs(type(t.p) == "table" and t.p or t) do n = n + 1 end; return n end
+        local function take(src)
+            for part, maps in pairs(type(src) == "table" and src or {}) do
+                if type(maps) == "table" then
+                    if type(root[part]) ~= "table" then root[part] = {} end
+                    for id, s in pairs(maps) do
+                        local ok, t, j = pcall(GT.packDe, s, 1)
+                        if ok and type(t) == "table" and j == #s + 1 then
+                            local have = root[part][id]
+                            if type(have) ~= "table" then root[part][id] = t
+                            else
+                                -- v258 two sets for one map: an older helper, which cannot read the texts, ran in between and started a new set.
+                                -- The bigger one is used and the other is kept as a text (packedOld): nothing walked is thrown away.
+                                local use, other = t, have
+                                if size(have) >= size(t) then use, other = have, t end
+                                local b = {}; GT.packSer(other, b)
+                                local O = root.packedOld or {}; root.packedOld = O
+                                O[part] = O[part] or {}; O[part][id] = O[part][id] or {}
+                                O[part][id][#O[part][id] + 1] = table.concat(b)
+                                root[part][id] = use
+                            end
+                            good = good + 1
+                        else
+                            root.packedBad = root.packedBad or {}; root.packedBad[part] = root.packedBad[part] or {}; root.packedBad[part][id] = s; bad = bad + 1
+                        end
+                    end
+                end
+            end
+        end
+        take(P); take(B)
+        root.packed = nil; root.packedV = nil
+        return good, bad
+    end
+    function GT.packRoot(root)   -- all or nothing: if any map cannot be written, this root stays as it was (the old way)
+        local out, ok = {}, true
+        for _, part in ipairs(GT.PACKED) do
+            if type(root[part]) == "table" then
+                out[part] = {}
+                for id, t in pairs(root[part]) do
+                    local good, s = pcall(function() local b = {}; GT.packSer(t, b); return table.concat(b) end)
+                    if good and type(s) == "string" then out[part][id] = s else ok = false end
+                end
+            end
+        end
+        if not ok or next(out) == nil then return false end
+        for part in pairs(out) do root[part] = nil end
+        root.packed = out; root.packedV = 1
+        return true
+    end
+    -- v257 (VCF 340) TINY-GAP JOINING (user, 2026-12-21: "I still want our arrow as often as possible"; "Yes, add it"): two separate pieces of a map's walkways whose
+    -- points come within 2 yards of each other are joined by one link (the closest pair), so GO TO can lead across a small break with VCFI's own arrow.
+    -- Never a point on a swum step or a drop, never across a height of 3 yards or more (when the game gives heights), never a bigger gap: overland
+    -- between towns stays MapWise's (user, 2026-12-09).
+    function GT.joinMap(m, w, h)
+        if type(m) ~= "table" or type(m.p) ~= "table" or type(m.e) ~= "table" or not (w and h and w > 0 and h > 0) then return 0 end
+        local bad = {}
+        for k in pairs(type(m.swim) == "table" and m.swim or {}) do for s in tostring(k):gmatch("%d+") do bad[tonumber(s)] = true end end
+        for k in pairs(type(m.drop) == "table" and m.drop or {}) do for s in tostring(k):gmatch("%d+") do bad[tonumber(s)] = true end end
+        local comp, c = {}, 0
+        for s in pairs(m.p) do
+            if not comp[s] then
+                c = c + 1; comp[s] = c
+                local st = { s }
+                while #st > 0 do
+                    local u = st[#st]; st[#st] = nil
+                    for v in pairs(m.e[u] or {}) do if m.p[v] and not comp[v] then comp[v] = c; st[#st + 1] = v end end
+                end
+            end
+        end
+        if c < 2 then return 0 end
+        local grid = {}
+        for i, q in pairs(m.p) do
+            if type(q) == "table" and q[1] and q[2] then
+                local k = math.floor(q[1] * w / 2) .. ":" .. math.floor(q[2] * h / 2)
+                local cell = grid[k] or {}; grid[k] = cell; cell[#cell + 1] = i
+            end
+        end
+        local best = {}
+        for i, q in pairs(m.p) do
+            if not bad[i] and type(q) == "table" and q[1] and q[2] then
+                local X, Y = q[1] * w, q[2] * h
+                local bx, by = math.floor(X / 2), math.floor(Y / 2)
+                for ax = bx - 1, bx + 1 do for ay = by - 1, by + 1 do
+                    for _, j in ipairs(grid[ax .. ":" .. ay] or {}) do
+                        if j ~= i and not bad[j] and comp[j] ~= comp[i] then
+                            local r = m.p[j]
+                            if not (q[4] and r[4] and math.abs(q[4] - r[4]) >= 3) then
+                                local d = (r[1] * w - X) ^ 2 + (r[2] * h - Y) ^ 2
+                                if d <= 4 then
+                                    local a, b = math.min(comp[i], comp[j]), math.max(comp[i], comp[j])
+                                    local key = a .. ":" .. b
+                                    if not best[key] or d < best[key][1] then best[key] = { d, i, j, a, b } end
+                                end
+                            end
+                        end
+                    end
+                end end
+            end
+        end
+        local list = {}
+        for _, v in pairs(best) do list[#list + 1] = v end
+        table.sort(list, function(x, y) if x[1] ~= y[1] then return x[1] < y[1] end; return x[2] < y[2] end)
+        local par, n = {}, 0
+        local function top(a) while par[a] do a = par[a] end return a end
+        for _, v in ipairs(list) do
+            local a, b = top(v[4]), top(v[5])
+            if a ~= b then
+                par[a] = b; n = n + 1
+                m.e[v[2]] = m.e[v[2]] or {}; m.e[v[3]] = m.e[v[3]] or {}
+                m.e[v[2]][v[3]] = 1; m.e[v[3]][v[2]] = 1
+            end
+        end
+        if n > 0 and GT.lver then GT.lver[m] = (GT.lver[m] or 0) + 1 end
+        return n
+    end
+    function GT.joinAll()
+        local g = type(ZenVCIExportDB) == "table" and ZenVCIExportDB._goto
+        if type(g) ~= "table" or type(g.lines) ~= "table" then return 0 end
+        local n = 0
+        for id, m in pairs(g.lines) do
+            local sz = type(g.sizes) == "table" and g.sizes[id]
+            if type(sz) == "table" and sz[1] and sz[2] then local ok, k = pcall(GT.joinMap, m, sz[1], sz[2]); if ok then n = n + k end end
+        end
+        return n
+    end
+    -- v257 (VCF 340) THE WARNING: the values outside the packed parts are counted at login (every value counted, so the count is never lower than the real one).
+    -- Over 150,000 of the game's limit of about 262,000, the VCFI messages say so, once a login. ZenVCIExportDB._svSize keeps the count for VCFI to read.
+    function GT.svCount()
+        local skip, seen, n = {}, {}, 0
+        for _, root in ipairs(GT.packRoots()) do for _, part in ipairs(GT.PACKED) do if type(root[part]) == "table" then skip[root[part]] = true end end end
+        local function walk(t)
+            if seen[t] or skip[t] then return end
+            seen[t] = true
+            for k, v in pairs(t) do
+                n = n + 1
+                if type(v) == "table" then walk(v) else n = n + 1 end
+            end
+        end
+        if type(ZenVCIExportDB) == "table" then walk(ZenVCIExportDB) end
+        return n
+    end
+    GT.packFrame = CreateFrame("Frame")
+    GT.packFrame:RegisterEvent("ADDON_LOADED"); GT.packFrame:RegisterEvent("PLAYER_LOGIN"); GT.packFrame:RegisterEvent("PLAYER_LOGOUT")
+    GT.packFrame:SetScript("OnEvent", function(_, ev, name)
+        if ev == "ADDON_LOADED" then
+            if name ~= "ZenVCIExport" then return end
+            local good, bad = 0, 0
+            for _, root in ipairs(GT.packRoots()) do local ok, g2, b2 = pcall(GT.unpackRoot, root); if ok then good = good + g2; bad = bad + b2 end end
+            local okj, joined = pcall(GT.joinAll)
+            GT.packLoad = { good = good, bad = bad, joined = okj and joined or 0 }
+        elseif ev == "PLAYER_LOGIN" then
+            local L = GT.packLoad
+            if L and L.bad > 0 then say1("VCFI Helper: " .. L.bad .. " saved GO TO map part(s) could not be read back. They are kept as they were (packedBad); tell the author.") end
+            local ok, n = pcall(GT.svCount)
+            if ok and type(ZenVCIExportDB) == "table" then
+                ZenVCIExportDB._svSize = n
+                if n > 150000 then say1("VCFI Helper: the saved data other than the GO TO walkways is getting large (" .. n .. " values; the game refuses a file of about 262,000). Tell the author before it grows further.") end
+            end
+        elseif ev == "PLAYER_LOGOUT" then
+            pcall(GT.joinAll)
+            for _, root in ipairs(GT.packRoots()) do
+                if root.packed then pcall(GT.unpackRoot, root) end   -- never write over texts that were not read back this session
+                pcall(GT.packRoot, root)
+            end
+        end
+    end)
     local function db()
         if GT.writing then return GT.writing end   -- inside a write pass: the table being written
         if GT.noLearn() and type(ZENVCI_GOTO_BASE) == "table" then
@@ -7623,15 +7843,32 @@ do
         GT.tcache = GT.tcache or {}
         local ck = tostring(d) .. ":" .. tostring(id)
         local e, now = GT.tcache[ck], GetTime()
-        if e and now - e.t < 10 then return e.s, e.p end
-        local s, p = {}, {}
+        if e and now - e.t < 10 then return e.s, e.p, e.a end
+        -- v256 (VCF 339; user, 2026-12-20, Missus in Coldridge Valley: "HAD TRAINERS AND VENDORS AND REPAIR! THAT IS ABSOLUTELY SUPPOSED TO BE GO TO
+        -- TRACKED"; "IT NEEDS TO COUNT GENERAL AND TRADE VENDORS"): a vendor (General Supplies, Trade Supplies, any NPC with a job, learned with its name in
+        -- 'who') counts as a service too. a: EVERY service place of the map, also the ones saved with no named area (Anvilmar's trainers), for GT.svcNear.
+        local s, p, a = {}, {}, {}
         for name, l in pairs((d.spots or {})[id] or {}) do
-            if GT.isSvc(name) and type(l) == "table" then
-                for _, q in ipairs(l) do if type(q) == "table" and type(q.sub) == "string" then s[q.sub] = true; p[#p + 1] = q end end
+            if type(l) == "table" then
+                local svc = GT.isSvc(name) or (type(name) == "string" and (name:find("Supplies$") or name:find("Vendor") or name:find("Merchant")) ~= nil)
+                for _, q in ipairs(l) do
+                    if type(q) == "table" and (svc or type(q.who) == "string") then
+                        if type(q.sub) == "string" then s[q.sub] = true; p[#p + 1] = q end
+                        if type(q[1]) == "number" and type(q[2]) == "number" then a[#a + 1] = q end
+                    end
+                end
             end
         end
-        GT.tcache[ck] = { t = now, s = s, p = p }
-        return s, p
+        GT.tcache[ck] = { t = now, s = s, p = p, a = a }
+        return s, p, a
+    end
+    -- v256 true within 150 yards of a learned service of this map, named area or not: walkways are learned there (a starting area's trainers and vendors)
+    function GT.svcNear(id, x, y, d)
+        local _, _, a = GT.townsIn(id, d)
+        if not (a and x and y) then return false end
+        local w, h = GT.size(id)
+        for _, q in ipairs(a) do if math.sqrt(((q[1] - x) * w) ^ 2 + ((q[2] - y) * h) ^ 2) < 150 then return true end end
+        return false
     end
     function GT.townAt(id, sub, d)   -- the town at this map and named area, or nil
         if GT.wholeTown(id) then return GT.nameOf(id) end
@@ -7745,7 +7982,7 @@ do
         -- while in the air are kept until you land, and only then marked as a drop (a way down only), or as ordinary steps after a jump.
         if falling and not GT.fallT0 then GT.fallT0 = nowT; GT.fallSteps = {} end
         local landed = (not falling) and GT.fallT0
-        local inTown = GT.townAt(c.id, GT.subNow(), sharedDb()) ~= nil   -- v315) walkways are learned in towns and dungeons only
+        local inTown = GT.townAt(c.id, GT.subNow(), sharedDb()) ~= nil or GT.svcNear(c.id, x, y, sharedDb())   -- v315) towns and dungeons only; v256 or near a learned service
         -- v317 WALKED LINES (user, 2026-12-10: "throw out known pathing. keep the locations for the npcs and such but we need to rework this pathing in a
         -- better way. it needs to be precise as the capital cities and dungeons will be and are intentionally maze-like"; "a 4 square sized donut still has a
         -- hole in the middle"). The 4-yard squares are gone, and so is everything learned with them (the old 'walk' data is no longer read; it is not deleted).
@@ -10550,7 +10787,7 @@ do
             if not goal then return false end
             local before = V.activeRoute
             local r = V:RouteTo(goal, true)
-            if r then GT.mwMine = { d = d, before = before, at = GetTime(), want = GT.mwKind() } end
+            if r then GT.mwMine = { d = d, before = before, at = GetTime(), want = GT.mwKind(), goal = goal } end
             return r
         end)
         if not (ok and started) then d.mwDone = true return false end
@@ -10559,7 +10796,21 @@ do
     end
     function GT.mwLetGo()   -- stops MapWise's navigation, only on the route VCF started
         local M = GT.mwMine; GT.mwMine = nil
-        if not (M and M.route) then return end
+        if not M then return end
+        -- v255 (VCF 338; user, 2026-12-20, Keggar in Orgrimmar: "the marker was not my arrow"): GO TO knew the way 2 seconds after handing the trip to
+        -- MapWise, while MapWise was still working out its route. Nothing was stopped, MapWise then put its own pin over the VCFI MARKER, and VCFI took that
+        -- pin for the player's own. A route still being worked out is now ended the way MapWise's own "end route" button ends one (ClassicRoute.lua:
+        -- N:Stop(); V:Reset()), only while MapWise still holds the place VCFI gave it.
+        if not M.route then
+            pcall(function()
+                local A, V = GT.mwApi()
+                if A and V and M.goal and V.goal == M.goal then   -- RouteUI.lua SetEndpoint keeps the very place given; another place = the player's own route
+                    if type(A.RouteNavigation) == "table" and A.RouteNavigation.Stop then A.RouteNavigation:Stop() end
+                    if V.Reset then V:Reset() end
+                end
+            end)
+            return
+        end
         pcall(function()
             local A, V = GT.mwApi()
             if A and V.activeRoute == M.route and type(A.RouteNavigation) == "table" and A.RouteNavigation.Stop then A.RouteNavigation:Stop() end
