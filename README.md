@@ -15,6 +15,8 @@ VCF and VCFI are available now and are still in testing. Please report anything 
 
 Read the READ ME FIRST for your program before you install it.
 
+**What does NET mean in VCF NET?** It is only part of the file name: VCF NET and VCF are the same program. VCF is the English version, and VCFI is the international one (French, German, Spanish, Chinese and Japanese).
+
 Size: VCF and VCFI are each about 200 MB to download and about 345 to 370 MB once installed, because the speech recognition, including the second listener, runs on your own PC and everything it needs comes with the program.
 
 <p><a href="HELLO.md"><img src="buttons/hello-pink.png" width="442" height="50" alt="HELLO! A welcome from TheZenaxa"></a></p>
