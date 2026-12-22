@@ -319,6 +319,8 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - MARK MY SPOT saves your own marker with its map coordinates (VCF 0.10.474; working in the game)
 - DICTATION IS ON: a box on the game screen until dictation has really ended (VCF 0.10.504, VCFI 0.10.487; working in the game with VCF)
 - Dictation into GO TO's Search finished with "send", and the search box always closes (VCF 0.10.504, VCFI 0.10.487; working in the game with VCF)
+- GO TO learns towers and spiral ramps floor by floor, by counting your turns (VCF 0.10.507, VCFI 0.10.488; working in the game with VCF in Thunder Bluff's flight tower)
+- Where the path circles, the dashes turn into arrowheads that point the way around (VCF 0.10.507, VCFI 0.10.488; working in the game with VCF)
 
 ## Still to come
 
@@ -344,9 +346,13 @@ Built, waiting for the author to try them in the game (VCF):
 - SCAN AND REPAIR copies your own words to a character that is missing them, and says why VCF switched a command off (VCF 0.10.498, VCFI 0.10.484)
 - "enter" and "cancel" to end dictation, and the endings in mail and the Auction House (VCF 0.10.504, VCFI 0.10.487)
 - GO TO's Search lists the nearest first and ignores spaces (VCF 0.10.504, VCFI 0.10.487)
+- GO TO leads through a tower's way out you have not used yet, drawn in the guess colour (VCF 0.10.507, VCFI 0.10.488)
+- Orgrimmar's flight tower learned the same way (VCF 0.10.507, VCFI 0.10.488)
 
 Not built yet:
 
+- Tower floors in the map that comes with VCF and VCFI
+- Bridges over a street and stairs that turn back over themselves, kept apart by level
 - The map that comes with VCF and VCFI tidied zone by zone, once the zone sizes are recorded
 - Item sets: several items under one word (later)
 - Gear sets (the Equipment Manager) by voice

@@ -5,6 +5,43 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.507 / VCFI 0.10.488: GO TO climbs towers, with arrowheads that show the way around
+
+Published 2026-12-21 18:36 US Mountain Standard Time
+
+**GO TO learns towers and spiral ramps (both)**
+- The game does not give add-ons your height, so until now GO TO drew the path straight across a tower and could say "Destination reached" while you were a floor below the place. Now VCF and VCFI count your turns to tell the floors apart.
+- Climb a tower once, starting outside at a door, and step out a little at each way out. Then use the flight master, or whoever is inside, so GO TO knows which floor they are on. The next time, GO TO leads you up the ramp and says "Destination reached" on the right floor.
+- Where the path circles, the dashes turn into arrowheads that point the way to go around, in your own path colour. The minimap shows only the next half turn. If your own arrow hides them, zoom the minimap in.
+- Jumping down inside a tower is remembered as a way down, never as a way up.
+- A way out you have not used yet can still be part of a path. That piece is drawn in your guess colour until you have used it once.
+
+**What it does not do yet**
+- On your very first climb of a tower, "Destination reached" can still come one floor too low.
+- The path and the messages do not say up or down inside a tower.
+- Bridges over a street and straight stairs that turn back over themselves are not covered.
+- Paths are learned only in cities, towns and dungeons, so a lone tower in the wild is not learned.
+- Towers you walked before this version need one more climb. The map that comes with VCF and VCFI has no tower floors yet.
+
+**The map that comes with VCF and VCFI (both)**
+- Paths in Orgrimmar, Undercity, Thunder Bluff and Tirisfal Glades that were stored twice, side by side, are now one path.
+
+**VCFI:** the new questions and answers are in French, German, Spanish and both kinds of Chinese. They have not been checked by native speakers yet.
+
+**Helper add-ons:** VCF 347, VCFI 260. After updating, start VCF or VCFI, log in, and reload twice.
+
+**Tested:** in the game with VCF, in Thunder Bluff's flight tower: learning the ramp, the arrowheads, and arriving at the flight master. Tested outside the game only: paths through a way out you have not used yet, Orgrimmar's tower, square towers, and everything new in VCFI.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `50E57CCFB1703D9D59772FEAE98C2F0FA65B2D4E980E9681494CAC8766B9C2CB`
+- VCFI.SETUP.exe: `52225CA8D5087D401F1FCEF4D14497D388E99AEFF15AC125219486E153C3A598`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.504 / VCFI 0.10.487: dictation ends with one word, and Search lists the nearest first
 
 Published 2026-12-21 15:30 US Mountain Standard Time
