@@ -5,6 +5,56 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.514 / VCFI 0.10.491: GO TO leads through the gate, up the zeppelin tower, and where a guard sends you
+
+Published 2026-12-22 00:37 US Mountain Standard Time
+
+**If you have 0.10.507 / 0.10.488, please update.** That version could draw GO TO's line across the open middle of a tower, or lead you to the ground under a flight platform.
+
+**GO TO leads you whenever it knows a walked way (both)**
+- A place on the other side of a city gate is now led in one go. Pick the zeppelin in Orgrimmar, and GO TO leads out through the gate, across to the tower and up it.
+- It no longer stops because the game changes or drops the name of the area, for example inside a building.
+- MapWise, if you have it, only gets the trips GO TO knows no walked way for.
+- Ask a city guard for directions, and GO TO starts a path to the place the guard marks.
+
+**Towers (both)**
+- The map that comes with VCF and VCFI now has the floors of three towers: the flight towers in Thunder Bluff and Orgrimmar, and the zeppelin tower outside Orgrimmar. With SHOW IT ALL they are meant to work on your first trip.
+- VCF and VCFI work out your floor from the people you come close to, the doors you pass, and how far you have turned. When they are not sure, they draw nothing until they are.
+- A platform is kept apart from the ground under it, and "Destination reached" waits until you are on the right floor.
+- GO TO never warns about falls or edges. Please watch your step.
+
+**Paths and places (both)**
+- On a street you have walked several times, GO TO takes the way you walk most, with its turns kept.
+- New places: Main Gate in Orgrimmar and the door of the Zeppelin Tower. The zeppelin masters are in Orgrimmar's own list too.
+- A mailbox is now enough for GO TO to learn paths around it. The road from a town to the city is kept once you have gone it fairly directly.
+- Search is at the top of GO TO's lists, right under Back or Cancel.
+
+**The voice reload (both)**
+- "voice update reload" waits longer while the game saves, and says so when a reload did not go through.
+- It should also work when Enter does not open the chat in your game, as long as the / key does.
+
+**What it does not do yet**
+- GO TO only knows ground that you or the author have walked. The rest is a straight guess, or MapWise leads if you have it.
+- Paths are learned only in cities, towns and dungeons, plus that one road to the city.
+- Bridges over a street and straight stairs that turn back over themselves are not told apart.
+
+**VCFI:** the new texts are in French, German, Spanish and both kinds of Chinese. They have not been checked by native speakers yet. Some helper lines still show partly in English.
+
+**Helper add-ons:** VCF 353, VCFI 263. After updating, start VCF or VCFI, log in, and reload twice.
+
+**Tested in the game, with VCF:** Orgrimmar's flight tower up to the flight master, Thunder Bluff's flight tower, a guard's directions inside Orgrimmar, and the voice reload with its own key.
+**Tested outside the game only:** the trip through the gate, the path up the zeppelin tower, a guard's mark on the other side of a gate, the road from a town to the city, the reload when Enter does not open the chat, and everything new in VCFI.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `0D86C369776BFD771C65273AAF41B65970D425F3AC7853944E3A7DD17A2C4E9D`
+- VCFI.SETUP.exe: `A27CEF12FE7B75B7C2C9898E5FEFEB8774873DE9D2C967A9C97D98C6ECC60122`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.507 / VCFI 0.10.488: GO TO climbs towers, with arrowheads that show the way around
 
 Published 2026-12-21 18:36 US Mountain Standard Time

@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "260"
+local VERSION = "263"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -7732,7 +7732,7 @@ do
             c.co = coroutine.create(function() GT.mixBuild(c) end)
             GT.mixStep(c)
         end
-        if not c.ready then return own and pl or bl end
+        if not c.ready then return own and (pl.n or 0) >= (bl.n or 0) and pl or bl end   -- v261 the fuller of the two for that moment (a new player's own map is nearly empty)
         local now = GetTime and GetTime() or 0
         if own and (c.pl ~= pl or c.pn ~= pl.n or c.pv ~= (GT.lver[pl] or 0)) and now - (c.at or 0) >= 10 then pcall(GT.mixAdd, c, pl, false) end
         return c.m
@@ -7748,10 +7748,13 @@ do
         local w, h = GT.size(c.id)
         local P, E, G, n, k = {}, {}, {}, 0, 0
         for i, q in pairs(bl.p) do
-            P[i] = q; if i > n then n = i end
-            local e = {}; for j, u in pairs((bl.e and bl.e[i]) or {}) do e[j] = u end; E[i] = e
-            local g = math.floor(q[1] * w) * 65536 + math.floor(q[2] * h)
-            local cell = G[g]; if not cell then cell = {}; G[g] = cell end; cell[#cell + 1] = i
+            if i > n then n = i end
+            if not q[4] then   -- v261 a tower's floors are not taken from here: GT.twSeed puts them in the player's pool, so they are there once
+                P[i] = q
+                local e = {}; for j, u in pairs((bl.e and bl.e[i]) or {}) do if bl.p[j] and not bl.p[j][4] then e[j] = u end end; E[i] = e
+                local g = math.floor(q[1] * w) * 65536 + math.floor(q[2] * h)
+                local cell = G[g]; if not cell then cell = {}; G[g] = cell end; cell[#cell + 1] = i
+            end
             k = k + 1; if k % 400 == 0 then coroutine.yield() end
         end
         local sw, dr = {}, {}
@@ -7879,6 +7882,7 @@ do
             if type(l) == "table" then
                 local svc = GT.isSvc(name) or (type(name) == "string" and (name:find("Supplies$") or name:find("Vendor") or name:find("Merchant")) ~= nil)
                 for _, q in ipairs(l) do
+                    if name == "Mailbox" and type(q) == "table" and type(q[1]) == "number" and type(q[2]) == "number" then a[#a + 1] = q end   -- v263 (user: "the starter towns that have a mailbox")
                     if type(q) == "table" and (svc or type(q.who) == "string") then
                         if type(q.sub) == "string" then s[q.sub] = true; p[#p + 1] = q end
                         if type(q[1]) == "number" and type(q[2]) == "number" then a[#a + 1] = q end
@@ -7968,6 +7972,102 @@ do
     end
     -- learning: every walked cell, and the steps actually taken between cells (no jumps, so no cliff is ever crossed by the path)
     local function key(ix, iy) return ix .. ":" .. iy end
+    -- v263 THE ROAD FROM A TOWN TO THE CITY (user, 2026-12-21: "some of these might even originate from the starter towns that have a mailbox"; "those paths will just be
+    -- from that area to the big city, really"): outside towns nothing is learned, except this one way. It is held while you walk and kept only when you get from a town of
+    -- this map to a way into a city, or back, fairly directly (at most 1.6 times as far as straight), on foot or mounted, not swimming, and no way is known yet.
+    function GT.cityExit(map, X, Y, w, h)
+        for _, d in ipairs({ sharedDb(), type(ZENVCI_GOTO_BASE) == "table" and ZENVCI_GOTO_BASE or {} }) do
+            for to, e in pairs(type(d.exits) == "table" and type(d.exits[map]) == "table" and d.exits[map] or {}) do
+                if cityOf(to) and type(e) == "table" and e[1] and math.sqrt((e[1] * w - X) ^ 2 + (e[2] * h - Y) ^ 2) < 200 then return true end
+            end
+        end
+        return false
+    end
+    function GT.cityWay(map, X, Y, w, h)   -- is a way from here to one of the ways into a city known already?
+        for _, d in ipairs({ sharedDb(), type(ZENVCI_GOTO_BASE) == "table" and ZENVCI_GOTO_BASE or {} }) do
+            for to, e in pairs(type(d.exits) == "table" and type(d.exits[map]) == "table" and d.exits[map] or {}) do
+                if cityOf(to) and type(e) == "table" and e[1] then
+                    local r, rough = GT.route(map, X / w, Y / h, e[1], e[2])
+                    local ok = not rough
+                    for _, q in ipairs(r or {}) do if q.gap then ok = false end end
+                    if ok then return true end
+                end
+            end
+        end
+        return false
+    end
+    function GT.road(c, X, Y, w, h, inTown, falling, swim, left)
+        local R = GT.rd
+        if left then
+            if R and R.map == left.id and cityOf(c.id) then local lw, lh = GT.size(left.id); GT.roadKeep(R, left.x * lw, left.y * lh, lw, lh, true) end
+            GT.rd = nil; R = nil
+        end
+        if cityOf(c.id) or GT.isDungeon(c.id) then GT.rd = nil return end
+        local gate = GT.cityExit(c.id, X, Y, w, h)
+        if R and R.map == c.id then
+            local q = R.ps[#R.ps]
+            local d = math.sqrt((q[1] - X) ^ 2 + (q[2] - Y) ^ 2)
+            if d > 12 or swim or R.len > 6000 then GT.rd = nil; R = nil
+            elseif d >= 2 and not falling then R.ps[#R.ps + 1] = { X, Y }; R.len = R.len + d end
+        end
+        if not R and left and cityOf(left.id) then GT.rd = { map = c.id, gate = true, ps = { { X, Y } }, len = 0 } end   -- out of the city
+        if inTown then
+            if R and R.map == c.id and R.len > 100 then GT.roadKeep(R, X, Y, w, h, gate) end
+            GT.rd = { map = c.id, gate = gate, ps = { { X, Y } }, len = 0 }
+        end
+    end
+    function GT.roadKeep(R, X, Y, w, h, gate)
+        GT.rd = nil
+        if (R.gate and gate) or #R.ps < 10 then return end
+        local A = R.ps[1]
+        local st = math.sqrt((A[1] - X) ^ 2 + (A[2] - Y) ^ 2)
+        if st < 100 or R.len > 1.6 * st + 60 then return end
+        local r, rough = GT.route(R.map, A[1] / w, A[2] / h, X / w, Y / h)
+        local known = not rough
+        for _, q in ipairs(r or {}) do if q.gap then known = false end end
+        if known then return end
+        if not (R.gate or gate or GT.cityWay(R.map, A[1], A[2], w, h) or GT.cityWay(R.map, X, Y, w, h)) then return end   -- neither end leads on to a city
+        -- straight stretches thinned (half a yard), at most 8 yards from point to point: a road costs little
+        local ps, keep = R.ps, { [1] = true, [#R.ps] = true }
+        local st2 = { { 1, #ps } }
+        while #st2 > 0 do
+            local v = table.remove(st2); local a, b = ps[v[1]], ps[v[2]]
+            local dx, dy = b[1] - a[1], b[2] - a[2]; local ll = dx * dx + dy * dy
+            local bi, bd = nil, 0.5
+            for i = v[1] + 1, v[2] - 1 do
+                local t = ll > 0 and math.max(0, math.min(1, ((ps[i][1] - a[1]) * dx + (ps[i][2] - a[2]) * dy) / ll)) or 0
+                local d = math.sqrt((ps[i][1] - a[1] - t * dx) ^ 2 + (ps[i][2] - a[2] - t * dy) ^ 2)
+                if d > bd then bi, bd = i, d end
+            end
+            if not bi and ll > 6.25 --[[ v263, 64 before ]] and v[2] - v[1] > 1 then bi = math.floor((v[1] + v[2]) / 2) end
+            if bi then keep[bi] = true; st2[#st2 + 1] = { v[1], bi }; st2[#st2 + 1] = { bi, v[2] } end
+        end
+        local d = sharedDb(); d.lines = d.lines or {}
+        local m = d.lines[R.map] or { p = {}, e = {}, n = 0 }; d.lines[R.map] = m
+        local ix = GT.lineIndex(m, w, h)
+        local function near(q)   -- the learned walkway it starts from or ends at
+            local best, bd
+            local bx, by = math.floor(q[1] / 2), math.floor(q[2] / 2)
+            for ax = bx - 6, bx + 6 do for ay = by - 6, by + 6 do for i in pairs(ix[ax .. ":" .. ay] or {}) do
+                local p = m.p[i]; local e = math.sqrt((p[1] * w - q[1]) ^ 2 + (p[2] * h - q[2]) ^ 2)
+                if not p[4] and e <= 10 and (not bd or e < bd) then best, bd = i, e end
+            end end end
+            return best
+        end
+        local a0, b0 = near(ps[1]), near(ps[#ps])
+        local ids, prev = {}, nil
+        for i = 1, #ps do if keep[i] then
+            local id = GT.linePoint(m, ps[i][1], ps[i][2], nil, w, h, prev)
+            if id then ids[#ids + 1] = id; if prev then GT.twLink(m, w, h, prev, id, 14) end; prev = id end
+        end end
+        if a0 then GT.twLink(m, w, h, a0, ids[1], 14) end
+        if b0 then GT.twLink(m, w, h, ids[#ids], b0, 14) end
+        GT.rdEnd = { m = m, id = ids[#ids] }   -- the town's own walkway starts with the very next breadcrumb: joined there
+        GT.lver[m] = (GT.lver[m] or 0) + 1
+        local o = GT.ownDb and GT.ownDb()
+        if o and o ~= d then o.seen = o.seen or {}; o.seen[R.map] = o.seen[R.map] or {}; for _, id in ipairs(ids) do o.seen[R.map][id] = true end end
+        GT.roadLast = { map = R.map, yards = R.len, points = #ids }
+    end
     function GT.learn()
         local c, x, y = GT.here()
         if not (c and x) then GT.lastPt = nil return end
@@ -7996,7 +8096,8 @@ do
         GT.lastPos = { id = c.id, x = x, y = y, t = nowT }
         pcall(GT.noteRide, c, x, y, taxi, fast, nowT)
         if taxi then GT.twTaxi = nowT end
-        if taxi or fast then pcall(GT.twEnd); GT.lastPt = nil; GT.fallT0 = nil; GT.fallSteps = nil; GT.fallF = nil return end   -- (map positions are level: a fall itself is never "fast")
+        if taxi or fast then GT.fastT = GT.fastT or nowT; if taxi or nowT - GT.fastT > 2 then GT.dk = nil; GT.rode = true end; GT.rd = nil; pcall(GT.twEnd); GT.lastPt = nil; GT.fallT0 = nil; GT.fallSteps = nil; GT.fallF = nil return end   -- (map positions are level: a fall itself is never "fast")
+        GT.fastT = nil
         local swim = false
         pcall(function() swim = IsSwimming and IsSwimming() or false end)
         local left = (GT.lastMap and GT.lastMap.id ~= c.id and nowT - GT.lastMap.t < 12) and GT.lastMap or nil
@@ -8008,9 +8109,9 @@ do
         local falling = IsFalling and IsFalling() or false
         -- v302 a DROP is a fall of a second or more (about 10 yards; a jump is shorter), timed from leaving the ground to landing. The steps taken
         -- while in the air are kept until you land, and only then marked as a drop (a way down only), or as ordinary steps after a jump.
-        if falling and not GT.fallT0 then GT.fallT0 = nowT; GT.fallSteps = {}; GT.fallF = {} end
+        if falling and not GT.fallT0 then GT.fallT0 = nowT; GT.fallSteps = {}; GT.fallF = {}; local S0 = GT.twS; if S0 then local gw, gh = GT.size(c.id); GT.fallF.r0 = GT.twDist(x * gw, y * gh, S0.t.x, S0.t.y) end end
         local landed = (not falling) and GT.fallT0
-        local inTown = GT.townAt(c.id, GT.subNow(), sharedDb()) ~= nil or GT.svcNear(c.id, x, y, sharedDb())   -- v315) towns and dungeons only; v256 or near a learned service
+        local inTown = GT.townAt(c.id, GT.subNow(), sharedDb()) ~= nil or GT.svcNear(c.id, x, y, sharedDb()) or (GT.mixOn() and GT.svcNear(c.id, x, y, ZENVCI_GOTO_BASE))   -- v315) towns and dungeons only; v339 or near a learned service
         -- v317 WALKED LINES (user, 2026-12-10: "throw out known pathing. keep the locations for the npcs and such but we need to rework this pathing in a
         -- better way. it needs to be precise as the capital cities and dungeons will be and are intentionally maze-like"; "a 4 square sized donut still has a
         -- hole in the middle"). The 4-yard squares are gone, and so is everything learned with them (the old 'walk' data is no longer read; it is not deleted).
@@ -8019,6 +8120,13 @@ do
         -- merges into it and their positions are AVERAGED, so walking a way again makes it more exact. SUCCESS MOMENTUM: a stretch where you are pushing on
         -- but barely moving (against a wall, stuck on a pole) drops nothing; the line breaks there unless it is under 3 yards.
         local X, Y = x * w, y * h
+        if not (GT.twCleaned and GT.twCleaned[c.id]) then
+            GT.twCleaned = GT.twCleaned or {}; GT.twCleaned[c.id] = true
+            local m0 = sharedDb().lines and sharedDb().lines[c.id]
+            if m0 and m0.tw then pcall(GT.twClean, m0, GT.size(c.id)) end
+        end
+        if GT.twSeeded[c.id] == nil then pcall(GT.twSeed, c.id) end   -- v260 the shipped towers of this map, before the first step in it is written
+        pcall(GT.road, c, X, Y, w, h, inTown, falling, swim, left)
         local L = GT.lastPt
         if left or not inTown or (L and L.id ~= c.id) then pcall(GT.twEnd); L = nil; GT.lastPt = nil end
         local dt = (GT.learnT and nowT - GT.learnT < 0.5) and (nowT - GT.learnT) or 0
@@ -8038,7 +8146,9 @@ do
         end
         writeAll(function()
             GT.noteMap(c)
-            if left then
+            local A, B; if left then A, B = GT.wpos(left.id, left.x, left.y), GT.wpos(c.id, x, y) end
+            -- v263 (rule 2 needs the real way out): only when the two spots are the same place in the world, within 80 yards. A hearthstone made the inn "the way out"
+            if left and not (A and B and (A.c ~= B.c or (A.x - B.x) ^ 2 + (A.y - B.y) ^ 2 > 6400)) then
                 local ex = db().exits or {}; db().exits = ex
                 ex[left.id] = ex[left.id] or {}; ex[left.id][c.id] = { left.x, left.y }
                 ex[c.id] = ex[c.id] or {}; ex[c.id][left.id] = { x, y }
@@ -8069,8 +8179,11 @@ do
                 zl.real = zl.real + 1; zl.min = math.min(zl.min or z, z); zl.max = math.max(zl.max or z, z)
             end
             if GT.twStep(m, c.id, w, h, X, Y, falling and GT.fallF or nil, L, tb, x, y) then return end   -- v260 inside a tower: held back until its floor is certain
-            local id = GT.linePoint(m, X, Y, z, w, h, L.pid[tb])
-            GT.twTrail(m, c.id, w, h, X, Y, falling and GT.fallF or nil, id, L, tb)
+            local dz = GT.deckAt(m, c.id, X, Y)
+            if dz and (dz == "?" or falling) then L.pid[tb] = nil; L.tr = nil return end   -- v263
+            local id = GT.linePoint(m, X, Y, z or dz, w, h, L.pid[tb])
+            if GT.rdEnd then if GT.rdEnd.m == m and id and not dz then GT.twLink(m, w, h, GT.rdEnd.id, id, 14) end; GT.rdEnd = nil end
+            if not dz then GT.twTrail(m, c.id, w, h, X, Y, falling and GT.fallF or nil, id, L, tb) end
             if L.pid[tb] == nil and GT.twS then return end   -- a tower was found right here
             local prev = L.pid[tb]
             L.pid[tb] = id
@@ -8094,8 +8207,13 @@ do
         end)
         if crumb and L then L.blocked = nil; L.wasFalling = falling end
         if landed then
-            if GT.fallF and nowT - GT.fallT0 >= 1.0 then GT.fallF.real = true; if GT.twS then GT.twS.cut = true; GT.twS.shift = nil end end   -- v260 jumped down: which floor is not known
+            -- v261 (the user's own hop off the inside of Thunder Bluff's ramp, 2026-12-21): a short fall toward the middle of a tower is a drop to another floor too
+            local S0, F0 = GT.twS, GT.fallF
+            local r1 = S0 and GT.twDist(X, Y, S0.t.x, S0.t.y)
+            local inward = F0 and r1 and F0.r0 and nowT - GT.fallT0 >= 0.35 and F0.r0 - r1 > 1 and r1 < 0.45 * S0.t.r
+            if GT.fallF and (inward or nowT - GT.fallT0 >= 0.95) then GT.fallF.real = true; if GT.twS then GT.twS.cut = true; GT.twS.shift = nil end end   -- v260 jumped down: which floor is not known
             GT.fallF = nil
+            if nowT - GT.fallT0 >= 0.95 and GT.dk and type(GT.dk.z) == "number" then GT.dk.z = false; if L then L.pid = setmetatable({}, { __mode = "k" }); L.tr = nil end end   -- v263 off the platform: on the ground, not joined to it
             if GT.fallSteps and nowT - GT.fallT0 >= 1.0 then
                 for _, st in ipairs(GT.fallSteps) do st[1].drop = st[1].drop or {}; st[1].drop[st[2] .. ">" .. st[3]] = true end
             end
@@ -8202,6 +8320,7 @@ do
         if not (a and b) or a == b or not (m.p[a] and m.p[b]) then return end
         local p, q = m.p[a], m.p[b]
         if GT.twDist(p[1] * w, p[2] * h, q[1] * w, q[2] * h) > far then return end
+        if not drop and p[4] and q[4] and math.abs(p[4] - q[4]) > 4 then return end   -- v263 one step is never a floor
         m.e[a] = m.e[a] or {}; m.e[b] = m.e[b] or {}
         local u = math.min(50, (m.e[a][b] or 0) + 1); m.e[a][b] = u; m.e[b][a] = u
         if drop then m.drop = m.drop or {}; m.drop[a .. ">" .. b] = true
@@ -8222,6 +8341,151 @@ do
         end
         return false
     end
+    -- v261 WORKS THE FIRST TIME (user, 2026-12-21: "I'd rather people not have to deal with 'it'll work after this!' and have it work the first time. That's why I
+    -- AM doing the testing"): the towers in the map that comes with VCFI (SHOW IT ALL with USE THE VCF MAP TOO) go into the player's pool before they are
+    -- needed: the ramp, its doors and the first 15 yards of path outside. A tower the player learned with as many doors or more stays as it is.
+    GT.twSeeded = {}
+    -- v261 the same for hops learned before: on the ramp itself (more than most of a turn from its lowest and highest breadcrumb) nobody walks into the middle of a
+    -- tower, so such a step is a way down only. Nothing is removed. Not where the middle is a floor (more than a few breadcrumbs there).
+    function GT.twClean(m, w, h)
+        for _, t in ipairs(m.tw or {}) do
+            local lo, hi, inn, all = 1e9, -1e9, 0, 0
+            local at = {}
+            for i, q in pairs(m.p) do if q[4] then
+                local r = GT.twDist(q[1] * w, q[2] * h, t.x, t.y)
+                if r <= t.r + 1 then at[i] = r; lo = math.min(lo, q[4]); hi = math.max(hi, q[4]) end
+            end end
+            for i, r in pairs(at) do local z = m.p[i][4]; if z > lo + 8 and z < hi - 8 then all = all + 1; if r < 0.28 * t.r then inn = inn + 1 end end end
+            if all > 20 and inn > 0 and inn < 0.1 * all then
+                for i, r in pairs(at) do
+                    local z = m.p[i][4]
+                    if z > lo + 8 and z < hi - 8 and r >= 0.28 * t.r then
+                        for j in pairs(m.e[i] or {}) do
+                            if at[j] and at[j] < 0.28 * t.r and not (m.drop and m.drop[i .. ">" .. j]) then
+                                m.drop = m.drop or {}; m.drop[i .. ">" .. j] = true; m.drop[j .. ">" .. i] = nil
+                                GT.lver[m] = (GT.lver[m] or 0) + 1
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    function GT.twSeed(map)
+        if not GT.mixOn() then return end
+        local bl = type(ZENVCI_GOTO_BASE.lines) == "table" and ZENVCI_GOTO_BASE.lines[map]
+        if type(bl) ~= "table" or type(bl.tw) ~= "table" or GT.twSeeded[map] == bl or GT.twS then return end
+        local w, h; pcall(function() w, h = C_Map.GetMapWorldSize(map) end)
+        if not (w and h and w > 0 and h > 0) then return end
+        GT.twSeeded[map] = bl
+        local g = ZenVCIExportDB._goto
+        g.lines = g.lines or {}
+        local m = g.lines[map] or { p = {}, e = {}, n = 0 }
+        local changed = false
+        for _, bt in pairs(bl.tw) do
+            local ids, floors = {}, 0
+            for i, q in pairs(bl.p) do if q[4] and GT.twDist(q[1] * w, q[2] * h, bt.x, bt.y) <= math.max(bt.r + 1, type(bt.deck) == "table" and bt.deck.r or 0) then ids[#ids + 1] = i; floors = floors + 1 end end
+            local nd = 0; for _ in pairs(bt.doors or {}) do nd = nd + 1 end
+            local sig, take = nd .. ":" .. floors, floors > 0 and nd > 0 and (m.n or 0) < 38000
+            for _, t in ipairs(m.tw or {}) do
+                if GT.twDist(t.x, t.y, bt.x, bt.y) < t.r + bt.r and (t.sig == sig or #t.doors >= nd) then take = false end
+            end
+            if take then
+                changed = true
+                -- a tower learned here with fewer doors makes room, with the floors of the places in it (the two count their turns from different doors)
+                local gone, old = {}, {}
+                for k = #(m.tw or {}), 1, -1 do
+                    local t = m.tw[k]
+                    if GT.twDist(t.x, t.y, bt.x, bt.y) < t.r + bt.r then old[#old + 1] = t; table.remove(m.tw, k) end
+                end
+                for _, t in ipairs(old) do
+                    for i, q in pairs(m.p) do if q[4] and GT.twDist(q[1] * w, q[2] * h, t.x, t.y) <= t.r + 1 then gone[i] = true end end
+                    for _, kind in ipairs({ "spots", "npcs" }) do for _, l in pairs(type(g[kind]) == "table" and g[kind][map] or {}) do
+                        if type(l) == "table" then
+                            if l.z then l.z = nil end
+                            for _, q in ipairs(l) do if type(q) == "table" and q.z and GT.twDist(q[1] * w, q[2] * h, t.x, t.y) <= t.r + 1 then q.z = nil end end
+                        end
+                    end end
+                end
+                for i in pairs(gone) do m.p[i] = nil; for j in pairs(m.e[i] or {}) do if m.e[j] then m.e[j][i] = nil end end; m.e[i] = nil end
+                for _, part in ipairs({ "drop", "swim" }) do for k in pairs(m[part] or {}) do for x in tostring(k):gmatch("%d+") do if gone[tonumber(x)] then m[part][k] = nil break end end end end
+                GT.lidx[m] = nil
+                local ix = GT.lineIndex(m, w, h)
+                -- the ramp, then the path outside its doors
+                local far, k = {}, 1
+                for _, i in ipairs(ids) do far[i] = 0 end
+                while ids[k] do
+                    local u = ids[k]; k = k + 1
+                    local a = bl.p[u]
+                    for j in pairs((bl.e or {})[u] or {}) do
+                        local q = bl.p[j]
+                        if q and not q[4] and not far[j] then
+                            local d = far[u] + GT.twDist(a[1] * w, a[2] * h, q[1] * w, q[2] * h)
+                            if d <= 15 then far[j] = d; ids[#ids + 1] = j end
+                        end
+                    end
+                end
+                local to = {}
+                for _, i in ipairs(ids) do
+                    local q = bl.p[i]
+                    local X, Y = q[1] * w, q[2] * h
+                    local bx, by = math.floor(X / 2), math.floor(Y / 2)
+                    local best, bd
+                    if not q[4] then for ax = bx - 1, bx + 1 do for ay = by - 1, by + 1 do for j in pairs(ix[ax .. ":" .. ay] or {}) do
+                        local r = m.p[j]; local d = GT.twDist(r[1] * w, r[2] * h, X, Y)
+                        if not r[4] and d <= 1 and (not bd or d < bd) then best, bd = j, d end
+                    end end end end
+                    if not best then
+                        m.n = m.n + 1; best = m.n; m.p[best] = { q[1], q[2], q[3], q[4] }
+                        local c = bx .. ":" .. by; ix[c] = ix[c] or {}; ix[c][best] = true
+                    end
+                    to[i] = best
+                end
+                for i, a in pairs(to) do for j, u in pairs((bl.e or {})[i] or {}) do
+                    local b2 = to[j]
+                    if b2 and b2 ~= a then m.e[a] = m.e[a] or {}; m.e[b2] = m.e[b2] or {}; local v = math.max(m.e[a][b2] or 0, u); m.e[a][b2] = v; m.e[b2][a] = v end
+                end end
+                for k2 in pairs(bl.drop or {}) do
+                    local a, b2 = tostring(k2):match("^(%d+)>(%d+)$"); a, b2 = to[tonumber(a or "")], to[tonumber(b2 or "")]
+                    if a and b2 and a ~= b2 then m.drop = m.drop or {}; m.drop[a .. ">" .. b2] = true end
+                end
+                local t = { x = bt.x, y = bt.y, r = bt.r, ok = math.max(1, bt.ok or 1), bad = 0, base = true, sig = sig, doors = {}, deck = type(bt.deck) == "table" and { z = bt.deck.z, r = bt.deck.r } or nil }
+                for _, d in pairs(bt.doors) do t.doors[#t.doors + 1] = { x = d.x, y = d.y, turn = d.turn } end
+                m.tw = m.tw or {}; m.tw[#m.tw + 1] = t
+            end
+        end
+        if changed then
+            g.lines[map] = m
+            GT.lver[m] = (GT.lver[m] or 0) + 1; GT.rc[m] = nil; GT.mixDirty = true
+            if GT.mixL then GT.mixL[map] = nil end
+        end
+    end
+    -- v261 a character that does not learn (its own choice) is still told apart by floor in the shipped map's towers: only watched, nothing is kept
+    function GT.twWatch()
+        local c, x, y = GT.here()
+        local m = c and x and type(ZENVCI_GOTO_BASE) == "table" and type(ZENVCI_GOTO_BASE.lines) == "table" and ZENVCI_GOTO_BASE.lines[c.id]
+        local taxi = false; pcall(function() taxi = UnitOnTaxi("player") end)
+        if taxi then GT.twTaxi = GetTime() end
+        if type(m) ~= "table" or type(m.tw) ~= "table" or taxi then GT.twS = nil; GT.twW = nil return end
+        local w, h = GT.size(c.id)
+        local X, Y = x * w, y * h
+        local falling = IsFalling and IsFalling() or false
+        if falling then GT.fallT0 = GT.fallT0 or GetTime()
+        elseif GT.fallT0 then if GetTime() - GT.fallT0 >= 1 and GT.twS then GT.twS.shift = nil end; GT.fallT0 = nil end
+        local W = GT.twW
+        if W and W.id == c.id and GT.twDist(W.X, W.Y, X, Y) < 1 then return end
+        if W and (W.id ~= c.id or GT.twDist(W.X, W.Y, X, Y) > 30) then W = nil; GT.twS = nil end
+        local t = GT.twAt(m, X, Y)
+        local S = GT.twS
+        if S then
+            if t ~= S.t and GT.twDist(X, Y, S.t.x, S.t.y) > S.t.r + 4.5 then GT.twS = nil else GT.twAdd(S, X, Y) end
+        elseif t then
+            t.base = true
+            S = GT.twBegin(m, c.id, w, h, t, W and -1 or nil); S.watch = true
+            GT.twAdd(S, X, Y); GT.twSettle(S, X, Y)
+        end
+        GT.twW = { id = c.id, X = X, Y = Y }
+    end
     function GT.twDoor(t, m, w, h, X, Y, turn, out)   -- the whole turns to add so that 'turn' agrees with a known door here; nil: none; false: two floors fit
         local s
         for _, d in ipairs(t.doors) do
@@ -8231,11 +8495,21 @@ do
                 s = k
             end
         end
+        if s == nil and t.base then   -- v261 a tower from the shipped map: all its doors are known, so the side you come in on is enough
+            local a = math.atan2(Y - t.y, X - t.x)
+            for _, d in ipairs(t.doors) do
+                if math.abs(GT.twArc(math.atan2(d.y - t.y, d.x - t.x), a)) * t.r <= 5 then
+                    local k = math.floor(d.turn - turn + 0.5)
+                    if s and s ~= k then return false end
+                    s = k
+                end
+            end
+        end
         return s
     end
-    function GT.twPut(m, w, h, ps, prev)   -- ordinary ground (no floor)
+    function GT.twPut(m, w, h, ps, prev, z)   -- ordinary ground (no floor), or a tower's platform (v263)
         for _, p in ipairs(ps) do
-            local id = GT.linePoint(m, p[1], p[2], nil, w, h, prev)
+            local id = GT.linePoint(m, p[1], p[2], z, w, h, prev)
             if id then GT.twIds[id] = true; if prev then GT.twLink(m, w, h, prev, id, 4) end; prev = id end
         end
         return prev
@@ -8256,6 +8530,7 @@ do
     -- a pass is over. went: the breadcrumb outside, nil when it ended inside (a flight, a /reload, logging out)
     function GT.twFinish(S, went)
         local m, w, h, t = S.m, S.w, S.h, S.t
+        local TAU = 2 * math.pi
         local parts, cur = {}, {}
         for _, p in ipairs(S.ps) do
             local fell = p[3] and p[3].real
@@ -8264,67 +8539,249 @@ do
         end
         if #cur > 0 then parts[#parts + 1] = cur end
         local isNew = #t.doors == 0 and t.ok == 0
-        local lastId, learned, flat
+        local learned, flat, lastId = false, false, nil
+        -- v263 (user, 2026-12-21, after falls had given a whole climb and the flight master a wrong floor): a step is kept only where its floor is certain: counted from
+        -- someone you saw up close or a known door, and backwards from the door you left by. What lies between two sure points that do not agree is not learned.
+        local function lay(q, prev, g, first0)
+            local first, pz
+            local lo, hi; if t.ok >= 3 then lo, hi = GT.twEnds(S) end
+            for _, p in ipairs(q) do
+                -- v263 walking round the ground room (or the top) turns you past the last floor: those steps are no ramp and are not learned as one
+                if p.z and not (lo and hi and (p.z < lo - 1.2 or p.z > hi + 1.2)) then
+                    if pz and math.abs(p.z - pz) > 3 then prev = nil end   -- one step is never a floor
+                    pz = p.z
+                    local id = GT.linePoint(m, p[1], p[2], p.z, w, h, prev)
+                    if id then GT.twIds[id] = true; if prev then GT.twLink(m, w, h, prev, id, 4) end; first = first or id; prev = id; learned = true end
+                else prev, pz = nil, nil end
+            end
+            if g and prev and q[#q].z then GT.twLink(m, w, h, prev, g, 4) end
+            return first, q[#q].z and prev or nil
+        end
         for i, q in ipairs(parts) do
+            local c, g = i == 1 and S.came or nil, i == #parts and went or nil
             local tn, a = {}, nil
             for k, p in ipairs(q) do
                 local b = math.atan2(p[2] - t.y, p[1] - t.x)
-                tn[k] = a and tn[k - 1] + GT.twArc(a, b) / (2 * math.pi) or b / (2 * math.pi); a = b
+                tn[k] = a and tn[k - 1] + GT.twArc(a, b) / TAU or b / TAU; a = b
             end
             local A, B = q[1], q[#q]
-            local c, g = i == 1 and S.came or nil, i == #parts and went or nil
-            local s1 = c and GT.twDoor(t, m, w, h, A[1], A[2], tn[1], c)
-            local s2 = g and GT.twDoor(t, m, w, h, B[1], B[2], tn[#q], g)
-            if isNew and i == 1 and c and g and GT.twDist(A[1], A[2], B[1], B[2]) <= 4 and math.abs(tn[1] - tn[#q]) > 0.5 then flat = true break end
-            if s1 and s2 and s1 ~= s2 then flat = true break end
-            local s = s1 or s2 or (i == 1 and S.known) or (isNew and i == 1 and 0) or nil
-            if s then
-                local prev, first = c, nil
-                for k, p in ipairs(q) do
-                    local id = GT.linePoint(m, p[1], p[2], 10 * (tn[k] + s), w, h, prev)
-                    if id then GT.twIds[id] = true; if prev then GT.twLink(m, w, h, prev, id, 4) end; first = first or id; prev = id end
+            if isNew and i == 1 then
+                if c and g and GT.twDist(A[1], A[2], B[1], B[2]) <= 4 and math.abs(tn[1] - tn[#q]) > 0.5 then flat = true break end
+                for k, p in ipairs(q) do p.z = 10 * tn[k] end
+            end
+            local s2 = g and not isNew and GT.twDoor(t, m, w, h, B[1], B[2], tn[#q], g)
+            if s2 then
+                local zz = 10 * (tn[#q] + s2)
+                if not B.z or math.abs(B.z - zz) >= 4 then   -- the door you left by is sure: counted back from it, to the last sure point, a fall, or the middle of the tower
+                    for k = #q, 1, -1 do
+                        local p = q[k]
+                        if p.sure or (p.z and math.abs(p.z - 10 * (tn[k] + s2)) < 2) then break end
+                        if GT.twDist(p[1], p[2], t.x, t.y) < 0.3 * t.r then for j = k, 1, -1 do if q[j].sure then break end; q[j].z = nil end break end
+                        p.z = 10 * (tn[k] + s2)
+                    end
                 end
-                if g then GT.twLink(m, w, h, prev, g, 4) end
-                if lastId and first then GT.twLink(m, w, h, lastId, first, 15, true) end   -- the jump: a way down only
-                lastId = prev; learned = true
-                if c and s1 == nil then t.doors[#t.doors + 1] = { x = A[1], y = A[2], turn = tn[1] + s } end
-                if g and s2 == nil then t.doors[#t.doors + 1] = { x = B[1], y = B[2], turn = tn[#q] + s } end
-            else lastId = nil end
+            end
+            local prev = c and A.z and c or nil
+            local first, last = lay(q, prev, g)
+            if lastId and first and A.z then GT.twLink(m, w, h, lastId, first, 15, true) end   -- the jump: a way down only
+            lastId = last
+            local function door(p, k)
+                for _, d in ipairs(t.doors) do if GT.twDist(d.x, d.y, p[1], p[2]) <= 4 and math.abs(10 * d.turn - p.z) < 4 then return end end
+                t.doors[#t.doors + 1] = { x = p[1], y = p[2], turn = p.z / 10 }
+            end
+            if c and A.z then door(A) end
+            if g and B.z then door(B) end
         end
-        if learned then t.ok = t.ok + 1 end
+        t.many = nil
+        if learned and not flat and not S.clash then t.ok = t.ok + 1 end
         if flat then
             for _, q in ipairs(S.places) do q.z = nil end
-            if #parts == 1 then t.bad = t.bad + 1 end
-            if isNew or (t.bad >= 2 and t.bad >= t.ok) then GT.twDrop(m, w, h, t); GT.twPut(m, w, h, S.ps, S.came) end
-        elseif isNew and not learned then GT.twDrop(m, w, h, t) end
+            GT.twDrop(m, w, h, t); GT.twPut(m, w, h, S.ps, S.came)
+        elseif isNew and not learned then GT.twDrop(m, w, h, t)
+        end
+        -- a ring once walked round and since only passed straight through (a bonfire): its two doors disagree with the plain walk between them
+        if not flat and not t.base and S.clash then
+            t.bad = t.bad + 1
+            if t.bad >= 2 and t.ok < 3 and GT.twSpan(m, w, h, t) < 1.9 then GT.twDrop(m, w, h, t); S.said = "not a tower" end
+        end
         GT.lver[m] = (GT.lver[m] or 0) + 1; GT.mixDirty = true
-        S.said = flat and "flat" or learned and "learned" or "not sure"
+        S.said = S.said or (flat and "flat" or learned and "learned" or "not sure")
         GT.twLast = S.said   -- for checking it works
     end
+    function GT.twSpan(m, w, h, t)   -- how many turns of ramp are known in a tower
+        local lo, hi
+        for _, q in pairs(m.p) do if q[4] and GT.twDist(q[1] * w, q[2] * h, t.x, t.y) <= t.r + 1 then lo = math.min(lo or q[4], q[4]); hi = math.max(hi or q[4], q[4]) end end
+        return lo and (hi - lo) / 10 or 0
+    end
     function GT.twBegin(m, map, w, h, t, came) local S = { m = m, map = map, w = w, h = h, t = t, ps = {}, came = came, places = {} }; GT.twS = S; return S end
+    -- v263 the foot of the ramp can lie inside the tower (Orgrimmar's flight tower: 5 yards in). Come in on foot over the ground, you are on the ground floor until you reach
+    -- it, and there the ramp begins. (Only a tower with a known platform: its other doors are up there)
+    function GT.twFoot(S, X, Y, far)
+        if type(S.t.deck) ~= "table" then return nil end
+        for _, d in ipairs(S.t.doors) do if math.abs(10 * d.turn - S.t.deck.z) >= 12 and GT.twDist(X, Y, d.x, d.y) <= far then return d end end
+    end
     function GT.twAdd(S, X, Y, F)
         local p = { X, Y, F }
-        if S.cut then p.cut = true; S.cut = nil end
+        if S.cut then p.cut = true; S.cut = nil; S.way = nil end
         local b = math.atan2(Y - S.t.y, X - S.t.x)
-        S.turn = S.turn and S.turn + GT.twArc(S.ang, b) / (2 * math.pi) or b / (2 * math.pi); S.ang = b
+        local r = GT.twDist(X, Y, S.t.x, S.t.y)
+        local L = S.lp
+        local step = L and GT.twDist(L[1], L[2], X, Y) or 0
+        S.turn = S.turn and S.turn + GT.twArc(S.ang, b) / (2 * math.pi) or b / (2 * math.pi)
+        -- v263 the second opinion (user: "can you tell just by steps taken how many steps between floors"; "even if not exact, it will be close"): the yards walked round the
+        -- tower. Crossing its middle turns you half round in a few steps: those turns are no ramp, and the count is not sure again until a door or someone you see
+        S.ang = b; S.lp = p
+        GT.twFollow(S, X, Y)
+        -- (a learned way of its own goes through there, like the narrow foot of Orgrimmar's ramp: then you are followed along it)
+        if S.shift and L and not F and r < 0.22 * S.t.r and S.t.ok >= 1 and not S.cr then S.mid = true end
+        if S.mid and r > 0.45 * S.t.r then
+            S.mid = nil
+            S.shift = nil; S.cr = nil   -- which side of the middle you came round is anyone's guess
+        end
+        if S.shift and not S.mid and S.t.ok >= 1 then
+            -- nobody is above the flight master or below the lowest door (user: "flight masters if on a tower are always at the top"): walking round the top or the bottom
+            -- floor turns you, but the floor stays
+            local lo, hi = GT.twEnds(S)
+            if lo then
+                local z, fl = 10 * (S.turn + S.shift), 4.5
+                while hi and z > hi + fl do S.shift = S.shift - 1; z = z - 10; S.cr = nil end
+                while z < lo - fl do S.shift = S.shift + 1; z = z + 10; S.cr = nil end
+                if hi and z > hi + fl then S.shift = nil end
+            end
+            -- counted as on the ramp, but for 6 yards not on the ramp's own path (circling the ground floor): not sure any more
+            S.off = S.cr and 0 or (S.off or 0) + step
+            if S.off > 6 and S.t.ok >= 2 then S.shift = nil; S.off = 0 end
+            -- the yards for each turn, against the ramp's own (user: "can you tell just by steps taken"): a circle on the floor inside the ramp is much shorter
+            local yt = S.shift and L and not S.cr and GT.twYards(S)
+            if yt then   -- over the last 26 yards
+                local yd, tt, lx, ly, la = 0, 0, X, Y, b
+                for k = #S.ps, math.max(1, #S.ps - 40), -1 do
+                    local q = S.ps[k]
+                    if q ~= p then
+                        local a = math.atan2(q[2] - S.t.y, q[1] - S.t.x)
+                        yd = yd + GT.twDist(q[1], q[2], lx, ly); tt = tt + GT.twArc(a, la) / (2 * math.pi)
+                        if q.sure or q.cut or yd > 26 then break end
+                        lx, ly, la = q[1], q[2], a
+                    end
+                end
+                if yd > 12 and math.abs(tt) > yd / (0.62 * yt) then S.shift = nil; S.cr = nil end
+            end
+        end
+        if F then S.ground = nil end
+        if S.ground and not S.shift then
+            local d = GT.twFoot(S, X, Y, 2.5)
+            if d then
+                local e = d.turn - S.turn; local r = math.floor(e + 0.5)
+                if math.abs(e - r) < 0.35 then S.shift = r; S.known = r; S.ground = nil; S.mid = nil; S.cr = nil; p.sure = true; p.cut = true end
+            end
+        end
+        if S.shift and not S.mid then p.z = 10 * (S.turn + S.shift) end
+        p.turn = S.turn
         return p
+    end
+    function GT.twYards(S)   -- yards of ramp for one turn, from its own breadcrumbs (worked out once a pass)
+        if S.yt == nil then
+            S.yt = false
+            local len, dz = 0, 0
+            for i, q in pairs(S.m.p) do if q[4] and GT.twDist(q[1] * S.w, q[2] * S.h, S.t.x, S.t.y) <= S.t.r + 1 then
+                for j in pairs(S.m.e[i] or {}) do local r = S.m.p[j]; if r and r[4] and i < j and not (S.m.drop and (S.m.drop[i .. ">" .. j] or S.m.drop[j .. ">" .. i])) then
+                    len = len + GT.twDist(q[1] * S.w, q[2] * S.h, r[1] * S.w, r[2] * S.h); dz = dz + math.abs(q[4] - r[4])
+                end end
+            end end
+            if dz > 5 then S.yt = 10 * len / dz end
+        end
+        return S.yt or nil
+    end
+    function GT.twEnds(S)   -- the lowest and highest floor of a tower: its doors, and the flight master when he is past all of them
+        local t = S.t
+        if #t.doors == 0 then return nil end
+        local lo, hi
+        for _, d in ipairs(t.doors) do local z = 10 * d.turn; lo = math.min(lo or z, z); hi = math.max(hi or z, z) end
+        local fz
+        for _, sp in ipairs(GT.twSpots()) do for _, q in ipairs(sp[S.map] and sp[S.map]["Flight Master"] or {}) do
+            if not fz and type(q) == "table" and q.z and GT.twDist(q[1] * S.w, q[2] * S.h, t.x, t.y) <= t.r + 1 then fz = q.z end
+        end end
+        if not fz then return nil end   -- the top is not known: no limits
+        local e = { math.min(lo, fz), math.max(hi, fz) }
+        return e[1], e[2]
+    end
+    -- v263 SOMEONE YOU SEE BEATS EVERYTHING (user: "VCF just needs to be agile enough to say, hey I just saw this npc so you are here"): an NPC who stays put and whose floor
+    -- is known, within about 10 yards of you. z: that floor. Steps since the last sure point that do not fit are not kept; when nothing was known, they are counted back
+    function GT.twSee(z)
+        local D = GT.dk   -- v263 someone who stands on the platform
+        if z and D and D.z == "?" and not GT.twS then for _, t in ipairs(D.m.tw or {}) do if type(t.deck) == "table" and math.abs(t.deck.z - z) < 1 then D.z = t.deck.z end end end
+        local S = GT.twS
+        if not S or not z or not S.turn then return end
+        local k = math.floor(z / 10 - S.turn + 0.5)
+        local now = S.shift and 10 * (S.turn + S.shift)
+        if now and math.abs(now - z) < 6 then if S.lp then S.lp.sure = true end return end
+        S.shift = k; S.mid = nil; S.cr = nil
+        for i = #S.ps, 1, -1 do
+            local p = S.ps[i]
+            if p.sure or p.cut or (p[3] and p[3].real) then break end
+            if now then p.z = nil else
+                if GT.twDist(p[1], p[2], S.t.x, S.t.y) < 0.3 * S.t.r then break end
+                p.z = 10 * (p.turn + k)
+            end
+        end
+        if S.lp then S.lp.z = 10 * (S.lp.turn + k); S.lp.sure = true end
+        GT.lver[S.m] = (GT.lver[S.m] or 0) + 1
+    end
+    -- v260 on a ramp that is known, you are followed along its own breadcrumbs, link by link: crossing the middle of the bottom floor on the other side than the
+    -- one who learned it would else count one turn too many or too few
+    function GT.twFollow(S, X, Y)
+        local m, w, h = S.m, S.w, S.h
+        if not S.shift then S.cr = nil return end
+        local z = 10 * (S.turn + S.shift)
+        local best, bd
+        if S.cr and m.p[S.cr] then
+            local far, q, i = { [S.cr] = 0 }, { S.cr }, 1
+            while q[i] do
+                local u = q[i]; i = i + 1
+                local a = m.p[u]
+                if a[4] then local d = GT.twDist(a[1] * w, a[2] * h, X, Y); if d <= 2.2 and (not bd or d < bd) then best, bd = u, d end end
+                for j in pairs(m.e[u] or {}) do
+                    local b = m.p[j]
+                    if b and b[4] and a[4] and math.abs(b[4] - a[4]) <= 3 and not far[j] and not (m.drop and m.drop[u .. ">" .. j]) then
+                        local d = far[u] + GT.twDist(a[1] * w, a[2] * h, b[1] * w, b[2] * h)
+                        if d <= 7 then far[j] = d; q[#q + 1] = j end
+                    end
+                end
+            end
+        end
+        if not best then
+            local ix = GT.lineIndex(m, w, h)
+            local bx, by = math.floor(X / 2), math.floor(Y / 2)
+            for ax = bx - 1, bx + 1 do for ay = by - 1, by + 1 do for i in pairs(ix[ax .. ":" .. ay] or {}) do
+                local q = m.p[i]
+                if q and q[4] and math.abs(q[4] - z) < 3 then local d = GT.twDist(q[1] * w, q[2] * h, X, Y); if d <= 2 and (not bd or d < bd) then best, bd = i, d end end
+            end end end
+        end
+        S.cr = best
+        if best then
+            -- the same side of the tower: the whole turns come from the breadcrumb (near the middle the side means nothing)
+            if GT.twDist(X, Y, S.t.x, S.t.y) >= 3 then S.shift = math.floor(m.p[best][4] / 10 - S.turn + 0.5) end
+        end
     end
     function GT.twSettle(S, X, Y, x, y)   -- which floor you come in on, when it can be told at once
         local t = S.t
-        if S.came then S.shift = GT.twDoor(t, S.m, S.w, S.h, X, Y, S.turn, S.came) or nil
+        if S.came then
+            S.shift = GT.twDoor(t, S.m, S.w, S.h, X, Y, S.turn, S.came) or nil
+            if S.shift and S.lp then S.lp.z = 10 * (S.turn + S.shift); S.lp.sure = true end
         else
             local z
             local o = GT.ownDb and GT.ownDb()
             local k = o and o.twSpot
             if type(k) == "table" and k.map == S.map and GT.twDist(k.x, k.y, X, Y) <= 3 then z = k.z   -- after a /reload or logging in, where you logged out
             elseif GT.twTaxi and GetTime() - GT.twTaxi < 5 then   -- you just landed: the flight master's floor
-                local sp = ZenVCIExportDB._goto.spots
-                for _, q in ipairs(type(sp) == "table" and sp[S.map] and sp[S.map]["Flight Master"] or {}) do
-                    if type(q) == "table" and q.z and GT.twDist(q[1] * S.w, q[2] * S.h, X, Y) <= 10 then z = q.z end
+                for _, sp in ipairs(GT.twSpots()) do
+                    for _, q in ipairs(sp[S.map] and sp[S.map]["Flight Master"] or {}) do
+                        if not z and type(q) == "table" and type(q[1]) == "number" and GT.twDist(q[1] * S.w, q[2] * S.h, X, Y) <= 10 then z = q.z or GT.placeZ(S.map, q[1], q[2]) end
+                    end
                 end
             end
             if o then o.twSpot = nil end
-            if z then local d = z / 10 - S.turn; local r = math.floor(d + 0.5); if math.abs(d - r) < 0.35 then S.shift = r; S.known = r end end
+            if z then local d = z / 10 - S.turn; local r = math.floor(d + 0.5); if math.abs(d - r) < 0.35 then S.shift = r; S.known = r; if S.lp then S.lp.z = 10 * (S.turn + r); S.lp.sure = true end end end
         end
     end
     -- one breadcrumb of the walk, before it is written: true when it belongs to a tower and is held back
@@ -8333,8 +8790,14 @@ do
         if S and S.m ~= m then GT.twEnd(); S = nil end
         local t = GT.twAt(m, X, Y)
         if S then
-            if t == S.t then
-                if S.out then   -- past the edge and straight back: the ramp is wider here, the tower grows
+            -- v263 a tower known well does not grow for good: out of a door and straight back in is no wider ramp (Thunder Bluff grew from 10 to 14 yards in one evening, and the
+            -- line at its lowest door then led a few steps back in). It is only wider for the climb you are on
+            if t == S.t or (S.wide and GT.twDist(X, Y, S.t.x, S.t.y) <= S.wide) then
+                t = S.t
+                if S.out and t.ok >= 3 then
+                    for _, p in ipairs(S.out) do S.ps[#S.ps + 1] = p; S.wide = math.min(t.r + 5, math.max(S.wide or t.r, GT.twDist(p[1], p[2], t.x, t.y) + 0.5)) end
+                    S.out = nil
+                elseif S.out then   -- past the edge and straight back: the ramp is wider here, the tower grows
                     for _, p in ipairs(S.out) do S.ps[#S.ps + 1] = p; t.r = math.min(20, math.max(t.r, GT.twDist(p[1], p[2], t.x, t.y) + 0.5)) end
                     S.out = nil
                 end
@@ -8351,17 +8814,38 @@ do
             return true
         end
         if not t then return false end
+        local dk = GT.dk
         S = GT.twBegin(m, map, w, h, t, L.pid[tb])
         S.ps[1] = GT.twAdd(S, X, Y, F)
         GT.twSettle(S, X, Y, x, y)
+        S.ground = S.came and not S.shift and type(t.deck) == "table" and dk and dk.m == m and dk.z == false or nil
+        if S.ground then S.came = nil end   -- v263 in over the ground room: that side is no door either
         L.pid[tb] = nil; L.tr = nil
         return true
     end
     function GT.twLeave(S)   -- out: the path outside goes down first, so it can tell which floor this way out is on
-        local first = GT.linePoint(S.m, S.out[1][1], S.out[1][2], nil, S.w, S.h, nil)
+        local dz
+        if type(S.t.deck) == "table" then   -- v263 which of the two you walked out on
+            local q = S.ps[#S.ps]
+            local z = q and q.z
+            if not z then GT.dk = { m = S.m, map = S.map, z = "?" }; GT.twS = nil; GT.twFinish(S, nil) return nil end
+            dz = math.abs(z - S.t.deck.z) < 12 and S.t.deck.z or nil
+            if not dz and not GT.twFoot(S, q[1], q[2], 4) then   -- v263 left over the side: the ground outside is learned, not joined to the ramp
+                GT.dk = { m = S.m, map = S.map, z = false }
+                local out = S.out; GT.twS = nil; S.out = nil; GT.twFinish(S, nil)
+                return GT.twPut(S.m, S.w, S.h, out, nil, nil)
+            end
+            GT.dk = { m = S.m, map = S.map, z = dz or false }
+        end
+        local first = GT.linePoint(S.m, S.out[1][1], S.out[1][2], dz, S.w, S.h, nil)
         local rest = {}; for i = 2, #S.out do rest[#rest + 1] = S.out[i] end
         if first then GT.twIds[first] = true end
-        local last = GT.twPut(S.m, S.w, S.h, rest, first)
+        local last = GT.twPut(S.m, S.w, S.h, rest, first, dz)
+        local L0 = S.ps[#S.ps]
+        if first and L0 and L0.z and S.came and #S.ps > 1 and S.ps[1].z then
+            local d0 = GT.twDoor(S.t, S.m, S.w, S.h, L0[1], L0[2], L0.z / 10, first)
+            if d0 and d0 ~= 0 then S.clash = true end
+        end
         GT.twS = nil
         GT.twFinish(S, first)
         return last
@@ -8390,24 +8874,118 @@ do
             local o = GT.ownDb and GT.ownDb(); local p = S.ps[#S.ps]
             if o and p then o.twSpot = { map = S.map, x = p[1], y = p[2], z = 10 * (S.turn + S.shift) } end
         end
+        if S.watch then GT.twS = nil return end   -- v261 only watched
         if S.out then GT.twLeave(S) else GT.twS = nil; GT.twFinish(S, nil) end
         local o = GT.ownDb and GT.ownDb(); if o then GT.twMarkSeen(o, S.map) end
     end
+    -- v263 (user, 2026-12-21, the zeppelin tower outside Orgrimmar): a platform wider than its tower lies right over the ground. t.deck = { z floor, r yards from the
+    -- tower's middle }: out there you are on the platform or on the ground under it, never both, and the two never join. GT.dk = { m, map, z }: z a number (on the
+    -- platform), false (on the ground) or "?" (just logged in there: nothing is learned until it is known)
+    function GT.deckNear(m, X, Y) for _, t in ipairs(type(m) == "table" and m.tw or {}) do if type(t.deck) == "table" and GT.twDist(X, Y, t.x, t.y) <= t.deck.r then return t end end end
+    function GT.deckAt(m, map, X, Y)
+        local t, D = GT.deckNear(m, X, Y), GT.dk
+        local rode = GT.rode; GT.rode = nil
+        if not t then GT.dk = { m = m, map = map, out = true, z = false } return nil end
+        if not D or D.m ~= m then GT.dk = { m = m, map = map, z = rode and t.deck.z or "?" }   -- off a zeppelin: on its platform
+        elseif D.out then GT.dk = { m = m, map = map, z = false } end   -- walked in over the ground
+        if GT.dk.z == "?" then   -- v263 after a reload: steps of only one of the two close by say which it is
+            local w, h = GT.size(map)
+            local up, dn = 99, 99
+            local bl = GT.mixOn() and type(ZENVCI_GOTO_BASE) == "table" and type(ZENVCI_GOTO_BASE.lines) == "table" and ZENVCI_GOTO_BASE.lines[map] or nil
+            for _, m1 in ipairs({ m, bl }) do
+                for _, i in ipairs(GT.around(m1, w, h, X, Y, 4)) do local q = m1.p[i]; local d = GT.twDist(q[1] * w, q[2] * h, X, Y); if q[4] then up = math.min(up, d) else dn = math.min(dn, d) end end
+            end
+            if up <= 1.5 and dn > 4 then GT.dk.z = t.deck.z elseif dn <= 1.5 and up > 4 then GT.dk.z = false end
+        end
+        return GT.dk.z or nil
+    end
+    function GT.around(m, w, h, X, Y, r)   -- the breadcrumbs within r yards
+        local out, ix = {}, GT.lineIndex(m, w, h)
+        local bx, by, n = math.floor(X / 2), math.floor(Y / 2), math.ceil(r / 2)
+        for ax = bx - n, bx + n do for ay = by - n, by + n do for i in pairs(ix[ax .. ":" .. ay] or {}) do
+            local q = m.p[i]; if q and GT.twDist(q[1] * w, q[2] * h, X, Y) <= r then out[#out + 1] = i end
+        end end end
+        return out
+    end
+    function GT.under(map, x, y, tz)   -- v263 the place is up on a tower's platform, and you are not known to be up there: under it you have not arrived
+        local D = GT.dk
+        if not (tz and D and D.map == map) or GT.floorZ(map, x, y) then return false end
+        local w, h = GT.size(map)
+        local t = GT.deckNear(D.m, x * w, y * h)
+        return t ~= nil and math.abs(tz - t.deck.z) < 12
+    end
+    function GT.dkOn(map, x, y)   -- on a platform now: its floor
+        local D = GT.dk
+        local S = GT.twS
+        if S and S.out and S.map == map and type(S.t.deck) == "table" then   -- v263 a step or two out on the platform already
+            local q = S.ps[#S.ps]
+            if q and q.z and math.abs(q.z - S.t.deck.z) < 12 and GT.twDist(x * S.w, y * S.h, S.t.x, S.t.y) > S.t.r + 0.5 then return S.t.deck.z end
+        end
+        if not (D and D.map == map and type(D.z) == "number") or S then return nil end
+        local w, h = GT.size(map)
+        return GT.deckNear(D.m, x * w, y * h) and D.z or nil
+    end
     function GT.floorZ(map, x, y)   -- the floor you are on: a number, false (in a tower, floor not known) or nil (not in a tower)
         local S = GT.twS
-        if not S or S.map ~= map then return nil end
-        if S.out and GT.twDist(x * S.w, y * S.h, S.t.x, S.t.y) > S.t.r + 0.5 then return nil end   -- past its edge: ordinary ground
+        if not S or S.map ~= map then return GT.dkOn(map, x, y) end
+        if S.out and GT.twDist(x * S.w, y * S.h, S.t.x, S.t.y) > S.t.r + 0.5 then return GT.dkOn(map, x, y) end   -- past its edge: ordinary ground, or its platform
         if not S.shift then return false end
         local b = math.atan2(y * S.h - S.t.y, x * S.w - S.t.x)
         return 10 * (S.turn + GT.twArc(S.ang, b) / (2 * math.pi) + S.shift)
     end
-    function GT.placeZ(map, x, y)   -- the floor of a place in a tower, when it was learned
+    function GT.twSpots()   -- the places that can have a floor: the player's own first, then the shipped ones
+        local out = {}
         local d = type(ZenVCIExportDB) == "table" and ZenVCIExportDB._goto
-        if type(d) ~= "table" then return nil end
-        for _, l in pairs(type(d.spots) == "table" and d.spots[map] or {}) do
-            if type(l) == "table" then for _, q in ipairs(l) do if type(q) == "table" and q.z and math.abs(q[1] - x) < 1e-6 and math.abs(q[2] - y) < 1e-6 then return q.z end end end
+        if type(d) == "table" and type(d.spots) == "table" then out[1] = d.spots end
+        if type(ZENVCI_GOTO_BASE) == "table" and type(ZENVCI_GOTO_BASE.spots) == "table" and (GT.noLearn() or GT.mixOn()) then out[#out + 1] = ZENVCI_GOTO_BASE.spots end
+        return out
+    end
+    -- v261 are you on another floor than the place? Past the place on the side away from every door there is only its own floor walked round (a top platform)
+    function GT.twOther(fz, tz)
+        if not (fz and tz) or math.abs(fz - tz) < 4 then return false end
+        local S = GT.twS
+        if not S or #S.t.doors == 0 then return true end
+        for _, d in ipairs(S.t.doors) do if (10 * d.turn - tz) * (fz - tz) >= 0 then return true end end
+        return false
+    end
+    function GT.placeZ(map, x, y, who)   -- the floor of a place in a tower, when it was learned. who: the NPC there (v263)
+        if who then
+            local w, h = GT.size(map)
+            for _, sp in ipairs(GT.twSpots()) do for _, l in pairs(sp[map] or {}) do if type(l) == "table" then for _, q in ipairs(l) do
+                if type(q) == "table" and q.z and q.who == who and GT.twDist(q[1] * w, q[2] * h, x * w, y * h) <= 15 then return q.z end
+            end end end end
+            return nil
         end
-        for _, q in pairs(type(d.npcs) == "table" and d.npcs[map] or {}) do if type(q) == "table" and q.z and type(q[1]) == "number" and math.abs(q[1] - x) < 1e-6 and math.abs(q[2] - y) < 1e-6 then return q.z end end
+        local same = function(q) return type(q) == "table" and type(q[1]) == "number" and math.abs(q[1] - x) < 1e-5 and math.abs(q[2] - y) < 1e-5 end
+        local d = type(ZenVCIExportDB) == "table" and ZenVCIExportDB._goto
+        for _, q in pairs(type(d) == "table" and type(d.npcs) == "table" and d.npcs[map] or {}) do if same(q) and q.z then return q.z end end
+        local name
+        for _, sp in ipairs(GT.twSpots()) do
+            for n, l in pairs(sp[map] or {}) do
+                if type(l) == "table" then for _, q in ipairs(l) do if same(q) then if q.z then return q.z end; name = n end end end
+            end
+        end
+        if not name then return nil end
+        local w, h = GT.size(map)   -- v261 the same place, known without its floor: the floor it has in the other map
+        for _, sp in ipairs(GT.twSpots()) do
+            for _, q in ipairs(sp[map] and sp[map][name] or {}) do if type(q) == "table" and q.z and GT.twDist(q[1] * w, q[2] * h, x * w, y * h) <= 12 then return q.z end end
+        end
+        -- v263 (user: "unless based on the ground, flight masters if on a tower are always at the top"): not seen yet since the tower was learned: the floor near him that is
+        -- furthest from every door, when it is most of a turn away from the lowest one
+        if name == "Flight Master" then
+            local m = type(d) == "table" and type(d.lines) == "table" and d.lines[map]
+            local t
+            for _, o in ipairs(m and m.tw or {}) do if GT.twDist(o.x, o.y, x * w, y * h) <= o.r + 4 then t = o end end   -- (his ledge can stick out a little)
+            if t and #t.doors > 0 then
+                local best, far
+                for _, q in pairs(m.p) do if q[4] and GT.twDist(q[1] * w, q[2] * h, x * w, y * h) <= 6 then
+                    local n
+                    for _, e in ipairs(t.doors) do local c = math.abs(q[4] - 10 * e.turn); n = math.min(n or c, c) end
+                    if not far or n > far then best, far = q[4], n end
+                end end
+                if far and far > 7 then return best end
+            end
+        end
     end
     -- v322 (user, 2026-12-10, after the pros and cons): old lines are NOT deleted. A cleanup was built and tested: it cut through the maze wall (the
     -- game gives add-ons no walls, so an old sloppy line and a corridor behind a thin wall look the same). Settled paths (walked 3 times) cost half of
@@ -8506,7 +9084,7 @@ do
         local fz = GT.floorZ(c.id, x, y) or nil   -- v260 the floor of a tower, when it is known
         for _, q in ipairs(l) do
             local w, h = GT.size(c.id)
-            if math.sqrt(((q[1] - x) * w) ^ 2 + ((q[2] - y) * h) ^ 2) < 15 then q[1], q[2] = x, y; q.z = fz or q.z; GT.twNote(q); q.sub = sub or q.sub; q.who = who or q.who; q.own = own or q.own; if q.own then q.loc = GT.locText(c, x, y, q.sub) end; s[c.id][name] = l; return end   -- the same one: the newest spot
+            if math.sqrt(((q[1] - x) * w) ^ 2 + ((q[2] - y) * h) ^ 2) < 15 then q[1], q[2] = x, y; if q.z then GT.twSee(q.z) else q.z = fz; GT.twNote(q) end; q.sub = sub or q.sub; q.who = who or q.who; q.own = own or q.own; if q.own then q.loc = GT.locText(c, x, y, q.sub) end; s[c.id][name] = l; return end   -- the same one: the newest spot
         end
         if #l >= 50 then table.remove(l, 1) end   -- v305 (was 5: a zone with more mailboxes than that forgot the oldest)
         l[#l + 1] = { x, y, sub = sub, who = who, own = own or nil, loc = own and GT.locText(c, x, y, sub) or nil, z = fz }; GT.twNote(l[#l]); s[c.id][name] = l   -- v247 loc: the zone and map coordinates of your own mark
@@ -8539,7 +9117,86 @@ do
             GT.learnPlace(TITLE[t2] or t2)
         end)
     end)
-    -- v242 (from VCF 315, user 2026-12-09: "plot them on the minimap as they get learned"): DUNGEONS. The entrance is where you stood outside just before the
+    -- v263 GUARDS (user, 2026-12-21: "if the Grunts ... give a help to direct player to it, the pathing needs to have a path to it"): ask any city guard the way and the
+    -- game puts a mark on the map. GO TO leads there at once, and the place is kept (unless a place is known there already).
+    -- v263 rule 3 (see THE RULE FOR LEADING above GT.setGoal): the mark comes in the coordinates of the map it was asked for; the place may be on the next one.
+    function GT.onMap(from, x, y, to)   -- the same spot in another map's coordinates, or nil
+        if from == to then return x, y end
+        local p, a, b2, c2 = GT.wpos(from, x, y), GT.wpos(to, 0, 0), GT.wpos(to, 1, 0), GT.wpos(to, 0, 1)
+        if not (p and a and b2 and c2) or p.c ~= a.c then return nil end
+        local ux, uy, vx, vy = b2.x - a.x, b2.y - a.y, c2.x - a.x, c2.y - a.y
+        local det = ux * vy - uy * vx; if math.abs(det) < 1 then return nil end
+        local qx, qy = p.x - a.x, p.y - a.y
+        local mx, my = (qx * vy - qy * vx) / det, (ux * qy - uy * qx) / det
+        if mx < 0 or mx > 1 or my < 0 or my > 1 then return nil end
+        return mx, my
+    end
+    function GT.markMap(id, x, y)   -- the map this mark belongs to: the one with a walked step nearest to it (30 yards at most), else the one it came on
+        local bi, bx, by, bd = id, x, y, nil
+        local all = { id }; for _, n in ipairs(GT.neighbours(id)) do all[#all + 1] = n end
+        for _, n in ipairs(all) do
+            local mx, my = GT.onMap(id, x, y, n)
+            if mx then
+                local w, h = GT.size(n)
+                local d = GT.stepNear(n, mx * w, my * h, 30)
+                if d and (not bd or d < bd - 1) then bi, bx, by, bd = n, mx, my, d end
+            end
+        end
+        return bi, bx, by
+    end
+    function GT.markPlace(id, name, x, y)   -- a place already known by (part of) the mark's name within 60 yards: its own spot is exact ("Orgrimmar Inn" -> Inn)
+        local w, h = GT.size(id)
+        local best, bl, bd
+        for n, l in pairs((db().spots or {})[id] or {}) do
+            if type(n) == "string" and #n >= 3 and type(l) == "table" and n ~= GT.nameOf(id) and (name:lower():find(n:lower(), 1, true) or name:lower():find(QG.tr(n):lower(), 1, true)) then   -- VCFI: the mark's name is in the game's language
+                local city = false; for _, c in ipairs(CITIES) do if c.name == n then city = true end end
+                for _, q in ipairs(city and {} or l) do
+                    if type(q) == "table" and type(q[1]) == "number" then
+                        local d = GT.twDist(q[1] * w, q[2] * h, x * w, y * h)
+                        if d <= 60 and (not best or #n > bl or (#n == bl and d < bd)) then best, bl, bd = q, #n, d end
+                    end
+                end
+            end
+        end
+        return best
+    end
+    function GT.guardMark(fresh)
+        if GT.off() then return end
+        local c = GT.here()
+        if not (c and C_GossipInfo and C_GossipInfo.GetPoiForUiMapID and C_GossipInfo.GetPoiInfo) then return end
+        local i, on, x, y
+        local all = { c.id }; for _, n in ipairs(GT.neighbours(c.id)) do all[#all + 1] = n end   -- the map you are on first; a mark past its edge is on the next one
+        for _, m in ipairs(all) do
+            local id; pcall(function() id = C_GossipInfo.GetPoiForUiMapID(m) end)
+            local r; if id then pcall(function() r = C_GossipInfo.GetPoiInfo(m, id) end) end
+            if type(r) == "table" and type(r.name) == "string" and r.name ~= "" and type(r.position) == "table" then
+                x, y = r.position.x, r.position.y
+                if not (x and y) and r.position.GetXY then x, y = r.position:GetXY() end
+                if type(x) == "number" and type(y) == "number" and x > 0 and y > 0 and x < 1 and y < 1 then i, on = r, m break end
+            end
+        end
+        if not i then return end
+        local key = i.name .. string.format(":%d:%.4f:%.4f", on, x, y)
+        local now = GetTime()
+        if GT.gmKey == key and (not fresh or now - (GT.gmAt or 0) < 5) then return end   -- an old mark is not a new answer
+        GT.gmKey, GT.gmAt = key, now
+        local id; id, x, y = GT.markMap(on, x, y)
+        local at = GT.markPlace(id, i.name, x, y)
+        if not at and not GT.noLearn() then
+            local w, h = GT.size(id)
+            local near = false
+            for _, l in pairs((sharedDb().spots or {})[id] or {}) do if type(l) == "table" then for _, q in ipairs(l) do
+                if type(q) == "table" and type(q[1]) == "number" and GT.twDist(q[1] * w, q[2] * h, x * w, y * h) < 15 then near = true end
+            end end end
+            if not near then writeAll(function() local s = db().spots or {}; db().spots = s; s[id] = s[id] or {}; if type(s[id][i.name]) ~= "table" then s[id][i.name] = { { x, y } } end end) end
+        end
+        if at then x, y = at[1], at[2] end
+        GT.setGoal({ id = id, name = i.name, city = GT.nameOf(id), x = x, y = y, said = 0, sub = at and at.sub or nil, guard = true }, "the guard marked " .. i.name .. ": path to it")
+    end
+    GT.gmFrame = CreateFrame("Frame")
+    for _, e in ipairs({ "DYNAMIC_GOSSIP_POI_UPDATED", "GOSSIP_CLOSED" }) do pcall(GT.gmFrame.RegisterEvent, GT.gmFrame, e) end
+    GT.gmFrame:SetScript("OnEvent", function(_, e) pcall(GT.guardMark, e == "DYNAMIC_GOSSIP_POI_UPDATED") end)
+    -- v315, user 2026-12-09: "plot them on the minimap as they get learned"): DUNGEONS. The entrance is where you stood outside just before the
     -- dungeon came up; the Way out is the first spot inside; a boss is marked where its fight starts (the game says which boss).
     function GT.noteDungeon()
         local inst, it = false, nil
@@ -8592,8 +9249,17 @@ do
         local k = db()[kind] or {}; db()[kind] = k
         k[c.id] = k[c.id] or {}
         local old = k[c.id][name]
-        k[c.id][name] = { x, y, g = extra and extra.g, guild = extra and extra.guild, cr = extra and extra.cr or (old and old.cr), sub = extra and extra.sub or (old and old.sub), z = GT.floorZ(c.id, x, y) or nil }
-        GT.twNote(k[c.id][name])
+        k[c.id][name] = { x, y, g = extra and extra.g, guild = extra and extra.guild, cr = extra and extra.cr or (old and old.cr), sub = extra and extra.sub or (old and old.sub), z = old and old.z or nil, mv = old and old.mv or nil }
+        -- v263 where an NPC stands: seen more than 15 yards from where it stood before, it walks about (a guard) and says nothing about floors
+        if kind == "npcs" and not (extra and extra.cr) then
+            local e = k[c.id][name]
+            local w0, h0 = GT.size(c.id)
+            if old and type(old[1]) == "number" and GT.twDist(old[1] * w0, old[2] * h0, x * w0, y * h0) > 15 then e.mv = true end
+            if e.mv then e.z = nil
+            elseif e.z then GT.twSee(e.z)
+            elseif GT.writing == sharedDb() or not GT.writing then e.z = GT.floorZ(c.id, x, y) or nil; GT.twNote(e) end
+            if not e.z and not e.mv then local z1 = GT.placeZ(c.id, x, y, name); if z1 then GT.twSee(z1) end end
+        end
         -- v309 (user, 2026-12-09: "Plainstriders. First, what level and what zone? they exist in numerous spots? give yards away options and player picks one";
         -- "knowing they are seen at spot X and Y helps"): a creature keeps up to 10 spots in each zone where you saw it, each with the levels seen there. Sightings
         -- closer than 100 yards are one spot (a herd). The 11th spot replaces the oldest.
@@ -8805,7 +9471,115 @@ do
     -- point that really connects (the one you stand on when it is known, else the nearest within 100 yards). The way is drawn through the exact averaged
     -- points; straight stretches are thinned to their ends (within a quarter yard), every corner is kept exactly.
     -- v302 avoid: the ALL-ON-LAND way (no drop, no swim), offered when the best way has one; the third answer says what the way found has
+    -- v263 THE MOST WALKED PATH (user, 2026-12-21: "the path most traveled is the winner yes and turns need to be kept in if they are on the winning path. ideally you'd find
+    -- the middle line of the paths ... and include the turns where they are and you dont try to skip a turn"). Nobody steps in the same place twice, so eight walks are eight thin
+    -- lines side by side. What counts is how many walks go along the same strip of street the same way (either direction), not how often one thin line was hit. Worked out for a
+    -- map a little each frame; until then the old count of each line is used.
+    GT.st = setmetatable({}, { __mode = "k" })
+    function GT.stripBuild(m, w, h, D)
+        local P, E, T = m.p, m.e, D.T
+        local k = 0
+        for i, nb in pairs(E) do
+            local a = P[i]
+            if a then
+                local xx, xy, yy = 0, 0, 0
+                for j, u in pairs(nb) do
+                    local b = P[j]
+                    if b and not (m.drop and (m.drop[i .. ">" .. j] or m.drop[j .. ">" .. i])) then   -- (a fall is no walk)
+                        local dx, dy = (b[1] - a[1]) * w, (b[2] - a[2]) * h
+                        local L = math.sqrt(dx * dx + dy * dy)
+                        if L > 0.01 then xx = xx + u * dx * dx / L; xy = xy + u * dx * dy / L; yy = yy + u * dy * dy / L end
+                    end
+                end
+                T[i] = { xx / 2, xy / 2, yy / 2 }
+            end
+            k = k + 1; if k % 500 == 0 then coroutine.yield() end
+        end
+        local ix = GT.lineIndex(m, w, h)
+        for i, nb in pairs(E) do
+            local a = P[i]
+            if a then for j in pairs(nb) do
+                local b = P[j]
+                if b and i < j then D.d[i * 131072 + j] = GT.stripAt(m, w, h, D, ix, a, b) end
+            end end
+            k = k + 1; if k % 60 == 0 then coroutine.yield() end
+        end
+        D.ready = true
+        GT.lver[m] = (GT.lver[m] or 0) + 1   -- routes are searched again, now by the strips
+    end
+    function GT.stripAt(m, w, h, D, ix, a, b)   -- how many walks go through here in this direction, the middle of the strip counting most
+        local ax, ay, bx, by = a[1] * w, a[2] * h, b[1] * w, b[2] * h
+        local x, y, dx, dy = (ax + bx) / 2, (ay + by) / 2, bx - ax, by - ay
+        local L = math.sqrt(dx * dx + dy * dy); if L < 0.01 then return 0 end
+        dx, dy = dx / L, dy / L
+        local s, cx, cy, z = 0, math.floor(x / 2), math.floor(y / 2), a[4]
+        for gx = cx - 2, cx + 2 do for gy = cy - 2, cy + 2 do for k in pairs(ix[gx .. ":" .. gy] or {}) do
+            local p, t = m.p[k], D.T[k]
+            if p and t and (z == nil) == (p[4] == nil) and (z == nil or math.abs(z - p[4]) <= 3) then
+                local ex, ey = p[1] * w - x, p[2] * h - y
+                local al, la = ex * dx + ey * dy, -ex * dy + ey * dx
+                if al >= -2 and al <= 2 and la >= -3 and la <= 3 then s = s + (t[1] * dx * dx + 2 * t[2] * dx * dy + t[3] * dy * dy) * math.exp(-la * la / 3.38) end
+            end
+        end end end
+        return s / 4
+    end
+    function GT.strips(m, w, h)   -- the strips of a map: ready, or being worked out
+        local D = GT.st[m]
+        local now = GetTime()
+        if not D or (D.ready and (m.n or 0) > D.n + 400 and now - D.at > 120) then
+            local D2 = { T = {}, d = {}, n = m.n or 0, at = now }
+            D2.co = coroutine.create(function() GT.stripBuild(m, w, h, D2) end)
+            local function go()
+                local ok = coroutine.resume(D2.co)
+                if ok and coroutine.status(D2.co) ~= "dead" then C_Timer.After(0, go) elseif ok then GT.st[m] = D2 end
+            end
+            if not D then GT.st[m] = D2 else D.n = m.n or 0 end   -- (the old ones stay in use until the new ones are there)
+            go()
+            D = GT.st[m]
+        end
+        return D and D.ready and D or nil
+    end
+    -- each point of the way moved sideways to the middle of the walks that go the same way through it (2 yards at most, never along it: a turn stays where it is)
+    function GT.middle(m, w, h, D, chain)
+        local P, ix, X, Y = m.p, GT.lineIndex(m, w, h), {}, {}
+        local n = #chain
+        for i = 1, n do X[i], Y[i] = P[chain[i]][1] * w, P[chain[i]][2] * h end
+        local mx, my, fav = {}, {}, {}
+        for i = 1, n - 1 do local a, b = chain[i], chain[i + 1]; fav[i] = (D.d[math.min(a, b) * 131072 + math.max(a, b)] or 0) >= 4 end   -- (a street walked once or twice has no middle: the walk itself is the line)
+        for i = 1, n do
+            mx[i], my[i] = X[i], Y[i]
+            local z = P[chain[i]][4]
+            if i > 1 and i < n and not z and fav[i - 1] and fav[i] then
+                local a, b = math.max(1, i - 2), math.min(n, i + 2)
+                local dx, dy = X[b] - X[a], Y[b] - Y[a]
+                local L = math.sqrt(dx * dx + dy * dy)
+                if L > 0.3 then
+                    dx, dy = dx / L, dy / L
+                    local s, t, cx, cy = 0, 0, math.floor(X[i] / 2), math.floor(Y[i] / 2)
+                    for gx = cx - 1, cx + 1 do for gy = cy - 1, cy + 1 do for k in pairs(ix[gx .. ":" .. gy] or {}) do
+                        local p, q = P[k], D.T[k]
+                        if p and q and not p[4] then
+                            local ex, ey = p[1] * w - X[i], p[2] * h - Y[i]
+                            local al, la = ex * dx + ey * dy, -ex * dy + ey * dx
+                            if al >= -1 and al <= 1 and la >= -2 and la <= 2 then local v = q[1] * dx * dx + 2 * q[2] * dx * dy + q[3] * dy * dy; s = s + v; t = t + v * la end
+                        end
+                    end end end
+                    if s > 0 then local o = t / s; mx[i], my[i] = X[i] - dy * o, Y[i] + dx * o end
+                end
+            end
+        end
+        local ox, oy = {}, {}
+        for i = 1, n do
+            ox[i], oy[i] = mx[i], my[i]
+            if i > 1 and i < n and fav[i - 1] and fav[i] then
+                local ax, ay, bx, by = mx[i] - mx[i - 1], my[i] - my[i - 1], mx[i + 1] - mx[i], my[i + 1] - my[i]
+                if math.abs(math.deg(math.atan2(ax * by - ay * bx, ax * bx + ay * by))) <= 60 then ox[i], oy[i] = (mx[i - 1] + 2 * mx[i] + mx[i + 1]) / 4, (my[i - 1] + 2 * my[i] + my[i + 1]) / 4 end
+            end
+        end
+        return ox, oy
+    end
     function GT.route(id, px, py, tx, ty, avoid)
+        if not GT.noLearn() and GT.twSeeded[id] == nil then pcall(GT.twSeed, id) end   -- v261
         local w, h = GT.size(id)
         local has = {}
         local m, vis
@@ -8824,11 +9598,12 @@ do
         if m and m.n > 0 then
             local P, E = m.p, m.e
             local PX, PY, TX, TY = px * w, py * h, tx * w, ty * h
+            local SD = GT.strips(m, w, h)
             -- v317 efficient: the search from the place is kept and used again while the lines have not changed (or for 10 seconds while you are learning)
             -- v260 TOWERS: fz the floor you are on (false: in a tower, not known; nil: not in one), tz the place's floor
             local fz, tz = GT.floorZ(id, px, py), GT.placeZ(id, tx, ty)
             local here = fz ~= nil and GT.twAt(m, PX, PY) or nil
-            local key = string.format("%.5f:%.5f:%s", tx, ty, avoid and "1" or "0") .. (vis and ":own" or "") .. (tz and string.format(":%.1f", tz) or "") .. (fz == false and ":lost" or "")
+            local key = string.format("%.5f:%.5f:%s", tx, ty, avoid and "1" or "0") .. (vis and ":own" or "") .. (tz and string.format(":%.1f", tz) or "") 
             local C = GT.rc[m]
             local ver = GT.lver[m] or 0
             local now = GetTime()
@@ -8854,55 +9629,11 @@ do
             local function flat(q)   -- v260 learned before with no floor, inside a tower that is known: costs 20 times
                 if q[4] or not m.tw then return false end
                 local t = GT.twAt(m, q[1] * w, q[2] * h)
-                return t and t.ok > 0 or false
+                if not t or t.ok < 1 then return false end
+                -- v263 two ways out on different floors known: the ramp between them is, and is the way. Only one: the walks from before are still a way through
+                if t.many == nil then t.many = false; for a = 1, #t.doors do for c = a + 1, #t.doors do if math.abs(t.doors[a].turn - t.doors[c].turn) > 0.4 then t.many = true end end end end
+                return t.many and 20 or 3
             end
-            -- v260 (user, 2026-12-21, Druid Trainer to the Bank by the cliff path: "in this scary way"; it should be "down the flightmaster tube or across the bridge
-            -- and then down"): a tower's way out that has no floor yet is still a way through. It is joined to every other way out by one guessed step, each yard
-            -- costing four. Two ways out whose floors are both known are never joined like that: there the ramp is the way. Using such a way once teaches it.
-            local TW = {}
-            local function twWays()
-                if not m.tw or avoid then return end
-                local ix = GT.lineIndex(m, w, h)
-                for _, t in ipairs(m.tw) do if t.ok > 0 then
-                    local outs, seeds = {}, {}
-                    local x0, x1, y0, y1 = math.floor((t.x - t.r - 5) / 2), math.floor((t.x + t.r + 5) / 2), math.floor((t.y - t.r - 5) / 2), math.floor((t.y + t.r + 5) / 2)
-                    for ax = x0, x1 do for ay = y0, y1 do for i in pairs(ix[ax .. ":" .. ay] or {}) do
-                        local q = P[i]
-                        if E[i] and not q[4] and (not vis or vis[i]) and GT.twDist(q[1] * w, q[2] * h, t.x, t.y) > t.r + 0.5 then
-                            local inn, known = false, false
-                            for j in pairs(E[i]) do local r = P[j]; if r then if r[4] then known = true elseif GT.twDist(r[1] * w, r[2] * h, t.x, t.y) <= t.r + 0.5 then inn = true end end end
-                            local X, Y = q[1] * w, q[2] * h
-                            for _, d in ipairs(t.doors) do if math.abs(GT.twArc(math.atan2(d.y - t.y, d.x - t.x), math.atan2(Y - t.y, X - t.x))) * t.r <= 5 then known = true end end   -- the same side of the tower (it may have grown since)
-                            if known then seeds[#seeds + 1] = i end
-                            if inn or known then outs[#outs + 1] = { i, X, Y, known } end
-                        end
-                    end end end
-                    -- a way out joined to a known one by 60 yards of path outside or less needs no guess: walk to that one
-                    local far, st, k = {}, {}, 1
-                    for _, i in ipairs(seeds) do far[i] = 0; st[#st + 1] = i end
-                    while st[k] do
-                        local u = st[k]; k = k + 1
-                        local p0 = P[u]
-                        for j in pairs(E[u] or {}) do
-                            local r = P[j]
-                            if r and not r[4] and GT.twDist(r[1] * w, r[2] * h, t.x, t.y) > t.r + 0.5 then
-                                local d = far[u] + GT.twDist(p0[1] * w, p0[2] * h, r[1] * w, r[2] * h)
-                                if d <= 60 and (not far[j] or d < far[j] - 0.01) then far[j] = d; st[#st + 1] = j end
-                            end
-                        end
-                    end
-                    for _, o in ipairs(outs) do if far[o[1]] then o[4] = true end end
-                    for a = 1, #outs do for b2 = a + 1, #outs do
-                        local A, B = outs[a], outs[b2]
-                        local d = GT.twDist(A[2], A[3], B[2], B[3])
-                        if d > 5 and not (A[4] and B[4]) then
-                            TW[A[1]] = TW[A[1]] or {}; TW[B[1]] = TW[B[1]] or {}
-                            TW[A[1]][B[1]] = d * 4; TW[B[1]][A[1]] = d * 4
-                        end
-                    end end
-                end end
-            end
-            pcall(twWays)
             local function search(GAP)
                 -- Dijkstra from the place outward (a small heap). The cost of each link is in the direction you would walk it (toward the place).
                 local cost, nxt, done = { [g] = 0 }, {}, {}
@@ -8920,7 +9651,7 @@ do
                     end
                     return top
                 end
-                local pops, via = 0, {}
+                local pops = 0
                 while #H > 0 and pops < 60000 do
                     local cur = pop(); pops = pops + 1
                     if not done[cur] then
@@ -8935,23 +9666,18 @@ do
                                 local len = math.sqrt(((nq[1] - cq[1]) * w) ^ 2 + ((nq[2] - cq[2]) * h) ^ 2)
                                 -- v322 SETTLED: a link walked 3 times or more is the path to use; walked twice costs half again, once costs double
                                 local mul = (use >= 3) and 1 or ((use == 2) and 1.5 or 2)
+                                local sd = SD and SD.d[math.min(n, cur) * 131072 + math.max(n, cur)]
+                                if sd and sd >= 4 then mul = 0.62 * (1 + 3 / (sd + 0.3)) end   -- v263 a strip with four walks or more is the winner; else chosen as before
                                 local dr = m.drop
                                 if dr and dr[cur .. ">" .. n] and not dr[n .. ">" .. cur] then mul = 1000 end
-                                if cflat or flat(nq) then mul = mul * (fz == false and 4 or 20) end
+                                local fl = cflat or flat(nq)
+                                if fl then mul = mul * fl end
                                 local uk = math.min(n, cur) .. ":" .. math.max(n, cur)
                                 local skip = avoid and ((dr and (dr[cur .. ">" .. n] or dr[n .. ">" .. cur])) or (m.swim and m.swim[uk]))
                                 local nc = cost[cur] + len * mul
                                 if not skip and (not cost[n] or nc < cost[n]) then cost[n] = nc; nxt[n] = cur; push(n) end
                             end
                         end
-                        -- v260 across a tower to or from a way out whose floor is not known yet; never twice in a row at the same tower (that would be from one
-                        -- known floor to another with no ramp)
-                        local vt = nxt[cur] and (via[nxt[cur]] or (TW[nxt[cur]] and TW[nxt[cur]][cur] and not (E[cur] and E[cur][nxt[cur]]) and GT.twNear(m, cq[1] * w, cq[2] * h)))
-                        if vt and GT.twDist(cq[1] * w, cq[2] * h, vt.x, vt.y) <= vt.r + 15 then via[cur] = vt end
-                        if not via[cur] then for n, nc0 in pairs(TW[cur] or {}) do
-                            local nc = cost[cur] + nc0
-                            if not done[n] and (not cost[n] or nc < cost[n]) then cost[n] = nc; nxt[n] = cur; push(n) end
-                        end end
                         for n, len in pairs(GAP and GAP[cur] or {}) do   -- v323 a gap between two walked ways: a guessed yard costs ten walked ones
                             if not done[n] then
                                 local nc = cost[cur] + len * 10
@@ -9059,10 +9785,20 @@ do
                     end
                 end
                 -- v260 in a tower: only breadcrumbs of the floor you are on, when there are any near you
-                if here and fz then
+                local onDeck = not here and GT.dkOn(id, px, py)
+                if (here or onDeck) and fz then
                     local any = false
-                    fn2 = function(q) return q[4] and math.abs(q[4] - fz) < 4 end
+                    -- v263 at the foot of the ramp the ground floor counts too, or the line at the bottom led a few steps back up
+                    local S1 = here and GT.twS
+                    local ft = S1 and S1.t == here and GT.twFoot(S1, PX, PY, 9)
+                    ft = ft and math.abs(10 * ft.turn - fz) < 6
+                    fn2 = function(q) if q[4] then return math.abs(q[4] - fz) < 4 end return ft or false end
                     for rr = 0, 4 do ring(rr, function(_, a) if a <= 36 then any = true end end) end
+                    if not any then fn2 = function() return true end end
+                elseif not here then   -- v263
+                    local any = false
+                    fn2 = function(q) return not q[4] end
+                    for rr = 0, 4 do ring(rr, function(_, a) if a <= 64 then any = true end end) end
                     if not any then fn2 = function() return true end end
                 end
                 local nc
@@ -9079,7 +9815,7 @@ do
                 -- the hop to where it joins the safe way. It crosses ground nobody walked and may cross a wall, so it is only shown: the tings, the glow and the
                 -- distance follow the safe way.
                 local hop
-                if s and nc and not here then   -- (v260 never a hop inside a tower: it would be another floor)
+                if s and nc and not here and not onDeck then   -- (v260 never a hop inside a tower: it would be another floor)
                     local fs
                     for rr = 0, 8 do
                         ring(rr, function(i, a)
@@ -9095,11 +9831,11 @@ do
                     local chain, k = {}, s0
                     while k do chain[#chain + 1] = k; k = nxt[k] end
                     local pos, cum, sdrop, sswim = {}, { 0 }, {}, {}
+                    local mx, my
+                    if SD then local ok, a1, b1 = pcall(GT.middle, m, w, h, SD, chain); if ok then mx, my = a1, b1 end end
+                    if not mx then mx, my = {}, {}; for jj = 1, #chain do mx[jj], my[jj] = P[chain[jj]][1] * w, P[chain[jj]][2] * h end end
                     for jj = 1, #chain do pos[chain[jj]] = jj end
-                    for jj = 1, #chain - 1 do
-                        local a, b = chain[jj], chain[jj + 1]
-                        cum[jj + 1] = cum[jj] + math.sqrt(((P[b][1] - P[a][1]) * w) ^ 2 + ((P[b][2] - P[a][2]) * h) ^ 2)
-                    end
+                    for jj = 1, #chain - 1 do cum[jj + 1] = cum[jj] + math.sqrt((mx[jj + 1] - mx[jj]) ^ 2 + (my[jj + 1] - my[jj]) ^ 2) end
                     local dr, sw = false, false
                     for jj = #chain - 1, 1, -1 do
                         local a, b = chain[jj], chain[jj + 1]
@@ -9114,13 +9850,12 @@ do
                     local keep = { [1] = true, [#chain] = true }
                     local function thin(i1, j1)
                         if j1 <= i1 + 1 then return end
-                        local ax, ay = P[chain[i1]][1] * w, P[chain[i1]][2] * h
-                        local dx, dy = P[chain[j1]][1] * w - ax, P[chain[j1]][2] * h - ay
+                        local ax, ay = mx[i1], my[i1]
+                        local dx, dy = mx[j1] - ax, my[j1] - ay
                         local ll = math.sqrt(dx * dx + dy * dy)
                         local far, fd = nil, 0.25
                         for k2 = i1 + 1, j1 - 1 do
-                            local q = P[chain[k2]]
-                            local qx, qy = q[1] * w - ax, q[2] * h - ay
+                            local qx, qy = mx[k2] - ax, my[k2] - ay
                             local dd = isDrop[k2] and 99 or ((ll > 0.01) and math.abs(qx * dy - qy * dx) / ll or math.sqrt(qx * qx + qy * qy))
                             if dd > fd then far, fd = k2, dd end
                         end
@@ -9129,7 +9864,7 @@ do
                     thin(1, #chain)
                     local kept = {}
                     for jj = 1, #chain do if keep[jj] then kept[#kept + 1] = jj end end
-                    Bt = { chain = chain, pos = pos, cum = cum, sdrop = sdrop, sswim = sswim, kept = kept }
+                    Bt = { chain = chain, pos = pos, cum = cum, sdrop = sdrop, sswim = sswim, kept = kept, mx = mx, my = my }
                     if C2 then C2[slot] = Bt end
                     return Bt
                 end
@@ -9137,11 +9872,10 @@ do
                     local chain = Bt.chain
                     local function add(jj)
                         local q0 = P[chain[jj]]
-                        local q = { q0[1], q0[2], k = chain[jj] }
+                        local q = { Bt.mx[jj] / w, Bt.my[jj] / h, k = chain[jj] }
                         if q0[4] then   -- v260 a tower: turns are no height, so no up or down; drawn as arrowheads, or as a guess while your floor is not known
                             local tt = GT.twAt(m, q0[1] * w, q0[2] * h)
                             q.tw = true; q.r = tt and tt.r or 8
-                            if here and fz == false then q.gap = true end
                         end
                         if m.drop and chain[jj + 1] and m.drop[chain[jj] .. ">" .. chain[jj + 1]] then q.drop = true end
                         if chain[jj + 1] and not (E[chain[jj]] and E[chain[jj]][chain[jj + 1]]) then q.gap = true end   -- v323 a gap: guessed
@@ -9657,6 +10391,7 @@ do
     end
     function GT.placesFor(c)
         local out = { { name = "Back", act = "first", hint = "Say {Select:select} to go back" } }
+        out[2] = { name = "Search", act = "search", hint = "Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak a name" }   -- v263 (user: "search needs to be the first thing under back")
         local used, svc = {}, {}
         local function add(p)
             if used[p] then return end
@@ -9681,6 +10416,21 @@ do
         end
         for _, l in ipairs({ TOPS, CLASSES, PROFS }) do for _, p in ipairs(l) do add(p) end end
         for n in pairs(db().spots[c.id] or {}) do add(n) end
+        if cityOf(c.id) then   -- v263 (user: "i know this is outside but it is still part of the orgrimmar experience"): what you leave the city for, just outside its gate
+            for _, nid in ipairs(GT.neighbours(c.id)) do
+                local f, rec = GT.exitFrom(nid, c.id), nil
+                rec = mapRec(nid)
+                local w, h = GT.size(nid)
+                for _, p in ipairs(rec and { "Zeppelin", "Zeppelin Tower", "Boat" } or {}) do
+                    for _, q in ipairs(type((db().spots[nid] or {})[p]) == "table" and db().spots[nid][p] or {}) do
+                        if type(q) == "table" and type(q[1]) == "number" and GT.twDist(q[1] * w, q[2] * h, f[1] * w, f[2] * h) <= 600 then
+                            svc[#svc + 1] = { t = QG.tr(p), w = q.who or "", town = "just outside", row = { name = QG.tr(p) .. (q.who and (", " .. q.who) or "") .. QG.tr(", just outside {0}"):gsub("{0}", function() return c.name end), act = "place", city = rec, place = p,
+                                sx = q[1], sy = q[2], ssub = q.sub, hint = hintPlace(false, true) } }
+                        end
+                    end
+                end
+            end
+        end
         local fa = GT.findAsIGo()
         for n in pairs(not fa and ROUGH[c.id] or {}) do add(n) end
         for n in pairs(not fa and type(ZENVCI_GOTO_NPCS) == "table" and ZENVCI_GOTO_NPCS.places and ZENVCI_GOTO_NPCS.places[c.id] or {}) do add(n) end
@@ -9792,12 +10542,12 @@ do
     function GT.first(c)
         local out = {
             { name = "Cancel", act = "cancel", hint = "Say {Select:select} to close this list" },
+            { name = "Search", act = "search", hint = "Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak a name" },
             { name = "World", act = "worldtop", hint = "Say {Select:select} for World, Continent, Zone, City, Place" },
             { name = c and ("Place: in " .. GT.hereName(c)) or "Place (go to does not know this spot)", act = "here", city = c, hint = "Say {Select:select} for the places of the city you are in" },
             { name = "MARK MY SPOT", act = "markname", city = c, hint = "Say {Select:select}, then spell a name for where you stand on the letter pad or say {Dictation:dictation}. The zone and the map coordinates are saved with it" },   -- v247 (from VCF 327; user, 2026-12-14: "I did not see a MARK MY SPOT in GO TO menu")
             { name = "Person", act = "persons", hint = "Say {Select:select} for everyone go to has learned, in any city" },
             { name = "Dungeons", act = "dungeons", hint = "Say {Select:select} for the dungeons and where their entrances are" },
-            { name = "Search", act = "search", hint = "Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak a name" },
         }
         if GT.target or GT.goal then out[#out + 1] = { name = "Turn off the path to " .. (GT.goal and GT.goal.name or GT.target.name), act = "stop", hint = "Say {Select:select} to turn the path off. Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER" }
         elseif GT.hc then out[#out + 1] = { name = "Turn off hot and cold for " .. GT.hc.name, act = "stop", hint = "Say {Select:select} to stop the cowbell" } end
@@ -9943,6 +10693,71 @@ do
     -- v242 (from VCF 315) GO TO leads only inside a town (user: "let mapwise do the overland travel lines"). A place in a town you are not in: go to says where it is
     -- and lights the path once you are in that town. A place that is not in a town, a creature (the Bestiary) or a dungeon entrance: where it is, no path.
     -- (Before, a place in another map asked On foot or Public transport and led from map to map; that is gone.)
+    -- ============================================================================================================================================
+    -- v263 THE RULE FOR LEADING (user, 2026-12-22: "How many times do I have to walk this path"; "I want mapwise to handle just the stuff that is not VCF handling";
+    -- "this issue may crop up again with grunts or guards in starter town ... so remember how you fix it"). READ THIS BEFORE CHANGING setGoal, leg, tick OR guardMark:
+    --   1. A KNOWN WALKED WAY DECIDES, never the game's area name. The name changes or goes missing indoors (inside Orgrimmar's zeppelin tower it is no longer
+    --      "Jaggedswine Farm"), and a place outside a named town has none. Before, GO TO said "you left ..." halfway up the tower and gave the trip to MapWise.
+    --   2. A PLACE ON THE NEXT MAP is led in one go when both halves are known: from here to the way out (DB.exits[here][there]), and from the way in to the place.
+    --      The target is then the way out (t.via = the real place); crossing over makes the real place the target. The way out never says "Destination reached".
+    --   3. A GUARD'S MARK can lie on the other side of a gate: a guard outside a city marks its inn on the zone's map, one inside marks something outside. GT.markMap
+    --      puts it on the map whose walkways are nearest to it. Starter towns' guards go the same way: it is about walkways, not about Orgrimmar.
+    --   4. MapWise only gets what is left: no walked way known.
+    -- A test must go from choosing the place to "Destination reached", with the area names changing as in the game (levels/353/flow.py). GT.route alone proves nothing.
+    -- ============================================================================================================================================
+    function GT.exitFrom(a, b2)   -- where you leave map a for map b2, or nil
+        for _, d in ipairs({ sharedDb(), type(ZENVCI_GOTO_BASE) == "table" and GT.mixOn() and ZENVCI_GOTO_BASE or {} }) do
+            local e = type(d.exits) == "table" and type(d.exits[a]) == "table" and d.exits[a][b2]
+            if type(e) == "table" and type(e[1]) == "number" and type(e[2]) == "number" then return e end
+        end
+    end
+    function GT.neighbours(a)   -- the maps you can walk into from map a
+        local out, had = {}, {}
+        for _, d in ipairs({ sharedDb(), type(ZENVCI_GOTO_BASE) == "table" and GT.mixOn() and ZENVCI_GOTO_BASE or {} }) do
+            for k in pairs(type(d.exits) == "table" and type(d.exits[a]) == "table" and d.exits[a] or {}) do if not had[k] and GT.exitFrom(k, a) then had[k] = true; out[#out + 1] = k end end
+        end
+        table.sort(out)
+        return out
+    end
+    function GT.walked(id, ax, ay, bx, by, avoid)   -- a walked way all along? its yards, or nil
+        local pts, rough, has = GT.route(id, ax, ay, bx, by, avoid)
+        if rough or type(pts) ~= "table" or #pts < 2 then return nil end
+        local w, h = GT.size(id)
+        local len = 0
+        for i = 1, #pts - 1 do
+            if pts[i].gap then return nil end
+            local d = math.sqrt(((pts[i + 1][1] - pts[i][1]) * w) ^ 2 + ((pts[i + 1][2] - pts[i][2]) * h) ^ 2)
+            if i == 1 and d > 40 and #pts > 2 and not GT.stepNear(id, ax * w, ay * h, 40) then return nil end   -- you are far from any walkway
+            len = len + d
+        end
+        return len, has
+    end
+    function GT.stepNear(id, X, Y, r)   -- yards to the nearest walked step on that map, within r, or nil
+        local w, h = GT.size(id)
+        local best
+        for _, d in ipairs({ sharedDb(), type(ZENVCI_GOTO_BASE) == "table" and GT.mixOn() and ZENVCI_GOTO_BASE or {} }) do
+            local m = type(d.lines) == "table" and d.lines[id]
+            if type(m) == "table" and type(m.p) == "table" then
+                for _, i in ipairs(GT.around(m, w, h, X, Y, r)) do local q = m.p[i]; local e = GT.twDist(q[1] * w, q[2] * h, X, Y); if not best or e < best then best = e end end
+            end
+        end
+        return best
+    end
+    function GT.wayTo(g)   -- g itself when a walked way leads there from here; the way out toward it when it is on the next map and both halves are known; else nil
+        if type(g) ~= "table" or g.noPath or not (g.id and g.x and g.y) then return nil end
+        local c, px, py = GT.here(); if not (c and px) then return nil end
+        if c.id == g.id then return GT.walked(g.id, px, py, g.x, g.y, g.avoid) and g or nil end
+        local e, f = GT.exitFrom(c.id, g.id), GT.exitFrom(g.id, c.id)
+        if not (e and f) then return nil end
+        local a = GT.walked(c.id, px, py, e[1], e[2]); if not a then return nil end
+        local b2 = GT.walked(g.id, f[1], f[2], g.x, g.y); if not b2 then return nil end
+        return { id = c.id, x = e[1], y = e[2], name = g.name, city = g.city, said = 0, via = g, viaLen = b2, len = a + b2 }
+    end
+    function GT.asTarget(g) return { id = g.id, name = g.name, city = g.city, x = g.x, y = g.y, rough = g.rough, said = 0, reach = g.reach, sub = g.sub, town = g.town, src = g.src, seen = g.seen, guard = g.guard } end
+    function GT.leadVia(way, said)   -- out through the gate, toward a place on the next map
+        GT.goal = nil; GT.target = way; GT.close()
+        say1(said .. ", about " .. (math.floor(way.len / 10 + 0.5) * 10) .. " yards: first out to " .. GT.nameOf(way.via.id) .. ", then on to it. It turns off when you get there"); GT.markTip()
+    end
     function GT.setGoal(t, said)
         if not GT.itInner then GT.it = nil end   -- v330 a new place ends the itinerary of the last one
         if GT.hc and not GT.hc.pin then GT.hcStop() end   -- v316 a new choice replaces hot and cold for a mark
@@ -9951,6 +10766,17 @@ do
         local where = (here and hx and here.id == t.id) and GT.describe(t, hx, hy) or nil
         if not t.noPath then t.town = t.town or GT.townAt(t.id, t.sub) or GT.townNear(t.id, t.x, t.y) end
         local away = "in " .. ((t.sub and t.sub ~= t.city) and (t.sub .. ", ") or "") .. (t.city or GT.nameOf(t.id))
+        local way = not t.noPath and not (t.src == "trip") and GT.wayTo(t) or nil   -- v263 rule 1 and 2
+        if way then
+            GT.goal = nil
+            local how = tostring(said or ("path to " .. t.name)):gsub("%. It turns off when you get there$", "") .. origin
+            if way == t then return GT.offerWay(t, how .. (where and (", " .. where) or "")) end
+            return GT.leadVia(way, how)
+        end
+        if t.guard and not t.town and GT.mwFallOn() and GT.mwApi() then   -- v263 rule 4: a guard's mark no walked way leads to yet
+            GT.goal = t; GT.target = nil; GT.close()
+            say1(t.name .. ": " .. (where or away)) return
+        end
         if t.noPath or not t.town then
             GT.goal = nil; GT.close()
             if not t.noPath and GT.isOwn(t) and GT.hcStart(t) then   -- v316 HOT AND COLD for your own mark
@@ -9996,6 +10822,13 @@ do
     function GT.leg()   -- v242 (from VCF 315) a place in a town you were not in: led once you are in that town
         local g = GT.goal; if not g then return end
         local c, px = GT.here(); if not (c and px) then return end
+        local now = GetTime()
+        if g ~= GT.legG or now - (GT.legAt or 0) >= 2 then   -- v263 rule 1 and 2: every 2 seconds, does a walked way lead there from here?
+            GT.legG, GT.legAt = g, now
+            local way = GT.wayTo(g)
+            if way == g then GT.goal = nil; GT.offerWay(GT.asTarget(g), "path to " .. g.name) return end
+            if way then GT.leadVia(way, "path to " .. g.name) return end
+        end
         if c.id == g.id and g.town and GT.townAt(c.id, GT.subNow()) == g.town then
             GT.goal = nil
             local t = { id = g.id, name = g.name, city = g.city, x = g.x, y = g.y, rough = g.rough, said = 0, reach = g.reach, sub = g.sub, town = g.town, src = g.src }
@@ -11420,7 +12253,7 @@ do
             pcall(GT.noteDungeon)
             GT.areaAcc = (GT.areaAcc or 0) + 1
             if GT.areaAcc >= 20 then GT.areaAcc = 0; pcall(GT.learnArea); pcall(GT.learnNear); pcall(GT.learnGroup) end   -- about once a second
-        end
+        else pcall(GT.twWatch) end
         GT.qAcc = (GT.qAcc or 0) + 1   -- v261 Questie is asked about the map you are in about once a second, whether or not VCF is learning
         if GT.qAcc >= 20 then GT.qAcc = 0; pcall(GT.qEnsure) end
         if GT.goal then pcall(GT.leg) end
@@ -11441,12 +12274,21 @@ do
         local c, px, py = GT.here()
         if not (c and px and c.id == t.id) then
             if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end
+            if c and px then   -- v263 rule 2: through the gate the real place is the target; on any other map it is worked out again from there
+                local g = t.via or t
+                if c.id == g.id then GT.target = GT.asTarget(g); say1("path to " .. g.name) return end
+                local way = GT.wayTo(g)
+                if way then GT.target = way return end
+                if t.via then GT.goal = g; GT.target = nil return end
+            end
             if c and px and GT.mwHand(t) then GT.mwFollow(t) end   -- v329 the place is in another map: MapWise leads there
             return
         end
         local w, h = GT.size(t.id)
         local now = GetTime()
-        if t.town and GT.townAt(c.id, GT.subNow()) ~= t.town then   -- v242 (from VCF 315) left the town: the path waits until you are back in it
+        local known = GT.rough == false and GT.routeFrom and GT.routeFrom.t == t   -- v263 rule 1: led along a walked way, whatever the area is called
+        if known then t.outSince = nil
+        elseif t.town and GT.townAt(c.id, GT.subNow()) ~= t.town then   -- v315) left the town: the path waits until you are back in it
             t.outSince = t.outSince or now
             if now - t.outSince > 3 then
                 t.outSince = nil; GT.goal = t; GT.target = nil
@@ -11460,6 +12302,13 @@ do
         local rf = GT.routeFrom
         if not GT.routeAt or not rf or rf.t ~= t or now - GT.routeAt > 1.5 or ((px - rf.x) * w) ^ 2 + ((py - rf.y) * h) ^ 2 >= 1 then
             local rp, rr, _, ra = GT.route(t.id, px, py, t.x, t.y, t.avoid); GT.pts, GT.rough, GT.alt, GT.altFor = rp, rr, ra, rp; GT.routeAt = now; GT.routeFrom = { x = px, y = py, t = t }
+        end
+        -- v263 in a tower with the floor not known (you jumped, or came in where VCF has never been): no line, no arrowheads, no sounds, until you pass a door or see
+        -- someone (user: "VCF just needs to be agile enough to say, hey I just saw this npc so you are here")
+        if GT.floorZ(t.id, px, py) == false then
+            if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end
+            GT.glowWant = nil
+            return
         end
         if GT.rough and GT.mwHand(t) and GT.mwFollow(t) then   -- v329 no walked way known: MapWise leads, GO TO draws nothing of its own
             if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end
@@ -11503,15 +12352,15 @@ do
         GT.tingAcc = (GT.tingAcc or 0) + 1   -- v232 the tings, ten times a second
         if GT.tingAcc >= 2 then GT.tingAcc = 0; pcall(GT.ting, pts, px, py, w, h, face, left, t, (GetUnitSpeed and GetUnitSpeed("player")) or 0) end
         local fz, tz = GT.floorZ(t.id, px, py), GT.placeZ(t.id, t.x, t.y)
-        local otherFloor = fz and tz and math.abs(fz - tz) >= 4   -- v260 right above or below the place is not there yet
-        if not otherFloor and math.sqrt(((t.x - px) * w) ^ 2 + ((t.y - py) * h) ^ 2) < (t.reach or 6) then   -- v236 (from VCF 309) a creature's spot: 40 yards short
+        local otherFloor = GT.twOther(fz, tz) or GT.under(t.id, px, py, tz)   -- v263 or right under its platform | v260 right above or below the place is not there yet
+        if not otherFloor and not t.via and math.sqrt(((t.x - px) * w) ^ 2 + ((t.y - py) * h) ^ 2) < (t.reach or 6) then   -- v309 a creature's spot: 40 yards short
             local line = t.seen and QG.tr("{0} seen here"):gsub("{0}", function() return t.name end) or QG.tr("Destination reached: {0}"):gsub("{0}", function() return t.name end)
             GT.playTing("arrive")   -- v300 da da DAHHHH
             say1(line); if ZenVCIMsg and ZenVCIMsg.queue then pcall(ZenVCIMsg.queue, line) end; GT.target = nil; return   -- v247 (user: "a DESTINATION REACHED needs to be said when one reaches their location"), read aloud too
         end
         if now - (t.said or 0) > 12 then
             t.said = now
-            local msg = t.name .. ": " .. math.floor(left + 0.5) .. " yards"   -- v234 (from VCF helper 304) no "Next: ..." (user: in twisty places the way ahead kept changing)
+            local msg = t.name .. ": " .. math.floor(left + (t.viaLen or 0) + 0.5) .. " yards"   -- v304 no "Next: ..." (user: in twisty places the way ahead kept changing)
             for i = 1, math.min(#pts - 1, 6) do   -- a slope or a drop in the next stretch
                 local hu = pts[i].hue
                 if hu and hu ~= "circ" then msg = msg .. ((hu == "drop" and ". A drop ahead") or (hu == "up" and ". The way goes up ahead") or ". The way goes down ahead"); break end
