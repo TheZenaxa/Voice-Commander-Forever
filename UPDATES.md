@@ -5,6 +5,39 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.515 / VCFI 0.10.492: a turn tone when the path leaves you
+
+Published 2026-12-22 01:08 US Mountain Standard Time
+
+**GO TO's turn tones (both)**
+- The turn tone now also plays when you pass a corner a few yards to one side of the path. Before, it only came when you walked within a yard and a half of the corner itself.
+- If you keep going straight while the path leaves you, the tone comes from the side the path went to. This covers soft turns made of several small bends, which used to be silent.
+- The tones are as before otherwise: one for a gentle turn, two for a sharp one, always from the side of the turn. You may hear a few more of them than before.
+
+**The map that comes with VCF and VCFI (both)**
+- Newest walks added around Orgrimmar and its zeppelin tower.
+
+**VCFI:** the changed texts are in French, German, Spanish and both kinds of Chinese. They have not been checked by native speakers yet.
+
+**Helper add-ons:** VCF 354, VCFI 264. After updating, start VCF or VCFI, log in, and reload twice.
+
+**New since the last release: tried in the game with VCF, and working**
+- GO TO from inside Orgrimmar, out through the gate and up the tower to the zeppelin master.
+- A guard outside the gate marking the inn, and GO TO leading back in to it.
+- The voice reload right after an update.
+
+**Tested outside the game only:** the new turn tones (with the real steps of the walk where one was missing), and everything new in VCFI.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `D3EAFAE73ABD8014AF3F2C1172EFFA840700E9E4181CFC6C980E75CD28CFEF18`
+- VCFI.SETUP.exe: `1462E92B1E374C55F100328461D52430A2357AC3AA45A2C3208A52823A541046`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.514 / VCFI 0.10.491: GO TO leads through the gate, up the zeppelin tower, and where a guard sends you
 
 Published 2026-12-22 00:37 US Mountain Standard Time

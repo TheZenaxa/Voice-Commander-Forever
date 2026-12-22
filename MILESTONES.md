@@ -322,7 +322,8 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - GO TO learns towers and spiral ramps floor by floor, by counting your turns (VCF 0.10.507, VCFI 0.10.488; working in the game with VCF in Thunder Bluff's flight tower)
 - Where the path circles, the dashes turn into arrowheads that point the way around (VCF 0.10.507, VCFI 0.10.488; working in the game with VCF)
 - Tower floors in the map that comes with VCF and VCFI, and Orgrimmar's flight tower led up to the flight master (VCF 0.10.514, VCFI 0.10.491; working in the game with VCF)
-- A path to the place a city guard marks for you (VCF 0.10.514, VCFI 0.10.491; working in the game with VCF inside Orgrimmar)
+- A path to the place a city guard marks for you, also when it is on the other side of the gate (VCF 0.10.514, VCFI 0.10.491; working in the game with VCF in Orgrimmar)
+- GO TO leading out through a city gate and on, such as to the zeppelin masters outside Orgrimmar, in one go (VCF 0.10.514, VCFI 0.10.491; working in the game with VCF)
 - The voice reload sent by its own key right after an update, with a message when it did not go through (VCF 0.10.514, VCFI 0.10.491; working in the game with VCF)
 
 ## Still to come
@@ -349,9 +350,8 @@ Built, waiting for the author to try them in the game (VCF):
 - SCAN AND REPAIR copies your own words to a character that is missing them, and says why VCF switched a command off (VCF 0.10.498, VCFI 0.10.484)
 - "enter" and "cancel" to end dictation, and the endings in mail and the Auction House (VCF 0.10.504, VCFI 0.10.487)
 - GO TO's Search lists the nearest first and ignores spaces (VCF 0.10.504, VCFI 0.10.487)
-- GO TO leading out through a city gate and on, such as to the zeppelin masters outside Orgrimmar, in one go (VCF 0.10.514, VCFI 0.10.491)
-- A guard's mark on the other side of a gate put on the right map (VCF 0.10.514, VCFI 0.10.491)
 - The road from a town to the city kept once walked (VCF 0.10.514, VCFI 0.10.491)
+- A turn tone when you pass a corner a few yards to one side, and when you keep going straight while the path leaves you (VCF 0.10.515, VCFI 0.10.492)
 - The way you walk most, with its turns kept (VCF 0.10.514, VCFI 0.10.491)
 
 Not built yet:

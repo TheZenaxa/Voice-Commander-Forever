@@ -49,7 +49,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "263"
+local VERSION = "264"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -11271,7 +11271,7 @@ do
                 local best, bd = a, d
                 for k = d + 1, math.min(d + 8, lim) do local a2 = GT.bendAt(Q, qb + k); if math.abs(a2) > math.abs(best) and (a2 > 0) == (best > 0) then best, bd = a2, k end end
                 local _, bx, by = GT.bendAt(Q, qb + bd)
-                bend = { d = math.sqrt(bx * bx + by * by), left = best > 0, X = X + bx, Y = Y - by, sharp = math.abs(best) >= 60 }   -- d: how far the corner is from you
+                bend = { along = bd, d = math.sqrt(bx * bx + by * by), left = best > 0, X = X + bx, Y = Y - by, sharp = math.abs(best) >= 60 }   -- d: how far the corner is from you
                 -- v324 (user, 2026-12-12: "single left beep be small turn and double beep be 90 degree turn"): 35 to 60 degrees is a lean (one ting), 60 or more a corner (two)
                 break
             end
@@ -11285,6 +11285,20 @@ do
             if off < 25 and now - TS.pending > 0.4 then TS.pending = nil; GT.playTing("right")
             elseif now - TS.pending > 5 then TS.pending = nil end
         end
+        -- v264 THE LINE LEAVES YOU (the same note): a turn made of small bends, about 30 degrees in all, is no corner of 35, so nothing sounded and the user walked on. You were on the
+        -- line (2.5 yards), you keep going, it is 3.8 yards away now and lies more than 30 degrees off to one side ahead: the turn ting for that side, once, until you are on it again
+        local away = math.sqrt((FX - X) ^ 2 + (FY - Y) ^ 2)
+        if away <= 2.5 then TS.onLine = true
+        elseif TS.onLine and away > 3.8 then
+            local onRamp = ringAt(0.1)
+            if off > 30 and spd > 0.5 and not onRamp and now - (TS.lastNow or -999) > 2 then
+                TS.onLine = false; TS.lastNow = now; TS.pending = now
+                local side = (fe * ay - fn * ax) > 0 and "L" or "R"
+                GT.playTing("now" .. side)
+                if off >= 60 then C_Timer.After(0.18, function() GT.playTing("now" .. side) end) end
+                return
+            end
+        end
         if bend then
             local side = bend.left and "L" or "R"
             -- v304 (user, 2026-12-09: "keep the turn signals right when we do need to turn, not too soon or we turn into ramp rails or trees, boulders"):
@@ -11293,8 +11307,12 @@ do
             -- v312 (user: "the ting feels a bit late"): half a second ahead of the bend (was a quarter), about 3.5 yards at a run
             -- v317 (user, 2026-12-10: "Let's try putting the ting AT the turn and not try to anticipate"): the half second ahead cut corners into the
             -- tents in Thunder Bluff. Now at the bend itself: within 1.5 yards, or the distance you cover between two checks when mounted, so it is never skipped.
-            if not bend.now and bend.d <= math.max(1.5, spd * 0.12) then
-                bend.now, bend.nowAt = true, now; GT.playTing("now" .. side)
+            -- v264 (user, 2026-12-22: "i didn't get an audio cue there and i should have"; "we do need a cue or I'd have walked way past it"): the tone waited until you were
+            -- within 1.5 yards of the corner ITSELF. Walk 2 yards beside the line and it never came (their own steps, replayed: 2.3 yards at Durotar 47.5, 13.5). Now it also
+            -- plays when you come LEVEL with the corner along the line, up to 8 yards to the side. Test: levels/354/beside.py and replay.py
+            local reach = math.max(1.5, spd * 0.12)
+            if not bend.now and (bend.d <= reach or (bend.along <= reach and bend.d <= 8)) then
+                bend.now, bend.nowAt = true, now; GT.playTing("now" .. side); TS.lastNow = now
                 if bend.sharp then C_Timer.After(0.18, function() GT.playTing("now" .. side) end) end   -- a corner: ding-ding (the first still rings, about a second)
             end
         end
