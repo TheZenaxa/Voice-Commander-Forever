@@ -5,6 +5,34 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.516 / VCFI 0.10.493: GO TO sorts creatures by its own plain words
+
+Published 2026-12-22 11:15 US Mountain Standard Time
+
+**GO TO's creatures (both)**
+- The list that sorted creatures by type (Lion, Centaur and so on) has been replaced. The old one, in the releases from VCF 0.10.459 to 0.10.515 and VCFI 0.10.453 to 0.10.492, was made partly from CMaNGOS Classic-DB (GNU GPL version 3), with model data from wago.tools and file names from the wowdev listfile, and those releases did not credit them. Nothing of theirs is included now, and the credits in the FAQ and the third-party notices say so.
+- Creatures of the same kind still share one line. It now goes by plain words in the name (Wolf, Bear, Spider) and a short list of its own for names that do not say it (Savannah: Lion; Kolkar: Centaur). A name that gives no hint keeps its own line, so some creatures that shared a line before now have their own. This works with the English names.
+- Paths, towers, guards and turn tones are unchanged.
+
+**FAQ (both)**
+- "Why did GO TO forget the paths I walked?" now says that the map that comes with the program has walked paths.
+
+**VCFI:** the changed texts are in French, German, Spanish and both kinds of Chinese. They have not been checked by native speakers yet.
+
+**Helper add-ons:** VCF 355, VCFI 265. After updating, start VCF or VCFI, log in, and reload twice.
+
+**Tested outside the game only:** the new way of sorting creatures, on a copy of a real saved map. The turn tones of the last release have not been tried in the game yet either.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `C456A5978354B8BE6DFAB1D0F72BBA915F7F648B92A4A59FC739B7DF1C351B24`
+- VCFI.SETUP.exe: `CF255C8EF427113580C7165F30A18BE3CC66D656E037459A29503258D9E3F514`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.515 / VCFI 0.10.492: a turn tone when the path leaves you
 
 Published 2026-12-22 01:08 US Mountain Standard Time

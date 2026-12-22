@@ -352,6 +352,7 @@ Built, waiting for the author to try them in the game (VCF):
 - GO TO's Search lists the nearest first and ignores spaces (VCF 0.10.504, VCFI 0.10.487)
 - The road from a town to the city kept once walked (VCF 0.10.514, VCFI 0.10.491)
 - A turn tone when you pass a corner a few yards to one side, and when you keep going straight while the path leaves you (VCF 0.10.515, VCFI 0.10.492)
+- Creatures of one kind on one line by VCF's own plain words, in place of a list made partly from an outside database (VCF 0.10.516, VCFI 0.10.493)
 - The way you walk most, with its turns kept (VCF 0.10.514, VCFI 0.10.491)
 
 Not built yet:
