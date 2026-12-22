@@ -312,7 +312,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - VCFI: the Control Panel's group list in every screen language, and clearer German words for moving and following (VCFI 0.10.477)
 - The shared GO TO map reaches the game at start whenever it changed, even when the helper did not (VCF 0.10.493, VCFI 0.10.478)
 - VCFI: LEARN MY WORDS status lines and Control Panel messages in the player's language (VCFI 0.10.479)
-- The UPDATE icon checks this page when clicked and offers UPDATE NOW, which downloads, checks the fingerprint and installs (VCF 0.10.494, VCFI 0.10.480)
+- The UPDATE icon checks this page when clicked and offers UPDATE NOW, which downloads, checks the fingerprint and installs (VCF 0.10.494, VCFI 0.10.480; tried by a tester, and working)
 - GO TO learns walkways within 150 yards of any trainer, vendor or repair it has learned, starting areas included (VCF 0.10.498, VCFI 0.10.484; tried in the game with VCF)
 - SHARE MY MAP reads the new way walkways are saved (VCF 0.10.498, VCFI 0.10.484; checked outside the game)
 - Walkways saved packed, so the saved map stays far under the game's size limit and is not lost (VCF 0.10.498, VCFI 0.10.484; working in the game with VCF)
