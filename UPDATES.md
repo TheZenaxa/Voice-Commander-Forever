@@ -5,6 +5,39 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.517 / VCFI 0.10.494: a clearer GO TO menu, FIND PERSON, ENEMIES, and a letter pad you can click
+
+Published 2026-12-22 17:23 US Mountain Standard Time
+
+**The GO TO menu (both)**
+- The list now opens with: Cancel, Search, World, I AM HERE (was Place), SAVE THIS LOCATION (was MARK MY SPOT), FIND PERSON (was Person), ENEMIES and Dungeons. World and I AM HERE have their own colors.
+- **I AM HERE** opens in groups: Buildings (inn, bank, auction house, mailbox, flight master, and the repair person nearest the mailbox by the bank), Class masters, Trainers, Profession trainers, Others with a title, Creatures, and Everyone else. Your own saved locations are under My saved places.
+- **World:** a zone you choose opens in the same groups, and a creature chosen there shows only that zone's spots.
+- **FIND PERSON** finds everyone GO TO has learned, in every zone: by name, by title or by zone, or by a few letters of the name. Each line says who and where. Friendly ones have FRIENDLY at the end.
+- **ENEMIES** is new: everyone you can attack, beasts and people, in the zone you are in, by zone, by type or by name. Foes are remembered for the Horde and the Alliance separately.
+
+**The letter pad (both)**
+- Its keys can now be clicked with the mouse, one click for each letter, in GO TO, at the Auction House, in mail and in trade. Voice works as before.
+
+**Creatures by type (both)**
+- Creatures are sorted by type the way they were before 0.10.516 / 0.10.493, with the fuller list, so more of them share a line again (Savannah Highmane under Lion, Kolkar Packhound under Hyena).
+
+**The map that comes with VCF and VCFI (both)** has the newest walks, up to 22 December.
+
+**VCFI:** the new menu, FAQ and glossary texts are in French, German, Spanish and both kinds of Chinese. They have not been checked by native speakers yet.
+
+**Helper add-ons:** VCF 357, VCFI 266. After updating, start VCF or VCFI, log in, and reload twice.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `4B87ED1C182F6D85FC944B0E2D62FDA37814B90A0EB60B9ABCF77163853D358C`
+- VCFI.SETUP.exe: `E4A4E34971E11F8DDF188DE91D0AACCA4BD50E5076BD637F8A68293C1F2A46D4`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.516 / VCFI 0.10.493: GO TO sorts creatures by its own plain words
 
 Published 2026-12-22 11:15 US Mountain Standard Time

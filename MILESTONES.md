@@ -352,7 +352,10 @@ Built, waiting for the author to try them in the game (VCF):
 - GO TO's Search lists the nearest first and ignores spaces (VCF 0.10.504, VCFI 0.10.487)
 - The road from a town to the city kept once walked (VCF 0.10.514, VCFI 0.10.491)
 - A turn tone when you pass a corner a few yards to one side, and when you keep going straight while the path leaves you (VCF 0.10.515, VCFI 0.10.492)
-- Creatures of one kind on one line by VCF's own plain words, in place of a list made partly from an outside database (VCF 0.10.516, VCFI 0.10.493)
+- The GO TO menu in groups under I AM HERE and World: buildings, class masters, trainers, profession trainers and so on (VCF 0.10.517, VCFI 0.10.494)
+- FIND PERSON: everyone GO TO has learned, by name, by title, by zone or by a few letters (VCF 0.10.517, VCFI 0.10.494)
+- ENEMIES: everyone you can attack, for this zone, by zone, by type or by name, for the Horde and the Alliance separately (VCF 0.10.517, VCFI 0.10.494)
+- The letter pad works with the mouse (VCF 0.10.517, VCFI 0.10.494)
 - The way you walk most, with its turns kept (VCF 0.10.514, VCFI 0.10.491)
 
 Not built yet:

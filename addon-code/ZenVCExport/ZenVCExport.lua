@@ -49,7 +49,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "355"
+local VERSION = "357"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -6550,7 +6550,11 @@ local function padBuild(rows)
         local x = gap
         for _, label in ipairs(r) do
             local w = pad.names and 300 or ((#label > 1) and (size * 2 + gap) or size)   -- v98 names are wide keys
-            local k = CreateFrame("Frame", nil, pad.frame)
+            local k = CreateFrame("Button", nil, pad.frame)
+            -- v357 (user, 2026-12-22: "I need the mouse to be able to click the letters"; "one click per letter yes"): every key of the pad, wherever the pad is used
+            k:RegisterForClicks("LeftButtonUp")
+            local idx = #pad.keys + 1
+            k:SetScript("OnClick", function() if not pad.box then return end mark.kind, mark.i = "pad", idx; pad.press() end)
             k:SetSize(w, size); k:SetPoint("TOPLEFT", pad.frame, "TOPLEFT", x, y)
             local t = k:CreateTexture(nil, "ARTWORK"); t:SetAllPoints(); t:SetColorTexture(0.18, 0.18, 0.18, 1)
             local fs = k:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge"); fs:SetPoint("CENTER"); fs:SetText(label)
@@ -6765,6 +6769,7 @@ local function padPress()
         lightUp(padSlots())
     end)
 end
+pad.press = padPress   -- v357 for a click on a key
 
 -- v63 (2026-11-07, user: "I want a START MOVE command that puts the box IN PLACE. this way STOP MOVE makes sense and SWITCH MOVE can replace the switch command")
 -- The outline goes onto what is open: the spellbook (or another panel), else a vendor, else the bags, else a talk window.
@@ -9212,7 +9217,7 @@ do
         local k = db()[kind] or {}; db()[kind] = k
         k[c.id] = k[c.id] or {}
         local old = k[c.id][name]
-        k[c.id][name] = { x, y, g = extra and extra.g, guild = extra and extra.guild, cr = extra and extra.cr or (old and old.cr), sub = extra and extra.sub or (old and old.sub), z = old and old.z or nil, mv = old and old.mv or nil }
+        k[c.id][name] = { x, y, g = extra and extra.g, guild = extra and extra.guild, cr = extra and extra.cr or (old and old.cr), eh = extra and extra.eh or (old and old.eh), ea = extra and extra.ea or (old and old.ea), sub = extra and extra.sub or (old and old.sub), z = old and old.z or nil, mv = old and old.mv or nil }
         -- v350 where an NPC stands: seen more than 15 yards from where it stood before, it walks about (a guard) and says nothing about floors
         if kind == "npcs" and not (extra and extra.cr) then
             local e = k[c.id][name]
@@ -9284,6 +9289,14 @@ do
         if n:find("Totem$") or n:find("Totem [IVX]+$") then return true end
         if n:find("'s [%a ]+$") and (n:find("Felhunter") or n:find("Imp$") or n:find("Voidwalker") or n:find("Succubus") or n:find("Pet$") or n:find("Wolf$") or n:find("Cat$") or n:find("Bear$") or n:find("Companion")) then return true end
         return false
+    end
+    -- v357 a foe of the side you play: what that side saw decides; not met by that side yet: anyone any character could attack (nobody is left out)
+    function GT.foe(r)
+        if type(r) ~= "table" then return false end
+        local sd; pcall(function() sd = UnitFactionGroup("player") end)
+        local v; if sd == "Horde" then v = r.eh elseif sd == "Alliance" then v = r.ea end
+        if v == 1 then return true elseif v == 0 then return false end
+        return r.cr and true or false
     end
     function GT.kindTable(kind, id)
         local out = {}
@@ -9388,7 +9401,10 @@ do
                 local sub; pcall(function() sub = GetSubZoneText() end)
                 if type(sub) ~= "string" or sub == "" or sub == c.name then sub = nil end
                 local lvl, me; pcall(function() lvl = UnitLevel(u); me = UnitLevel("player") end)
-                GT.learnKind("npcs", UnitName(u), { cr = cr, sub = sub, lvl = lvl, me = me })
+                -- v357 (user: "some are enemy to horde but not alliance and also the reverse"): kept for each side by itself, eh for the Horde, ea for the Alliance: 1 a foe, 0 not
+                local sd; pcall(function() sd = UnitFactionGroup("player") end)
+                local fo = cr and 1 or 0
+                GT.learnKind("npcs", UnitName(u), { cr = cr, sub = sub, lvl = lvl, me = me, eh = sd == "Horde" and fo or nil, ea = sd == "Alliance" and fo or nil })
                 local tx = GT.unitLine(u, 2)   -- v280 read as data, never through a tooltip frame (see unitLine)
                 if type(tx) == "string" and tx ~= "" and not tx:find("^Level") then local tl = tx:gsub("^<", ""):gsub(">$", ""); GT.learnPlace(TITLE[tl] or tl, true, UnitName(u)) end
             end)
@@ -10069,7 +10085,7 @@ do
                 GT.rows[n - first + 1] = r
             end
             r.idx = n - first + 1
-            r:ClearAllPoints(); r:SetPoint("TOPLEFT", GT.frame, "TOPLEFT", 6, y); r.fs:SetText(e.name); r:Show()
+            r:ClearAllPoints(); r:SetPoint("TOPLEFT", GT.frame, "TOPLEFT", 6, y); r.fs:SetText(e.name); r.fs:SetTextColor(unpack(e.col or { 1, 1, 1 })); r:Show()
             y = y - 34
             GT.lines[#GT.lines + 1] = { fr = r, name = e.name, gotoHint = e.hint, go = e, x = 0, y = 0 }
         end
@@ -10100,42 +10116,241 @@ do
         return {}
     end
     -- v313, user 2026-12-09: "if they are a TYPE, then group them then adjectives", then "find those with same nouns, like LIONS or PLAINSTRIDERS")
-    -- v355 (user, 2026-12-22: "fix it, I dont want an issue"; "the list is just lions tgers and bears? why cant we just install those ourselves? they are generic terms"):
-    -- the old list of creature types is OUT (it was made partly from an outside database). THIS ONE IS VCF'S OWN, written by hand: plain kind words looked for in the
-    -- creature's name, and a few words that go with one kind in the game world (Savannah: Lion; Kolkar: Centaur). Never bring in names from an outside database.
-    -- The LAST word that fits decides (Kolkar Packhound is a Hyena, not a Centaur). A name with no such word keeps its own line. Test: levels/355/kinds.py
-    GT.KINDWORDS = {}
-    for w in ([[
-        Lion Tiger Bear Wolf Boar Hyena Raptor Zhevra Giraffe Gazelle Kodo Plainstrider Galestrider Leopard Cougar Panther Lynx Jaguar Fox Coyote Jackal Worg
-        Hound Bat Owl Vulture Buzzard Condor Crab Crocolisk Turtle Spider Scorpid Snake Serpent Basilisk Gorilla Ape Monkey Stag Deer Elk Moose Ram
-        Goat Horse Rabbit Rat Toad Frog Shark Threshadon Makrura Murloc Naga Hydra Centaur Quilboar Gnoll Kobold Trogg Troll Ogre Harpy Satyr Furbolg
-        Worgen Wendigo Yeti Tauren Giant Ettin Treant Dryad Hippogryph Gryphon Wyvern Chimaera Dragon Drake Dragonspawn Wyrm Skeleton Zombie Ghoul Ghost Wraith Banshee
-        Shade Imp Voidwalker Succubus Felhunter Infernal Elemental Golem Ooze Slime Tallstrider Moonkin Silithid Wasp Beetle Worm Gnome
-    ]]):gmatch("%a+") do GT.KINDWORDS[w] = w end
-    for kind, words in pairs({ ["Lion"] = "Savannah", ["Centaur"] = "Kolkar Galak", ["Quilboar"] = "Razormane Bristleback", ["Gnoll"] = "Palemane", ["Troll"] = "Frostmane", ["Trogg"] = "Rockjaw", ["Harpy"] = "Windfury", ["Tauren"] = "Grimtotem", ["Worgen"] = "Moonrage", ["Pirate"] = "Southsea", ["Raptor"] = "Sunscale", ["Hyena"] = "Hecklefang Packhound", ["Boar"] = "Swine", ["Turtle"] = "Snapjaw", ["Bat"] = "Duskbat", ["Hound"] = "Darkhound", ["Spider"] = "Deepmoss", ["Thunder Hawk"] = "Thunderhawk", ["Thunder Lizard"] = "Stormsnout Thunderhead", ["Skeleton"] = "Skeletal", ["Swoop"] = "Swoop", ["Scorpid"] = "Scorpion" }) do
-        for w in words:gmatch("%a+") do GT.KINDWORDS[w] = kind end
-    end
-    function GT.kindOf(name)
-        local k
-        for w in tostring(name):gmatch("%a+") do k = GT.KINDWORDS[w] or k end
-        return k
-    end
-    -- A creature is grouped under its kind when 2 or more of that kind are learned; its own part is the name without the kind ("Ornery" Plainstrider), or the
-    -- whole name when the kind is not at its end (Savannah Highmane, under Lion).
+    GT.NOUNS = {   -- v313) what each creature IS, from its model in the game data (Savannah Highmane: Lion; Kolkar Wrangler: Centaur). Made by crnoun.py
+        [ [=[Air Elemental]=] ] = [=[Dust Devil|Thundering Exile|Wind Howler]=],
+        [ [=[Ancient]=] ] = [=[Blackened Ancient|Charred Ancient|Crazed Ancient|Vengeful Ancient|Withered Ancient]=],
+        [ [=[Apothecary]=] ] = [=[Apothecary Falthis|Apothecary Helbrim|Apothecary Jorell]=],
+        [ [=[Apprentice]=] ] = [=[Apprentice Honeywell|Apprentice Kryten|Apprentice Soren]=],
+        [ [=[Archmage]=] ] = [=[Archmage Arugal|Archmage Ataeric|Archmage Malin|Archmage Tervosh]=],
+        [ [=[Bael'dun]=] ] = [=[Bael'dun Appraiser|Bael'dun Digger|Bael'dun Excavator|Bael'dun Foreman|Bael'dun Officer|Bael'dun Rifleman|Bael'dun Soldier]=],
+        [ [=[Banshee]=] ] = [=[Blind Mary|Cursed Highborne|Lost Soul|Melisara|Nightlash|Nissa Agamand|Sharlindra|Wailing Ancestor|Wailing Death|Wailing Highborne]=],
+        [ [=[Baron]=] ] = [=[Baron Revilgaz|Baron Vardus]=],
+        [ [=[Basilisk]=] ] = [=[Blackened Basilisk|Cold Eye Basilisk|Crystal Spine Basilisk|Gritjaw Basilisk|Hulking Gritjaw Basilisk|Ironjaw Basilisk|Jadespine Basilisk|Saltstone Basilisk|Saltstone Crystalhide|Saltstone Gazer|Scale Belly|Scorched Basilisk|Singed Basilisk|Stone Maw Basilisk|Thrashtail Basilisk]=],
+        [ [=[Bat]=] ] = [=[Blind Hunter|Blood Seeker|Greater Kraul Bat|Kraul Bat|Riding Bat|Shrike Bat|Vile Bat]=],
+        [ [=[Bear]=] ] = [=[Ashenvale Bear|Bjarn|Black Bear|Black Bear Patriarch|Diseased Black Bear|Diseased Grizzly|Elder Ashenvale Bear|Elder Black Bear|Elder Gray Bear|Ferocious Grizzled Bear|Giant Ashenvale Bear|Giant Grizzled Bear|Gray Bear|Grimclaw|Grizzled Black Bear|Grizzled Thistle Bear|Ice Claw Bear|Mangeclaw|Ol' Sooty|Rabid Thistle Bear|Thistle Bear|Vicious Gray Bear|Young Black Bear|Young Forest Bear]=],
+        [ [=[Bishop]=] ] = [=[Bishop DeLavey|Bishop Farthing]=],
+        [ [=[Blackrock]=] ] = [=[Blackrock Champion|Blackrock Gladiator|Blackrock Grunt|Blackrock Hunter|Blackrock Outrunner|Blackrock Renegade|Blackrock Scout|Blackrock Sentry|Blackrock Shadowcaster|Blackrock Summoner|Blackrock Tracker]=],
+        [ [=[Bloodsail]=] ] = [=[Bloodsail Deckhand|Bloodsail Elder Magus|Bloodsail Mage|Bloodsail Raider|Bloodsail Sea Dog|Bloodsail Swabby|Bloodsail Swashbuckler|Bloodsail Warlock]=],
+        [ [=[Bloodscalp]=] ] = [=[Bloodscalp Axe Thrower|Bloodscalp Beastmaster|Bloodscalp Berserker|Bloodscalp Headhunter|Bloodscalp Hunter|Bloodscalp Mystic|Bloodscalp Scavenger|Bloodscalp Scout|Bloodscalp Shaman|Bloodscalp Warrior|Bloodscalp Witch Doctor]=],
+        [ [=[Boar]=] ] = [=[Agam'ar|Agathelos the Raging|Battleboar|Bellygrub|Bristleback Battleboar|Corrupted Mottled Boar|Crag Boar|Dire Mottled Boar|Elder Crag Boar|Elder Mottled Boar|Elder Mountain Boar|Goretusk|Great Goretusk|Large Crag Boar|Longsnout|Mangy Mountain Boar|Mottled Boar|Mountain Boar|Porcine Entourage|Princess|Raging Agam'ar|Rockhide Boar|Rotting Agam'ar|Scarred Crag Boar|Small Crag Boar|Stonetusk Boar|Tamed Battleboar|Thistle Boar|Young Goretusk|Young Thistle Boar]=],
+        [ [=[Bog Beast]=] ] = [=[Blackmoss the Fetid|Bogling|Cleansed Timberling|Decaying Horror|Elder Lake Creeper|Elder Lake Skulker|Elder Timberling|Fen Creeper|Fen Dweller|Fen Lord|Lake Creeper|Lake Skulker|Mire Lord|Oakenscowl|Rethiel the Greenwarden|Rotting Behemoth|Shadethicket Bark Ripper|Shadethicket Moss Eater|Shadethicket Oracle|Shadethicket Raincaller|Shadethicket Stone Mover|Shadethicket Wood Shaper|Sloth|Sludge|Swampwalker|Swampwalker Elder|Tangled Horror|The Husk|Timberling|Timberling Bark Ripper|Timberling Mire Beast|Timberling Trampler|Withervine Bark Ripper|Withervine Creeper|Withervine Mire Beast|Withervine Rager]=],
+        [ [=[Bonepaw]=] ] = [=[Magram Bonepaw|Maraudine Bonepaw|Rabid Bonepaw|Starving Bonepaw]=],
+        [ [=[Brave]=] ] = [=[Brave Cloudmane|Brave Darksky|Brave Dawneagle|Brave Greathoof|Brave Ironhorn|Brave Leaping Deer|Brave Lightninghorn|Brave Proudsnout|Brave Rainchaser|Brave Rockhorn|Brave Running Wolf|Brave Strongbash|Brave Swiftwind|Brave Wildrunner|Brave Windfeather]=],
+        [ [=[Brother]=] ] = [=[Brother Kristoff|Brother Neals|Brother Nimetz]=],
+        [ [=[Brute]=] ] = [=[Mosshide Brute|Redridge Brute|Riverpaw Brute|Rot Hide Brute|Shadowhide Brute]=],
+        [ [=[Burning]=] ] = [=[Burning Blade Acolyte|Burning Blade Adept|Burning Blade Apprentice|Burning Blade Augur|Burning Blade Bruiser|Burning Blade Cultist|Burning Blade Fanatic|Burning Blade Felsworn|Burning Blade Invoker|Burning Blade Neophyte|Burning Blade Reaver|Burning Blade Shadowmage|Burning Blade Summoner|Burning Blade Thug]=],
+        [ [=[Buzzard]=] ] = [=[Buzzard|Elder Mesa Buzzard|Giant Buzzard|Mesa Buzzard|Mountain Buzzard|Starving Buzzard|Young Mesa Buzzard]=],
+        [ [=[Cannoneer]=] ] = [=[Cannoneer Smythe|Cannoneer Whessan]=],
+        [ [=[Captain]=] ] = [=[Captain Fairmount|Captain Garran Vimes|Captain Greenskin|Captain Hecklebury Smotts|Captain Ironhill|Captain Keelhaul|Captain Melrache|Captain Nials|Captain Perrine|Captain Rugelfuss|Captain Stillwater|Captain Stoutfist|Captain Vachon]=],
+        [ [=[Captured]=] ] = [=[Captured Farmer|Captured Mountaineer|Captured Scarlet Zealot]=],
+        [ [=[Caretaker]=] ] = [=[Caretaker Alaric|Caretaker Caice|Caretaker Folsom|Caretaker Nevlin|Caretaker Smithers|Caretaker Weston]=],
+        [ [=[Cat]=] ] = [=[Bhag'thera|Broken Tooth|Crag Stalker|Frostsaber Companion|Ghost Saber|Jaguero Stalker|King Bangalash|Korra|Mist|Moonstalker|Moonstalker Matriarch|Moonstalker Runt|Moonstalker Sire|Nightsaber Stalker|Ridge Huntress|Ridge Stalker|Ridge Stalker Patriarch|Shadowclaw|Sin'Dall|Swamp Jaguar|Twilight Runner]=],
+        [ [=[Cenarion]=] ] = [=[Cenarion Botanist|Cenarion Caretaker|Cenarion Druid|Cenarion Protector]=],
+        [ [=[Centaur]=] ] = [=[Barak Kodobane|Galak Centaur|Galak Marauder|Galak Mauler|Galak Outrunner|Galak Scout|Galak Stormer|Galak Windchaser|Galak Wrangler|Gelkis Earthcaller|Gelkis Marauder|Gelkis Mauler|Gelkis Outrunner|Gelkis Scout|Gelkis Stamper|Gelkis Windchaser|Hezrul Bloodmark|Kolkar Battle Lord|Kolkar Bloodcharger|Kolkar Centaur|Kolkar Destroyer|Kolkar Drudge|Kolkar Marauder|Kolkar Mauler|Kolkar Outrunner|Kolkar Pack Runner|Kolkar Scout|Kolkar Stormer|Kolkar Windchaser|Kolkar Wrangler|Magram Marauder|Magram Mauler|Magram Outrunner|Magram Pack Runner|Magram Scout|Magram Stormer|Magram Windchaser|Magram Wrangler|Maraudine Marauder|Maraudine Mauler|Maraudine Scout|Maraudine Stormer|Maraudine Windchaser|Maraudine Wrangler|Verog the Dervish]=],
+        [ [=[Chef]=] ] = [=[Chef Breanna|Chef Grual|Chef Jessen]=],
+        [ [=[Chief]=] ] = [=[Chief Engineer Hinderweir VII|Chief Hawkwind]=],
+        [ [=[Chimaera]=] ] = [=[Fledgling Chimaera|Young Chimaera]=],
+        [ [=[Clerk]=] ] = [=[Clerk Daltry|Clerk Horrace Whitesteed|Clerk Lendry]=],
+        [ [=[Combat]=] ] = [=[Combat Master Criton|Combat Master Szigeti]=],
+        [ [=[Commander]=] ] = [=[Commander Aggro'gosh|Commander Amaren|Commander Samaul]=],
+        [ [=[Consort]=] ] = [=[Highperch Consort|Pridewing Consort]=],
+        [ [=[Corporal]=] ] = [=[Corporal Kaleb|Corporal Keeshan|Corporal Sethman]=],
+        [ [=[Cougar]=] ] = [=[Flatland Cougar|Flatland Prowler|Mountain Cougar|Needles Cougar]=],
+        [ [=[Courser]=] ] = [=[Antlered Courser|Great Courser]=],
+        [ [=[Coyote]=] ] = [=[Coyote|Crag Coyote|Elder Crag Coyote|Feral Crag Coyote|Rabid Crag Coyote]=],
+        [ [=[Crab]=] ] = [=[Barbed Crustacean|Silithid Protector|Skittering Crustacean|Snapping Crustacean]=],
+        [ [=[Crawler]=] ] = [=[Clattering Crawler|Corrupted Surf Crawler|Encrusted Surf Crawler|Encrusted Tide Crawler|Monstrous Crawler|Pygmy Surf Crawler|Pygmy Tide Crawler|Raging Reef Crawler|Reef Crawler|Sand Crawler|Sea Crawler|Shore Crawler|Silt Crawler|Southern Sand Crawler|Spined Crawler|Surf Crawler|Tide Crawler|Young Reef Crawler]=],
+        [ [=[Creeper]=] ] = [=[Darkfang Creeper|Deepmoss Creeper|Elder Moss Creeper|Forest Moss Creeper|Giant Moss Creeper|Giant Plains Creeper|Mist Creeper|Plains Creeper]=],
+        [ [=[Crocolisk]=] ] = [=[Corrupted Dreadmaw Crocolisk|Deadmire|Deviate Crocolisk|Dreadmaw Crocolisk|Drywallow Crocolisk|Drywallow Daggermaw|Drywallow Snapper|Drywallow Vicejaw|Elder Saltwater Crocolisk|Giant Wetlands Crocolisk|Large Loch Crocolisk|Loch Crocolisk|Mottled Drywallow Crocolisk|River Crocolisk|Saltwater Crocolisk|Sawtooth Crocolisk|Sawtooth Snapper|Sewer Beast|Snapjaw Crocolisk|Wetlands Crocolisk|Young Sawtooth Crocolisk|Young Wetlands Crocolisk]=],
+        [ [=[Dabyrie]=] ] = [=[Dabyrie Laborer|Dabyrie Militia]=],
+        [ [=[Dalaran]=] ] = [=[Dalaran Apprentice|Dalaran Brewmaster|Dalaran Conjuror|Dalaran Mage|Dalaran Miner|Dalaran Protector|Dalaran Shield Guard|Dalaran Spellscribe|Dalaran Summoner|Dalaran Theurgist|Dalaran Warder|Dalaran Watcher|Dalaran Wizard|Dalaran Worker]=],
+        [ [=[Dark]=] ] = [=[Dark Iron Ambusher|Dark Iron Bombardier|Dark Iron Demolitionist|Dark Iron Dwarf|Dark Iron Insurgent|Dark Iron Raider|Dark Iron Saboteur|Dark Iron Sapper|Dark Iron Shadowcaster|Dark Iron Supplier|Dark Iron Tunneler|Dark Strand Cultist|Dark Strand Fanatic|Dark Strand Voidcaller]=],
+        [ [=[Darkhound]=] ] = [=[Cursed Darkhound|Decrepit Darkhound|Ravenous Darkhound]=],
+        [ [=[Deathguard]=] ] = [=[Deathguard Abraham|Deathguard Bartholomew|Deathguard Bartrand|Deathguard Burgess|Deathguard Cyrus|Deathguard Dillinger|Deathguard Gavin|Deathguard Humbert|Deathguard Lawrence|Deathguard Linnea|Deathguard Morris|Deathguard Mort|Deathguard Oliver|Deathguard Phillip|Deathguard Randolph|Deathguard Royann|Deathguard Saltain|Deathguard Samsa|Deathguard Simmer|Deathguard Terrence]=],
+        [ [=[Deathstalker]=] ] = [=[Deathstalker Adamant|Deathstalker Erland|Deathstalker Faerleia|Deathstalker Lesh|Deathstalker Vincent]=],
+        [ [=[Deer]=] ] = [=[Deer|Fawn]=],
+        [ [=[Defias]=] ] = [=[Defias Ambusher|Defias Bandit|Defias Blackguard|Defias Captive|Defias Conjurer|Defias Convict|Defias Cutpurse|Defias Digger|Defias Enchanter|Defias Evoker|Defias Footpad|Defias Henchman|Defias Highwayman|Defias Inmate|Defias Insurgent|Defias Knuckleduster|Defias Looter|Defias Magician|Defias Messenger|Defias Miner|Defias Night Blade|Defias Night Runner|Defias Overseer|Defias Pathstalker|Defias Pillager|Defias Pirate|Defias Prisoner|Defias Renegade Mage|Defias Rioter|Defias Rogue Wizard|Defias Smuggler|Defias Squallshaper|Defias Strip Miner|Defias Taskmaster|Defias Thug|Defias Trapper|Defias Watchman|Defias Wizard|Defias Worker]=],
+        [ [=[Deputy]=] ] = [=[Deputy Feldon|Deputy Rainer|Deputy Willem]=],
+        [ [=[Dragon]=] ] = [=[Blink Dragon|Fey Dragon|Wily Fey Dragon]=],
+        [ [=[Dragonmaw]=] ] = [=[Dragonmaw Battlemaster|Dragonmaw Bonewarder|Dragonmaw Centurion|Dragonmaw Grunt|Dragonmaw Raider|Dragonmaw Scout|Dragonmaw Shadowwarder|Dragonmaw Swamprunner]=],
+        [ [=[Dragonspawn]=] ] = [=[Blue Dragonspawn|Elder Dragonkin|Firemane Ash Tail|Firemane Flamecaller|Firemane Scout|Red Dragonspawn|Scalebane Captain|Scalebane Lieutenant|Scalebane Royal Guard|Wyrmkin Dreamwalker|Wyrmkin Firebrand]=],
+        [ [=[Drake]=] ] = [=[Blacklash|Brimgore|Hematus|Jade|Narillasanz|Scorched Guardian]=],
+        [ [=[Druid)]=] ] = [=[Aquatic Form (Night Elf Druid)|Aquatic Form (Tauren Druid)|Bear Form (Night Elf Druid)|Bear Form (Tauren Druid)]=],
+        [ [=[Dryad]=] ] = [=[Anilia|Daughter of Cenarius|Illiyana|Laughing Sister|Mirkfallon Dryad|Shael'dryn|Tarindrella|Therylune|Therysil]=],
+        [ [=[Dun]=] ] = [=[Dun Garok Mountaineer|Dun Garok Priest|Dun Garok Rifleman]=],
+        [ [=[Duskbat]=] ] = [=[Duskbat|Greater Duskbat|Mangy Duskbat|Vampiric Duskbat]=],
+        [ [=[Earth Elemental]=] ] = [=[Elemental Slave|Enraged Stone Spirit|Fam'retor Guardian|Furious Stone Spirit|Gelkis Rumbler|Prismatic Exile|Rok'Alim the Pounder|Rumbler|Rumbling Exile|Stone Fury|Stone Rumbler|Thundering Boulderkin]=],
+        [ [=[Elemental]=] ] = [=[Befouled Water Elemental|Earth Elemental|Enraged Rock Elemental|Greater Rock Elemental|Lesser Rock Elemental|Lesser Water Elemental|Rock Elemental|Water Elemental]=],
+        [ [=[Ent]=] ] = [=[Darnassian Protector|Force of Nature|Treant]=],
+        [ [=[Executor]=] ] = [=[Executor Arren|Executor Zygand]=],
+        [ [=[Farmer]=] ] = [=[Farmer Furlbrow|Farmer Getz|Farmer Kalaba|Farmer Kent|Farmer Ray|Farmer Saldean|Farmer Solliden]=],
+        [ [=[Felhound]=] ] = [=[Felhunter|Felslayer|Felstalker|Mana Eater]=],
+        [ [=[Fire Elemental]=] ] = [=[Ambassador Infernus|Burning Destroyer|Burning Exile|Burning Ravager|Fire Elemental|Living Flame|Rogue Flame Spirit]=],
+        [ [=[Fizzle]=] ] = [=[Fizzle Brassbolts|Fizzle Darkstorm]=],
+        [ [=[Flesh Golem]=] ] = [=[Flesh Golem|Minion of Morganth|Putridius]=],
+        [ [=[Foreman]=] ] = [=[Foreman Bonds|Foreman Cozzle|Foreman Jerris|Foreman Marcrid|Foreman Oslow]=],
+        [ [=[Forsaken]=] ] = [=[Forsaken Assassin|Forsaken Bodyguard|Forsaken Courier|Forsaken Dark Stalker|Forsaken Herbalist|Forsaken Infiltrator|Forsaken Intruder|Forsaken Scout|Forsaken Seeker|Forsaken Thug]=],
+        [ [=[Frenzy]=] ] = [=[Coastal Frenzy|Loch Frenzy|Reef Frenzy|Sharptooth Frenzy]=],
+        [ [=[Frostmane]=] ] = [=[Frostmane Headhunter|Frostmane Hideskinner|Frostmane Novice|Frostmane Seer|Frostmane Shadowcaster|Frostmane Snowstrider|Frostmane Troll|Frostmane Troll Whelp]=],
+        [ [=[Furbolg]=] ] = [=[Agal|Blackwood Pathfinder|Blackwood Shaman|Blackwood Totemic|Blackwood Ursa|Blackwood Warrior|Blackwood Windtalker|Bloodtooth Guard|Carnivous the Breaker|Dal Bloodclaw|Foulweald Den Watcher|Foulweald Pathfinder|Foulweald Shaman|Foulweald Totemic|Foulweald Ursa|Foulweald Warrior|Gnarlpine Ambusher|Gnarlpine Augur|Gnarlpine Avenger|Gnarlpine Defender|Gnarlpine Gardener|Gnarlpine Pathfinder|Gnarlpine Shaman|Gnarlpine Totemic|Gnarlpine Ursa|Gnarlpine Warrior|Greenpaw|Krolg|Ran Bloodtooth|Thistlefur Avenger|Thistlefur Den Watcher|Thistlefur Pathfinder|Thistlefur Shaman|Thistlefur Totemic|Thistlefur Ursa|Ursal the Mauler]=],
+        [ [=[Ghost]=] ] = [=[Haunting Vision|Lillith Nefara|Lordaeron Citizen|Ravenclaw Apparition|Spirit of Old|Unfettered Spirit|Unseen|Writhing Highborne]=],
+        [ [=[Ghoul]=] ] = [=[Bone Chewer|Brain Eater|Chucky "Ten Thumbs"|Fetid Corpse|Flesh Eater|Foreman Thistlenettle|Foulmane|Freezing Ghoul|Ghoul|Gregor Agamand|Insane Ghoul|Ivar the Foul|Jon-Jon the Crow|Karrel Grayves|Leprithus|Lord Malathrom|Maury "Club Foot" Wilkins|Plague Spreader|Ravenclaw Drudger|Ravenclaw Servant|Ravenclaw Slave|Rotted One|Rotting Ghoul|Searing Ghoul|Slavering Ghoul|Soulless Ghoul|Undead Dynamiter|Undead Excavator|Zanzil Hunter|Zanzil Zombie]=],
+        [ [=[Giant]=] ] = [=[Anathemus|Dagun the Ravenous|Deepstrider Giant|Deepstrider Searcher|Fozruk|Gorlash|Mok'rash|Negolash|Thenan]=],
+        [ [=[Giraffe]=] ] = [=[Barrens Giraffe|Wandering Barrens Giraffe]=],
+        [ [=[Gnoll]=] ] = [=[Ardo Dirtpaw|Fedfennel|Grimtooth|Gruff Swiftbite|Hogger|Lieutenant Fangore|Maggot Eye|Mosshide Alpha|Mosshide Fenrunner|Mosshide Gnoll|Mosshide Mistweaver|Mosshide Mongrel|Mosshide Mystic|Mosshide Trapper|Mudsnout Gnoll|Mudsnout Shaman|Palemane Poacher|Palemane Skinner|Palemane Tanner|Rabid Shadowhide Gnoll|Raging Rot Hide|Redridge Alpha|Redridge Basher|Redridge Drudger|Redridge Mongrel|Redridge Poacher|Redridge Thrasher|Riverpaw Bandit|Riverpaw Gnoll|Riverpaw Herbalist|Riverpaw Miner|Riverpaw Mongrel|Riverpaw Outrunner|Riverpaw Overseer|Riverpaw Runt|Riverpaw Scout|Riverpaw Shaman|Riverpaw Taskmaster|Rohh the Silent|Rot Hide Bruiser|Rot Hide Gladerunner|Rot Hide Gnoll|Rot Hide Graverobber|Rot Hide Mongrel|Rot Hide Plague Weaver|Rot Hide Savage|Sergeant Brashclaw|Shadowhide Assassin|Shadowhide Darkweaver|Shadowhide Gnoll|Shadowhide Slayer|Shadowhide Warrior|Snarlmane|Southsea Brigand|Venture Co. Builder|Venture Co. Deforester|Venture Co. Drudger|Venture Co. Hireling|Venture Co. Laborer|Venture Co. Logger|Venture Co. Peon|Venture Co. Taskmaster|Venture Co. Worker|Yowler]=],
+        [ [=[Gnome]=] ] = [=[Gnome Pit Boss|Gnome Pit Crewman]=],
+        [ [=[Goblin]=] ] = [=[Goblin Craftsman|Goblin Engineer|Goblin Pit Boss|Goblin Pit Crewman|Goblin Shipbuilder|Goblin Woodcarver|XT:4|XT:9]=],
+        [ [=[Golem]=] ] = [=[Cracked Golem|Harvest Golem|Obsidian Golem|Rusty Harvest Golem|Siege Golem|Stone Golem|War Golem]=],
+        [ [=[Gorilla]=] ] = [=[Elder Mistvale Gorilla|Enraged Silverback Gorilla|Jungle Thunderer|King Mukla|Konda|Mistvale Gorilla|Mokk the Savage|Silverback Patriarch|Skymane Gorilla]=],
+        [ [=[Grand]=] ] = [=[Grand Admiral Jes-Tereth|Grand Inquisitor Isillien]=],
+        [ [=[Grell]=] ] = [=[Grell|Grellkin|Licillin|Vicious Grell|Vile Familiar|Wild Grell]=],
+        [ [=[Gryphon]=] ] = [=[Granistad|Kurdros|Razorbeak Gryphon|Razorbeak Skylord|Riding Gryphon|Trained Razorbeak|Wild Gryphon]=],
+        [ [=[Guard]=] ] = [=[Guard Adams|Guard Ashlock|Guard Berton|Guard Byron|Guard Clarke|Guard Edward|Guard Hiett|Guard Howe|Guard Jarad|Guard Kahil|Guard Lana|Guard Lasiter|Guard Narrisha|Guard Parker|Guard Pearce|Guard Tark|Guard Thomas]=],
+        [ [=[Guardian]=] ] = [=[Minor Water Guardian|Summoned Guardian]=],
+        [ [=[Hammerfall]=] ] = [=[Hammerfall Grunt|Hammerfall Guardian|Hammerfall Peon]=],
+        [ [=[Harpy]=] ] = [=[Bloodfeather Fury|Bloodfeather Harpy|Bloodfeather Matriarch|Bloodfeather Rogue|Bloodfeather Sorceress|Bloodfeather Wind Witch|Bloodfury Ambusher|Bloodfury Harpy|Bloodfury Roguefeather|Bloodfury Slayer|Bloodfury Storm Witch|Bloodfury Windcaller|Dustwind Harpy|Dustwind Pillager|Dustwind Savage|Dustwind Storm Witch|Grenka Bloodscreech|Screeching Harpy|Screeching Roguefeather|Screeching Windcaller|Serena Bloodfeather|Windfury Harpy|Windfury Matriarch|Windfury Sorceress|Windfury Wind Witch|Witchwing Ambusher|Witchwing Harpy|Witchwing Roguefeather|Witchwing Slayer|Witchwing Windcaller]=],
+        [ [=[Harvest Golem]=] ] = [=[Compact Harvest Reaper|Foe Reaper 4000|Harvest Reaper|Harvest Watcher|Remote-Controlled Golem|Servo]=],
+        [ [=[High]=] ] = [=[High Executor Darthalia|High Executor Hadrec|High Inquisitor Whitemane|High Priest Thel'danis|High Protector Lorik|High Protector Tarsen]=],
+        [ [=[High Elf]=] ] = [=[Braelyn Firehand|Caledra Dawnbreeze|Captain Thalo'thas Brightsun|Dark Strand Adept|Dark Strand Assassin|Dark Strand Enforcer|Dark Strand Excavator|Fiora Longears|Garek|Gilthares Firebough|Highvale Marksman|Highvale Outrunner|Highvale Ranger|Highvale Scout|Theramore Infiltrator|Vyrin Swiftwind]=],
+        [ [=[Hillsbrad]=] ] = [=[Hillsbrad Apprentice Blacksmith|Hillsbrad Councilman|Hillsbrad Farmer|Hillsbrad Farmhand|Hillsbrad Footman|Hillsbrad Foreman|Hillsbrad Miner|Hillsbrad Peasant|Hillsbrad Sentry|Hillsbrad Tailor]=],
+        [ [=[Horse]=] ] = [=[Fel Steed|Horse|Old Blanchy|Riding Horse (Brown)|Riding Horse (Chestnut)|Riding Horse (Palomino)|Riding Horse (Pinto)|Shadow Charger]=],
+        [ [=[Hunter]=] ] = [=[Ley Hunter|Mage Hunter]=],
+        [ [=[Hydra]=] ] = [=[Aku'mai|Gesharahan|Mystlash Flayer|Mystlash Hydra|Strashaz Hydra|Trigore the Lasher]=],
+        [ [=[Hyena]=] ] = [=[Bonepaw Hyena|Galak Packhound|Hecklefang Hyena|Hecklefang Snarler|Hecklefang Stalker|Kolkar Packhound|Pesterhide Hyena|Pesterhide Snarler|Scarlet Tracking Hound|Steelsnap|Tamed Hyena]=],
+        [ [=[Infernal]=] ] = [=[Infernal|Lesser Infernal]=],
+        [ [=[Jailor]=] ] = [=[Jailor Borhuin|Jailor Eston|Jailor Marlgen]=],
+        [ [=[Keeper]=] ] = [=[Cenarion Vindicator|Gatekeeper Kordurus|Keeper Albagorm|Keeper Bel'dugur|Keeper Bel'varil|Keeper Ordanus|Mirkfallon Keeper|Son of Cenarius]=],
+        [ [=[Kobold]=] ] = [=[Drywhisker Digger|Drywhisker Kobold|Drywhisker Surveyor|Feeboz|Geomancer Flintdagger|Goldtooth|Gravelsnout Digger|Gravelsnout Forager|Gravelsnout Kobold|Gravelsnout Surveyor|Gravelsnout Vermin|Grizlak|Kobold Digger|Kobold Geomancer|Kobold Laborer|Kobold Miner|Kobold Tunneler|Kobold Vermin|Kobold Worker|Master Digger|Narg the Taskmaster|Ruklar the Trapper|Sleeby|Tunnel Rat Digger|Tunnel Rat Forager|Tunnel Rat Geomancer|Tunnel Rat Kobold|Tunnel Rat Scout|Tunnel Rat Surveyor|Tunnel Rat Vermin|Windshear Digger|Windshear Geomancer|Windshear Overlord|Windshear Stonecutter|Windshear Tunnel Rat|Windshear Vermin|Znort]=],
+        [ [=[Kodo]=] ] = [=[Aged Kodo|Ancient Kodo|Arra'chea|Barrens Kodo|Dying Kodo|Greater Barrens Kodo|Kodo Bull|Kodo Calf|Kodo Matriarch|Lakota'mani|Lost Barrens Kodo|Wooly Kodo]=],
+        [ [=[Kul]=] ] = [=[Kul Tiras Marine|Kul Tiras Sailor]=],
+        [ [=[Kurzen]=] ] = [=[Kurzen Commando|Kurzen Elite|Kurzen Headshrinker|Kurzen Jungle Fighter|Kurzen Medicine Man|Kurzen Shadow Hunter|Kurzen Subchief|Kurzen Witch Doctor|Kurzen Wrangler]=],
+        [ [=[Leopard]=] ] = [=[Juvenile Snow Leopard|Snow Leopard]=],
+        [ [=[Lieutenant]=] ] = [=[Lieutenant Benedict|Lieutenant Caldwell|Lieutenant Doren|Lieutenant Farren Orinelle|Lieutenant Valorcall]=],
+        [ [=[Lion]=] ] = [=[Echeyakee|Feral Mountain Lion|Hulking Mountain Lion|Mountain Lion|Savannah Highmane|Savannah Huntress|Savannah Matriarch|Savannah Patriarch|Savannah Prowler|Starving Mountain Lion]=],
+        [ [=[Lizard]=] ] = [=[Elder Thunder Lizard|Raging Thunder Lizard|Thunder Lizard]=],
+        [ [=[Lobstrok]=] ] = [=[Makrura Clacker|Makrura Elder|Makrura Shellhide|Muckshell Clacker|Muckshell Pincer|Muckshell Razorclaw|Muckshell Scrabbler|Murkshallow Softshell]=],
+        [ [=[Lord]=] ] = [=[Lord Aliden Perenolde|Lord Gregor Lescovar|Lord Maldazzar]=],
+        [ [=[Lost One]=] ] = [=[Lost One Chieftain|Lost One Cook|Lost One Fisherman|Lost One Hunter|Lost One Muckdweller|Lost One Mudlurker|Lost One Riftseeker|Lost One Seer|Magtoor]=],
+        [ [=[Lurker]=] ] = [=[Carrion Lurker|Cliff Lurker|Darkfang Lurker|Forest Lurker|Webwood Lurker|Wildthorn Lurker|Wood Lurker]=],
+        [ [=[Magistrate]=] ] = [=[Magistrate Bluntnose|Magistrate Burnside|Magistrate Henry Maleb|Magistrate Sevren|Magistrate Solomon]=],
+        [ [=[Marshal]=] ] = [=[Marshal Dughan|Marshal Haggard|Marshal Marris|Marshal McBride|Marshal Redpath]=],
+        [ [=[Master]=] ] = [=[Master Gadrin|Master Vornal]=],
+        [ [=[Menethil]=] ] = [=[Menethil Guard|Menethil Sentry]=],
+        [ [=[Miner]=] ] = [=[Miner Grothor|Miner Grumnal|Miner Hackett|Miner Johnson]=],
+        [ [=[Morgan]=] ] = [=[Morgan Pestle|Morgan Stern|Morgan the Collector]=],
+        [ [=[Mountaineer]=] ] = [=[Mountaineer Angst|Mountaineer Barleybrew|Mountaineer Barn|Mountaineer Bludd|Mountaineer Brokk|Mountaineer Cobbleflint|Mountaineer Cragg|Mountaineer Dalk|Mountaineer Dokkin|Mountaineer Droken|Mountaineer Fazgard|Mountaineer Flint|Mountaineer Ganin|Mountaineer Gravelgaw|Mountaineer Grugelm|Mountaineer Gwarth|Mountaineer Haggil|Mountaineer Haggis|Mountaineer Hammerfall|Mountaineer Harn|Mountaineer Janha|Mountaineer Kadrell|Mountaineer Kalmir|Mountaineer Kamdar|Mountaineer Langarr|Mountaineer Luxst|Mountaineer Modax|Mountaineer Morlic|Mountaineer Morran|Mountaineer Naarh|Mountaineer Ozmok|Mountaineer Pebblebitty|Mountaineer Rharen|Mountaineer Rockgar|Mountaineer Roghan|Mountaineer Stenn|Mountaineer Stormpike|Mountaineer Swarth|Mountaineer Thalos|Mountaineer Thar|Mountaineer Tyraw|Mountaineer Uthan|Mountaineer Veek|Mountaineer Wallbang|Mountaineer Wuar|Mountaineer Yuttha|Mountaineer Zaren|Mountaineer Zwarn]=],
+        [ [=[Murloc]=] ] = [=[Blindlight Muckdweller|Blindlight Murloc|Blindlight Oracle|Bluegill Forager|Bluegill Muckdweller|Bluegill Murloc|Bluegill Oracle|Bluegill Puddlejumper|Bluegill Raider|Bluegill Warrior|Brack|Deeb|Gobbler|Greymist Coastrunner|Greymist Hunter|Greymist Netter|Greymist Oracle|Greymist Raider|Greymist Seer|Greymist Tidehunter|Greymist Warrior|Marsh Flesheater|Marsh Inkspewer|Marsh Murloc|Marsh Oracle|Mirefin Coastrunner|Mirefin Muckdweller|Mirefin Murloc|Mirefin Oracle|Mirefin Puddlejumper|Mirefin Warrior|Muad|Murkgill Forager|Murkgill Hunter|Murkgill Lord|Murkgill Oracle|Murkgill Warrior|Murloc|Murloc Coastrunner|Murloc Flesheater|Murloc Forager|Murloc Hunter|Murloc Lurker|Murloc Minor Oracle|Murloc Minor Tidecaller|Murloc Netter|Murloc Nightcrawler|Murloc Oracle|Murloc Raider|Murloc Scout|Murloc Shorestriker|Murloc Streamrunner|Murloc Tidecaller|Murloc Tidehunter|Murloc Warrior|Mutanus the Devourer|Old Murk-Eye|Saltscale Forager|Saltscale Hunter|Saltscale Oracle|Saltscale Tide Lord|Saltscale Warrior|Saltspittle Muckdweller|Saltspittle Oracle|Saltspittle Puddlejumper|Saltspittle Warrior|Slark|Swamp Talker|Torn Fin Coastrunner|Torn Fin Muckdweller|Torn Fin Oracle|Torn Fin Tidehunter|Vile Fin Lakestalker|Vile Fin Minor Oracle|Vile Fin Muckdweller|Vile Fin Oracle|Vile Fin Puddlejumper|Vile Fin Shorecreeper|Vile Fin Shredder|Vile Fin Tidecaller|Vile Fin Tidehunter]=],
+        [ [=[Myrmidon]=] ] = [=[Blackfathom Myrmidon|Slitherblade Myrmidon|Stormscale Myrmidon|Strashaz Myrmidon|Wrathtail Myrmidon]=],
+        [ [=[Mystic]=] ] = [=[Redridge Mystic|Riverpaw Mystic|Rot Hide Mystic]=],
+        [ [=[Naga]=] ] = [=[Blackfathom Oracle|Blackfathom Sea Witch|Blackfathom Tide Priestess|Daggerspine Marauder|Daggerspine Raider|Daggerspine Screamer|Daggerspine Shorehunter|Daggerspine Shorestalker|Daggerspine Siren|Lady Sarevess|Lord Sakrasis|Naga Explorer|Prince Nazjak|Ruuzel|Slitherblade Naga|Slitherblade Oracle|Slitherblade Razortail|Slitherblade Sea Witch|Slitherblade Tidehunter|Slitherblade Warrior|Stormscale Siren|Stormscale Warrior|Stormscale Wave Rider|Strashaz Serpent Guard|Strashaz Siren|Strashaz Warrior|Wrathtail Priestess|Wrathtail Razortail|Wrathtail Sea Witch|Wrathtail Wave Rider|Zanzil Naga]=],
+        [ [=[Nightmare]=] ] = [=[Illusionary Nightmare|Riding Horse (Felsteed)]=],
+        [ [=[Nightsaber]=] ] = [=[Elder Nightsaber|Feral Nightsaber|Mangy Nightsaber|Nightsaber|Young Nightsaber]=],
+        [ [=[Novice]=] ] = [=[Novice Elreth|Novice Thaivand]=],
+        [ [=[Ogre]=] ] = [=[Boss Tho'grun|Boulderfist Brute|Boulderfist Enforcer|Boulderfist Lord|Boulderfist Magus|Boulderfist Mauler|Boulderfist Ogre|Boulderfist Shaman|Chok'sul|Crushridge Brute|Crushridge Enforcer|Crushridge Mage|Crushridge Mauler|Crushridge Ogre|Crushridge Plunderer|Crushridge Warmonger|Do'gol|Draz'Zilb|Dustbelcher Brute|Dustbelcher Lord|Dustbelcher Mauler|Dustbelcher Mystic|Dustbelcher Ogre|Dustbelcher Ogre Mage|Dustbelcher Shaman|Dustbelcher Warrior|Dustbelcher Wyrmhunter|Foulbelly|Glommus|Grel'borg the Miser|Hamhock|Kor'gresh Coldrage|Kovork|Lo'Grosh|Mai'Zoth|Mo'grosh Brute|Mo'grosh Enforcer|Mo'grosh Mystic|Mo'grosh Ogre|Mo'grosh Shaman|Molok the Crusher|Mosh'Ogg Brute|Mosh'Ogg Butcher|Mosh'Ogg Lord|Mosh'Ogg Mauler|Mosh'Ogg Shaman|Mosh'Ogg Spellcrafter|Mosh'Ogg Warmonger|Mosh'Ogg Witch Doctor|Muckrake|Mudcrush Durtfeet|Mug'thol|Ogron|Or'Kalar|Overlord Mok'Morokk|Ruul Onestone|Splinter Fist Enslaver|Splinter Fist Fire Weaver|Splinter Fist Firemonger|Splinter Fist Ogre|Splinter Fist Taskmaster|Splinter Fist Warrior|Targ|Tharg|Venture Co. Enforcer|Zzarc' Vul]=],
+        [ [=[Ol']=] ] = [=[Ol' Beasley|Ol' Emma]=],
+        [ [=[Ooze]=] ] = [=[Acidic Swamp Ooze|Black Ooze|Bubbling Swamp Ooze|Corrosive Swamp Ooze|Crimson Ooze|Devouring Ooze|Emerald Ooze|Jade Ooze|Monstrous Ooze|Swamp Ooze]=],
+        [ [=[Owl]=] ] = [=[Strigid Hunter|Strigid Owl|Strigid Screecher]=],
+        [ [=[Owlbeast]=] ] = [=[Primitive Owlbeast|Savage Owlbeast|Vicious Owlbeast]=],
+        [ [=[Panther]=] ] = [=[Elder Shadowmaw Panther|Kurzen War Panther|Panther|Shadow Panther|Shadowmaw Panther|Skullsplitter Panther|Young Panther]=],
+        [ [=[Patriarch]=] ] = [=[Highperch Patriarch|Pridewing Patriarch]=],
+        [ [=[Pilot]=] ] = [=[Pilot Bellowfiz|Pilot Hammerfoot|Pilot Stonegear|Pilot Wizzlecrank]=],
+        [ [=[Plainstrider]=] ] = [=[Adult Plainstrider|Elder Plainstrider|Fleeting Plainstrider|Greater Plainstrider|Ornery Plainstrider|Plainstrider]=],
+        [ [=[Prairie Dog]=] ] = [=[Prairie Dog|Snufflenose Gopher]=],
+        [ [=[Private]=] ] = [=[Private Hallan|Private Hendel|Private Thorsen]=],
+        [ [=[Privateer]=] ] = [=[Privateer Bloads|Privateer Groy]=],
+        [ [=[Prospector]=] ] = [=[Prospector Ironband|Prospector Stormpike]=],
+        [ [=[Pyrewood]=] ] = [=[Pyrewood Armorer|Pyrewood Elder|Pyrewood Leatherworker|Pyrewood Sentry|Pyrewood Tailor|Pyrewood Watcher]=],
+        [ [=[Quilboar]=] ] = [=["Squealer" Thornmantle|Bristleback Geomancer|Bristleback Hunter|Bristleback Interloper|Bristleback Quilboar|Bristleback Shaman|Bristleback Thornweaver|Bristleback Water Seeker|Death's Head Acolyte|Death's Head Adept|Death's Head Priest|Death's Head Sage|Death's Head Seer|Death's Head Ward Keeper|Earthcaller Halmgar|Elder Mystic Razorsnout|Kreenig Snarlsnout|Kuz|Lok Orcbane|Mangletooth|Nak|Overlord Ramtusk|Quilguard Champion|Razorfen Beast Trainer|Razorfen Beastmaster|Razorfen Defender|Razorfen Dustweaver|Razorfen Earthbreaker|Razorfen Geomancer|Razorfen Groundshaker|Razorfen Handler|Razorfen Quilguard|Razorfen Spearhide|Razorfen Totemic|Razorfen Warden|Razorfen Warrior|Razormane Battleguard|Razormane Defender|Razormane Dustrunner|Razormane Geomancer|Razormane Hunter|Razormane Mystic|Razormane Pathfinder|Razormane Quilboar|Razormane Scout|Razormane Seer|Razormane Stalker|Razormane Thornweaver|Razormane Warfrenzy|Razormane Water Seeker|Ward Guardian]=],
+        [ [=[Ram]=] ] = [=[Ram|Riding Ram (Black)|Riding Ram (Blue)|Riding Ram (Brown)|Riding Ram (Gray)|Riding Ram (White)]=],
+        [ [=[Raptor]=] ] = [=[Bloodfen Lashtail|Bloodfen Raptor|Bloodfen Razormaw|Bloodfen Screecher|Bloodfen Scytheclaw|Bloodtalon Scythemaw|Bloodtalon Taillasher|Corrupted Bloodtalon Scythemaw|Deviate Creeper|Deviate Guardian|Deviate Ravager|Deviate Slayer|Deviate Stalker|Elder Razormaw|Highland Fleshstalker|Highland Lashtail|Highland Raptor|Highland Razormaw|Highland Scytheclaw|Highland Strider|Highland Thrasher|Ishamuhale|Jungle Stalker|Lashtail Raptor|Mottled Raptor|Mottled Razormaw|Mottled Screecher|Mottled Scytheclaw|Razormaw Matriarch|Sarltooth|Stranglethorn Raptor|Sunscale Lashtail|Sunscale Screecher|Sunscale Scytheclaw|Tethis|Young Jungle Stalker|Young Lashtail Raptor|Young Stranglethorn Raptor]=],
+        [ [=[Sara]=] ] = [=[Sara Balloo|Sara Pierce|Sara Timberlain]=],
+        [ [=[Satyr]=] ] = [=[Aligar the Tormentor|Balizar the Umbrage|Bleakheart Hellcaller|Bleakheart Satyr|Bleakheart Shadowstalker|Bleakheart Trickster|Caedakar the Vicious|Delmanis the Hated|Deth'ryll Satyr|Fallenroot Hellcaller|Fallenroot Rogue|Fallenroot Satyr|Fallenroot Shadowstalker|Felmusk Felsworn|Felmusk Rogue|Felmusk Satyr|Felmusk Shadowstalker|Geltharis|Hatefury Betrayer|Hatefury Felsworn|Hatefury Hellcaller|Hatefury Rogue|Hatefury Shadowstalker|Hatefury Trickster|Lord Melenas|Xavian Betrayer|Xavian Felsworn|Xavian Hellcaller|Xavian Rogue|Zenn Foulhoof]=],
+        [ [=[Scalebane]=] ] = [=[Firemane Scalebane|Green Scalebane|Red Scalebane]=],
+        [ [=[Scarlet]=] ] = [=[Scarlet Abbot|Scarlet Adept|Scarlet Augur|Scarlet Avenger|Scarlet Beastmaster|Scarlet Bodyguard|Scarlet Cavalier|Scarlet Centurion|Scarlet Champion|Scarlet Chaplain|Scarlet Commander Mograine|Scarlet Conjuror|Scarlet Convert|Scarlet Defender|Scarlet Disciple|Scarlet Diviner|Scarlet Evoker|Scarlet Executioner|Scarlet Friar|Scarlet Gallant|Scarlet Guardsman|Scarlet High Clerist|Scarlet Hunter|Scarlet Initiate|Scarlet Interrogator|Scarlet Invoker|Scarlet Judge|Scarlet Knight|Scarlet Lumberjack|Scarlet Mage|Scarlet Magician|Scarlet Magus|Scarlet Missionary|Scarlet Monk|Scarlet Myrmidon|Scarlet Neophyte|Scarlet Paladin|Scarlet Preserver|Scarlet Protector|Scarlet Scout|Scarlet Scryer|Scarlet Sentinel|Scarlet Sentry|Scarlet Smith|Scarlet Soldier|Scarlet Sorcerer|Scarlet Spellbinder|Scarlet Torturer|Scarlet Vanguard|Scarlet Warrior|Scarlet Wizard|Scarlet Worker|Scarlet Zealot]=],
+        [ [=[Scorpid]=] ] = [=[Armored Scorpid|Clattering Scorpid|Corrupted Scorpid|Sarkoth|Scorpashi Lasher|Scorpashi Snapper|Scorpashi Venomlash|Scorpid Reaver|Scorpid Terror|Scorpid Worker|Silithid Creeper|Silithid Swarmer|Venomtail Scorpid]=],
+        [ [=[Seer]=] ] = [=[Seer Graytongue|Seer Wiserunner]=],
+        [ [=[Senator]=] ] = [=[Senator Barin Redstone|Senator Mehr Stonehallow]=],
+        [ [=[Sentinel]=] ] = [=[Sentinel Arynia Cloudsbreak|Sentinel Elissa Starbreeze|Sentinel Glynda Nal'Shea|Sentinel Kyra Starsong|Sentinel Melyria Frostshadow|Sentinel Selarin|Sentinel Shayla Nightbreeze|Sentinel Thenysil|Sentinel Tysha Moonblade|Sentinel Velene Starstrike]=],
+        [ [=[Sentry]=] ] = [=[Sentry Point Captain|Sentry Point Guard]=],
+        [ [=[Sergeant]=] ] = [=[Sergeant Malthus|Sergeant Yohwa]=],
+        [ [=[Serpent]=] ] = [=[Cloud Serpent|Dalaran Serpent|Deviate Adder|Elder Cloud Serpent|Venomous Cloud Serpent]=],
+        [ [=[Shadow]=] ] = [=[Shadow Priest Allister|Shadow Priest Sarvis]=],
+        [ [=[Shadowforge]=] ] = [=[Shadowforge Archaeologist|Shadowforge Chanter|Shadowforge Commander|Shadowforge Darkcaster|Shadowforge Darkweaver|Shadowforge Digger|Shadowforge Relic Hunter|Shadowforge Ruffian|Shadowforge Surveyor|Shadowforge Tunneler|Shadowforge Warrior]=],
+        [ [=[Shredder]=] ] = [=[Venture Co. Shredder|Wizzlecrank's Shredder]=],
+        [ [=[Silithid]=] ] = [=[Silithid Harvester|Silithid Hive Drone|Silithid Invader|Silithid Ravager|Silithid Searcher|Silithid Swarm]=],
+        [ [=[Skeleton]=] ] = [=[Bloodmage Thalnos|Captain Dargol|Commander Felstrom|Cracked Skull Soldier|Darkeye Bonecaster|Devlin Agamand|Eliza's Guard|Hand of Ravenclaw|Mor'Ladim|Puppet of Helcular|Rattlecage Skeleton|Rattlecage Soldier|Ravenclaw Champion|Ravenclaw Guardian|Ravenclaw Raider|Ravenclaw Regent|Skeletal Acolyte|Skeletal Executioner|Skeletal Fiend|Skeletal Fiend (Enraged Form)|Skeletal Flayer|Skeletal Healer|Skeletal Horror|Skeletal Mage|Skeletal Miner|Skeletal Raider|Skeletal Sorcerer|Skeletal Terror|Skeletal Warder|Skeletal Warlord|Skeletal Warrior|Stephen Bhartec]=],
+        [ [=[Skullsplitter]=] ] = [=[Skullsplitter Axe Thrower|Skullsplitter Beastmaster|Skullsplitter Berserker|Skullsplitter Headhunter|Skullsplitter Hunter|Skullsplitter Mystic|Skullsplitter Scout|Skullsplitter Spiritchaser|Skullsplitter Warrior|Skullsplitter Witch Doctor]=],
+        [ [=[Slime]=] ] = [=[Black Slime|Blood of Agamaggan|Corrosive Sap Beast|Devouring Ectoplasm|Evolving Ectoplasm|Green Sludge|Jade Sludge|Rotting Slime|Sap Beast|Sludge Beast|Vile Slime]=],
+        [ [=[Snake]=] ] = [=[Adder|Moccasin|Serpentbloom Snake|Snake]=],
+        [ [=[Snapclaw]=] ] = [=[Makrura Snapclaw|Muckshell Snapclaw|Murkshallow Snapclaw]=],
+        [ [=[Snapjaw]=] ] = [=[Aku'mai Snapjaw|Mudrock Snapjaw|Oasis Snapjaw|Saltwater Snapjaw|Snapjaw]=],
+        [ [=[Sorceress]=] ] = [=[Daggerspine Sorceress|Slitherblade Sorceress|Stormscale Sorceress|Strashaz Sorceress|Wrathtail Sorceress]=],
+        [ [=[Southsea]=] ] = [=[Southsea Cannoneer|Southsea Cutthroat|Southsea Privateer]=],
+        [ [=[Southshore]=] ] = [=[Southshore Crier|Southshore Guard]=],
+        [ [=[Spider]=] ] = [=[Black Widow Hatchling|Carrion Recluse|Cave Stalker|Chatter|Darkfang Spider|Darkfang Venomspitter|Darkmist Lurker|Darkmist Recluse|Darkmist Silkspinner|Darkmist Spider|Darkmist Widow|Deathstrike Tarantula|Deepmoss Hatchling|Deepmoss Matriarch|Deepmoss Venomspitter|Deepmoss Webspinner|Forest Spider|Giant Darkfang Spider|Giant Webwood Spider|Githyiss the Vile|Greater Tarantula|Green Recluse|Leech Stalker|Leech Widow|Mine Spider|Moss Stalker|Mother Fang|Naraxis|Night Web Matriarch|Night Web Spider|Plague Lurker|Pygmy Venom Web Spider|Sorrow Spinner|Tarantula|Venom Mist Lurker|Venom Web Spider|Vicious Night Web Spider|Webwood Silkspinner|Webwood Spider|Webwood Venomfang|Wildthorn Stalker|Wildthorn Venomspitter|Witherbark Broodguard|Young Night Web Spider]=],
+        [ [=[Spirit]=] ] = [=[Forlorn Spirit|Haunting Spirit|Tormented Spirit]=],
+        [ [=[Sprite]=] ] = [=[Dark Sprite|Rascal Sprite|Shadow Sprite|Vile Sprite]=],
+        [ [=[Stag]=] ] = [=[Elder Shadowhorn Stag|Shadowhorn Stag|Wild Buck]=],
+        [ [=[Stallion)]=] ] = [=[Riding Horse (Black Stallion)|Riding Horse (White Stallion)]=],
+        [ [=[Stonard]=] ] = [=[Stonard Cartographer|Stonard Explorer|Stonard Grunt|Stonard Hunter|Stonard Orc|Stonard Scout|Stonard Shaman|Stonard Wayfinder]=],
+        [ [=[Stone Golem]=] ] = [=[Brutus|Stone Behemoth|Stone Keeper|Stone Steward]=],
+        [ [=[Stormwind]=] ] = [=[Stormwind City Guard|Stormwind City Patroller|Stormwind Guard|Stormwind Royal Guard]=],
+        [ [=[Stromgarde]=] ] = [=[Stromgarde Cavalryman|Stromgarde Defender|Stromgarde Troll Hunter|Stromgarde Vindicator]=],
+        [ [=[Supervisor]=] ] = [=[Supervisor Fizsprocket|Supervisor Lugwizzle]=],
+        [ [=[Syndicate]=] ] = [=[Syndicate Assassin|Syndicate Conjuror|Syndicate Enforcer|Syndicate Footpad|Syndicate Highwayman|Syndicate Magus|Syndicate Mercenary|Syndicate Pathstalker|Syndicate Prowler|Syndicate Rogue|Syndicate Saboteur|Syndicate Sentry|Syndicate Shadow Mage|Syndicate Spy|Syndicate Thief|Syndicate Watchman|Syndicate Wizard]=],
+        [ [=[Tallstrider]=] ] = [=[Foreststrider|Foreststrider Fledgling|Giant Foreststrider|Mazzranache|Strider Clutchmother]=],
+        [ [=[Theramore]=] ] = [=[Theramore Deserter|Theramore Guard|Theramore Lieutenant|Theramore Marine|Theramore Practicing Guard|Theramore Preserver|Theramore Skirmisher]=],
+        [ [=[Thomas]=] ] = [=[Thomas Arlento|Thomas Booker]=],
+        [ [=[Threshadon]=] ] = [=[Deep Pool Threshfin|Deep Sea Threshadon|Deviate Lurker|Isha Awak|Old Serra'kis|Young Threshadon]=],
+        [ [=[Thresher]=] ] = [=[Darkshore Thresher|Elder Darkshore Thresher|Elder Murk Thresher|Murk Thresher|Young Murk Thresher]=],
+        [ [=[Thunder Lizard]=] ] = [=[Cliff Stormer|Lightning Hide|Owatanka|Raging Cliff Stormer|Skum|Stormhide|Stormsnout|Thunderhead]=],
+        [ [=[Tiger]=] ] = [=[Bloodscalp Tiger|Durotar Tiger|Elder Stranglethorn Tiger|Kurzen War Tiger|Stranglethorn Tiger|Stranglethorn Tigress|Young Stranglethorn Tiger]=],
+        [ [=[Tirisfal]=] ] = [=[Tirisfal Farmer|Tirisfal Farmhand]=],
+        [ [=[Troglodyte]=] ] = [=[Berserk Trogg|Brawler|Burly Rockjaw Trogg|Gnasher|Gravelflint Bonesnapper|Gravelflint Geomancer|Gravelflint Scout|Grawmug|Hammerspine|Murdaloc|Rockjaw Ambusher|Rockjaw Backbreaker|Rockjaw Bonesnapper|Rockjaw Raider|Rockjaw Skullthumper|Rockjaw Trogg|Stonesplinter Bonesnapper|Stonesplinter Digger|Stonesplinter Geomancer|Stonesplinter Scout|Stonesplinter Seer|Stonesplinter Shaman|Stonesplinter Skullthumper|Stonesplinter Trogg|Stonevault Bonesnapper|Stonevault Brawler|Stonevault Cave Hunter|Stonevault Cave Lurker|Stonevault Geomancer|Stonevault Oracle|Stonevault Rockchewer|Stonevault Seer|Stonevault Shaman]=],
+        [ [=[Troll]=] ] = [=[Zanzil Witch Doctor|Zanzil the Outcast]=],
+        [ [=[Turtle]=] ] = [=[Aku'mai Fisher|Ghamoo-ra|Kresh|Mudrock Borer|Mudrock Burrower|Mudrock Spikeshell|Mudrock Tortoise|Sparkleshell Borer|Sparkleshell Snapper|Sparkleshell Tortoise]=],
+        [ [=[Twilight]=] ] = [=[Twilight Acolyte|Twilight Aquamancer|Twilight Disciple|Twilight Elementalist|Twilight Lord Kelris|Twilight Loreseeker|Twilight Reaver|Twilight Shadowmage|Twilight Thug]=],
+        [ [=[Venture]=] ] = [=[Venture Co. Engineer|Venture Co. Foreman|Venture Co. Geologist|Venture Co. Lumberjack|Venture Co. Machine Smith|Venture Co. Mechanic|Venture Co. Mercenary|Venture Co. Miner|Venture Co. Operator|Venture Co. Overseer|Venture Co. Strip Miner|Venture Co. Supervisor|Venture Co. Surveyor|Venture Co. Tinkerer|Venture Co. Workboss]=],
+        [ [=[Vilebranch]=] ] = [=[Vilebranch Aman'zasi Guard|Vilebranch Axe Thrower|Vilebranch Berserker|Vilebranch Blood Drinker|Vilebranch Headhunter|Vilebranch Hideskinner|Vilebranch Scalper|Vilebranch Shadow Hunter|Vilebranch Shadowcaster|Vilebranch Soothsayer|Vilebranch Soul Eater|Vilebranch Warrior|Vilebranch Witch Doctor]=],
+        [ [=[Vulture]=] ] = [=[Carrion Horror|Carrion Vulture|Dire Condor|Dread Flyer|Dread Ripper|Dread Swoop|Fleshripper|Freed Druid of the Talon|Greater Fleshripper|Salt Flats Scavenger|Salt Flats Vulture|Swoop|Taloned Swoop|Vultros|Wiry Swoop|Young Fleshripper|Zaricotl]=],
+        [ [=[Warden]=] ] = [=[Warden Belamoore|Warden Thelwater]=],
+        [ [=[Water Elemental]=] ] = [=[Aku'mai Servant|Cresting Exile|Vengeful Surge]=],
+        [ [=[Wendigo]=] ] = [=[Edan the Howler|Frostmaw|Old Icebeard|Skhowl|Vagash|Wendigo|Young Wendigo]=],
+        [ [=[Wharfmaster]=] ] = [=[Wharfmaster Dizzywig|Wharfmaster Lozgil]=],
+        [ [=[Whelp]=] ] = [=[Adolescent Whelp|Black Dragon Whelp|Crimson Whelp|Dreaming Whelp|Flamesnorting Whelp|Lost Whelp|Mechanical Dragonling|Red Whelp|Scalding Whelp|Searing Hatchling|Searing Whelp|Singe]=],
+        [ [=[Wind Serpent]=] ] = [=[Deviate Coiler|Deviate Dreadfang|Deviate Stinglash|Greater Thunderhawk|Noxious Flayer|Noxious Reaver|Noxious Shredder|Serpent Messenger|Thunderhawk Cloudscraper|Thunderhawk Hatchling|Washte Pawne]=],
+        [ [=[Witch]=] ] = [=[Witch Doctor Jin'Zil|Witch Doctor Unbagwa]=],
+        [ [=[Witherbark]=] ] = [=[Witherbark Axe Thrower|Witherbark Berserker|Witherbark Caller|Witherbark Headhunter|Witherbark Hideskinner|Witherbark Sadist|Witherbark Scalper|Witherbark Shadow Hunter|Witherbark Shadowcaster|Witherbark Troll|Witherbark Venomblood|Witherbark Witch Doctor|Witherbark Zealot]=],
+        [ [=[Wolf]=] ] = [=[Barnabus|Black Ravager|Black Ravager Mastiff|Bleak Worg|Coyote Packleader|Diseased Wolf|Enraged Stanley|Fenrus the Devourer|Feral Spirit|Ghost Howl|Ghostpaw Alpha|Ghostpaw Howler|Ghostpaw Runner|Gray Forest Wolf|Greater Feral Spirit|Lupine Delusion|Lupine Horror|Lupos|Mangy Silvermane|Mangy Wolf|Prairie Stalker|Prairie Wolf|Prairie Wolf Alpha|Prowler|Rabid Dire Wolf|Ragged Scavenger|Ragged Timber Wolf|Ragged Young Wolf|Razormane Wolf|Riding Wolf (Black)|Riding Wolf (Brown)|Riding Wolf (DarkBrown)|Riding Wolf (DarkGray)|Riding Wolf (Gray)|Riding Wolf (Red)|Riding Wolf (Winter)|Silvermane Howler|Silvermane Stalker|Silvermane Wolf|Snow Tracker Wolf|Spirit Wolf|Spot|Stanley|Starving Dire Wolf|Starving Winter Wolf|The Plains Vision|Timber|Timber Wolf|Vilebranch Raiding Wolf|Vilebranch Wolf Pup|Winter Wolf|Young Black Ravager|Young Scavenger|Young Wolf]=],
+        [ [=[Worg]=] ] = [=[Bloodsnout Worg|Mottled Worg|Slavering Worg|Wolfguard Worg|Worg]=],
+        [ [=[Worgen]=] ] = [=[Apothecary Berard|Fenros|Grimson the Pale|Moonrage Armorer|Moonrage Bloodhowler|Moonrage Darkrunner|Moonrage Darksoul|Moonrage Elder|Moonrage Glutton|Moonrage Leatherworker|Moonrage Sentry|Moonrage Tailor|Moonrage Watcher|Moonrage Whitescalp|Nefaru|Nightbane Dark Runner|Nightbane Shadow Weaver|Nightbane Tainted One|Nightbane Vile Fang|Nightbane Worgen|Odo the Blindwatcher|Razorclaw the Butcher|Shadowfang Darksoul|Shadowfang Glutton|Shadowfang Moonwalker|Shadowfang Ragetooth|Shadowfang Whitescalp|Shadowfang Wolfguard|Son of Arugal|Terrowulf Fleshripper|Terrowulf Packlord|Terrowulf Shadow Weaver|Wolf Master Nandos]=],
+        [ [=[Wraith]=] ] = [=[Blood Wraith|Cold Wraith|Hungering Wraith]=],
+        [ [=[Wyrmkin]=] ] = [=[Green Wyrmkin|Red Wyrmkin]=],
+        [ [=[Wyvern]=] ] = [=[Highperch Wyvern|Pridewing Skyhunter|Pridewing Wyvern|Wind Rider|Young Pridewing]=],
+        [ [=[Yeti]=] ] = [=[Cave Yeti|Ferocious Yeti|Giant Yeti|Mountain Yeti]=],
+        [ [=[Zhevra]=] ] = [=[Zhevra Charger|Zhevra Courser|Zhevra Runner]=],
+        [ [=[Zombie]=] ] = [=[Bleeding Horror|Blighted Zombie|Boyle|Daniel Ulfman|Hungering Dead|Mindless Zombie|Ravaged Corpse|Rotting Ancestor|Rotting Cadaver|Rotting Dead|Samuel Fipps|Shambling Horror|Thurman Agamand|Wretched Zombie]=],
+    }
+    -- A creature is grouped under its type when 2 or more of that type are learned; the kind is the name without the type word ("Ornery"
+    -- Plainstrider), or the whole name when the type is not in it (Savannah Highmane, under Lion). A creature not in the list stays as it is.
     function GT.critGroups()
         local now = GetTime and GetTime() or 0
         if GT._cg and now - (GT._cgAt or 0) < 30 then return GT._cg end
-        local g, types = {}, {}
+        if not GT._noun then
+            GT._noun = {}
+            for w, list in pairs(GT.NOUNS) do for n in list:gmatch("[^|]+") do GT._noun[n] = w end end
+        end
+        local names = {}
         for _, list in pairs(db().npcs or {}) do
-            if type(list) == "table" then
-                for n, r in pairs(list) do
-                    local key = type(n) == "string" and type(r) == "table" and r.cr and not g[n] and GT.kindOf(n)
-                    if key then
-                        local kind = n
-                        if n ~= key and n:sub(-#key - 1) == " " .. key then kind = n:sub(1, #n - #key - 1) end
-                        g[n] = { key = key, kind = kind }; types[key] = types[key] or {}; table.insert(types[key], n)
-                    end
-                end
+            if type(list) == "table" then for n, r in pairs(list) do if type(n) == "string" and type(r) == "table" and GT.foe(r) then names[n] = true end end end
+        end
+        local g, types = {}, {}
+        for n in pairs(names) do
+            local key = GT._noun[n]
+            if key then
+                local kind = n
+                if n ~= key and n:sub(-#key - 1) == " " .. key then kind = n:sub(1, #n - #key - 1) end
+                g[n] = { key = key, kind = kind }; types[key] = types[key] or {}; table.insert(types[key], n)
             end
         end
         for key, list in pairs(types) do
@@ -10153,10 +10368,73 @@ do
         if lo == hi then return ", level " .. lo end
         return ", level " .. lo .. " to " .. hi
     end
+    function GT.critRows(c)   -- v357 the creature lines of a zone, one per type (cut out of the place list, unchanged)
+        local function lo(x) return tostring(x):lower() end
+        local crs = {}
+        for n, r in pairs(GT.kindTable("npcs", c.id)) do
+            if GT.foe(r) and GT.critGroups()[n] and GT.critGroups()[n].many then   -- v313) one row per type, made below
+                GT.typeHere = GT.typeHere or {}; GT.typeHere[GT.critGroups()[n].key] = true
+            elseif GT.foe(r) then   -- v309 a creature: its levels here and how many spots; choosing it lists the spots, nearest first
+                local sp = GT.critSpots(c.id, r)
+                local lo, hi, sk; for _, q in ipairs(sp) do if q.lo then lo = math.min(lo or q.lo, q.lo); hi = math.max(hi or q.hi, q.hi) end; if q.sk then sk = math.max(type(sk) == "number" and sk or 0, type(q.sk) == "number" and q.sk or 0) end end
+                crs[#crs + 1] = { name = n .. GT.lvText(lo, hi, sk) .. (#sp > 1 and (", " .. #sp .. " spots") or (", " .. (sp[1] and sp[1].sub or c.name))), act = "crit", city = c, place = n,
+                    hint = "Say {Select:select} for where " .. n .. " is seen" }
+            end
+        end
+        for key in pairs(GT.typeHere or {}) do   -- v313) a type: its levels and spots in this zone, every kind of it
+            local lo, hi, sk, nsp = nil, nil, nil, 0
+            for _, m in ipairs(GT.critTypes()[key] or {}) do
+                local r = GT.kindTable("npcs", c.id)[m]
+                if type(r) == "table" and GT.foe(r) then
+                    for _, q in ipairs(GT.critSpots(c.id, r)) do
+                        nsp = nsp + 1
+                        if q.lo then lo = math.min(lo or q.lo, q.lo); hi = math.max(hi or q.hi, q.hi) end
+                        if q.sk then sk = math.max(type(sk) == "number" and sk or 0, type(q.sk) == "number" and q.sk or 0) end
+                    end
+                end
+            end
+            crs[#crs + 1] = { name = key .. GT.lvText(lo, hi, sk) .. (nsp > 1 and (", " .. nsp .. " spots") or ""), act = "crit", type = key, city = c, place = key,
+                hint = "Say {Select:select} for where " .. key .. " is seen" }
+        end
+        GT.typeHere = nil
+        table.sort(crs, function(a, b) return lo(a.name) < lo(b.name) end)
+        return crs
+    end
+    -- v357 (user: "a repair npc closest to the mailbox"; "the bank always has a mailbox nearby, use the mailbox closest to the bank, inn, or AH if present"): one for a city,
+    -- in other zones one for each town. Straight distance. Returns the spots chosen: { [spot] = true }
+    function GT.repairPick(c)
+        local w, h = GT.size(c.id)
+        local sp = db().spots[c.id] or {}
+        local function rows(n) local o = {}; for _, q in ipairs(type(sp[n]) == "table" and sp[n] or {}) do if type(q) == "table" and type(q[1]) == "number" then o[#o + 1] = q end end return o end
+        local function near(list, x, y, max)
+            local best, bd
+            for _, q in ipairs(list) do local d = math.sqrt(((q[1] - x) * w) ^ 2 + ((q[2] - y) * h) ^ 2); if d <= max and (not bd or d < bd) then best, bd = q, d end end
+            return best
+        end
+        local out, city, boxes, reps = {}, cityOf(c.id), rows("Mailbox"), rows("Repair")
+        local towns = {}
+        for _, q in ipairs(boxes) do local t = city and "" or (q.sub or ""); towns[t] = towns[t] or {}; table.insert(towns[t], q) end
+        for _, list in pairs(towns) do
+            local box
+            for _, n in ipairs({ "Bank", "Inn", "Auction House" }) do
+                if not box then
+                    for _, a in ipairs(rows(n)) do
+                        local m = near(list, a[1], a[2], city and 1e9 or 250)
+                        if m and not box then box = m end
+                    end
+                end
+            end
+            box = box or list[1]
+            local rp = near(reps, box[1], box[2], 300)
+            if rp then out[rp] = true end
+        end
+        return out
+    end
     function GT.placesFor(c)
         local out = { { name = "Back", act = "first", hint = "Say {Select:select} to go back" } }
         out[2] = { name = "Search", act = "search", hint = "Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak a name" }   -- v350 (user: "search needs to be the first thing under back")
         local used, svc = {}, {}
+        local bld = GT.repairPick and GT.repairPick(c) or {}
         local function add(p)
             if used[p] then return end
             if type(p) ~= "string" or p:find("'s Pet$") or p:find("'s Minion$") or p:find("'s Companion$") or p:find("'s Guardian$") then return end   -- old rows learned from players' pets
@@ -10166,7 +10444,7 @@ do
                 for _, q in ipairs(several) do
                     local town = q.sub or c.name
                     local where = q.own and type(q[1]) == "number" and (", " .. GT.coordText(q[1], q[2])) or ""   -- v327 your own mark: its map coordinates
-                    svc[#svc + 1] = { t = p, w = q.who or "", town = town, row = { name = p .. (q.who and (", " .. q.who) or "") .. ", " .. town .. where, act = "place", city = c, place = p,
+                    svc[#svc + 1] = { t = p, w = q.who or "", town = town, row = { name = p .. (q.who and (", " .. q.who) or "") .. ", " .. town .. where, act = "place", city = c, place = p, own = q.own, bld = bld[q],
                         sx = q[1], sy = q[2], ssub = q.sub, hint = hintPlace(false, true) .. (q.own and (". Your mark: " .. (q.loc or GT.locText(c, q[1], q[2], q.sub))) or "") } }
                 end
                 return
@@ -10208,38 +10486,15 @@ do
             return far(a) < far(b)
         end)
         local shown = {}
-        for _, r in ipairs(svc) do if not shown[r.row.name] then shown[r.row.name] = true; out[#out + 1] = r.row end end   -- the same words twice: only the nearest
+        for _, r in ipairs(svc) do local sk = r.row.name .. (r.row.bld and "#" or ""); if not shown[sk] then shown[sk] = true; out[#out + 1] = r.row end end   -- the same words twice: only the nearest
         -- creatures, then named NPCs
-        local crs, npcs = {}, {}
+        local crs, npcs = GT.critRows(c), {}
         for n, r in pairs(GT.kindTable("npcs", c.id)) do
-            if r.cr and GT.critGroups()[n] and GT.critGroups()[n].many then   -- v313) one row per type, made below
-                GT.typeHere = GT.typeHere or {}; GT.typeHere[GT.critGroups()[n].key] = true
-            elseif r.cr then   -- v309 a creature: its levels here and how many spots; choosing it lists the spots, nearest first
-                local sp = GT.critSpots(c.id, r)
-                local lo, hi, sk; for _, q in ipairs(sp) do if q.lo then lo = math.min(lo or q.lo, q.lo); hi = math.max(hi or q.hi, q.hi) end; if q.sk then sk = math.max(type(sk) == "number" and sk or 0, type(q.sk) == "number" and q.sk or 0) end end
-                crs[#crs + 1] = { name = n .. GT.lvText(lo, hi, sk) .. (#sp > 1 and (", " .. #sp .. " spots") or (", " .. (sp[1] and sp[1].sub or c.name))), act = "crit", city = c, place = n,
-                    hint = "Say {Select:select} for where " .. n .. " is seen" }
-            else
+            if not GT.foe(r) then
                 npcs[#npcs + 1] = { name = n .. ", " .. (r.sub or c.name), act = "spot", kind = "npcs", city = c, place = n, hint = "Say {Select:select} to light the path" }
             end
         end
-        for key in pairs(GT.typeHere or {}) do   -- v313) a type: its levels and spots in this zone, every kind of it
-            local lo, hi, sk, nsp = nil, nil, nil, 0
-            for _, m in ipairs(GT.critTypes()[key] or {}) do
-                local r = GT.kindTable("npcs", c.id)[m]
-                if type(r) == "table" and r.cr then
-                    for _, q in ipairs(GT.critSpots(c.id, r)) do
-                        nsp = nsp + 1
-                        if q.lo then lo = math.min(lo or q.lo, q.lo); hi = math.max(hi or q.hi, q.hi) end
-                        if q.sk then sk = math.max(type(sk) == "number" and sk or 0, type(q.sk) == "number" and q.sk or 0) end
-                    end
-                end
-            end
-            crs[#crs + 1] = { name = key .. GT.lvText(lo, hi, sk) .. (nsp > 1 and (", " .. nsp .. " spots") or ""), act = "crit", type = key, city = c, place = key,
-                hint = "Say {Select:select} for where " .. key .. " is seen" }
-        end
-        GT.typeHere = nil
-        table.sort(crs, function(a, b) return lo(a.name) < lo(b.name) end); table.sort(npcs, function(a, b) return lo(a.name) < lo(b.name) end)
+        table.sort(npcs, function(a, b) return lo(a.name) < lo(b.name) end)
         for _, r in ipairs(crs) do out[#out + 1] = r end
         for _, r in ipairs(npcs) do out[#out + 1] = r end
         -- the sections
@@ -10257,6 +10512,206 @@ do
         end
         out[#out + 1] = { name = "Mark where I stand as ...", act = "markmenu", city = c, hint = "Say {Select:select}, then choose which place you are standing at" }
         out[#out + 1] = { name = "Mark where I stand with my own name", act = "markname", city = c, hint = "Say {Select:select}, then spell the name on the letter pad or say {Dictation:dictation}" }   -- v315)
+        return out
+    end
+    -- v357, THE MENU IN GROUPS (planned with the user on 2026-12-22, "i want consistency so it works the same ... it should feel the same"): I AM HERE and a zone chosen under World
+    -- open in the same groups; FIND PERSON and ENEMIES open by zone, by name and so on; Back and Search on top everywhere. A row with act "open" shows what its fn gives.
+    function GT.backRow(fn) return { name = "Back", act = "open", fn = fn, hint = "Say {Select:select} to go back" } end
+    function GT.firstRows() return GT.first((GT.here())) end
+    function GT.searchRow(only, fn)
+        return { name = "Search", act = "search", only = only, back = fn, hint = "Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak a name" }
+    end
+    GT.GROUPS = { "Buildings", "Class masters", "Trainers", "Profession trainers", "Others with a title", "Creatures", "Everyone else" }
+    function GT.groupOf(r)   -- which group a line of the place list is in; nil = the lines after the groups
+        if r.act == "crit" then return 6 end
+        if r.act == "spot" then return 7 end
+        if r.act ~= "place" or r.own then return nil end
+        local p = r.place
+        if r.bld or p == "Bank" or p == "Inn" or p == "Auction House" or p == "Mailbox" or p == "Flight Master" or p == "Main Gate" or p == "Zeppelin Tower" then return 1 end
+        for _, n in ipairs(CLASSES) do if n == p then return 2 end end
+        if p ~= "Riding Trainer" then for _, n in ipairs(PROFS) do if n == p then return 4 end end end
+        local rank, what = p:match("^(%a+) (.+)$")
+        if rank == "Junior" and p:find("Trainer$") then return 4 end
+        if rank == "Journeyman" or rank == "Expert" or rank == "Artisan" or rank == "Master" then
+            for _, n in ipairs({ "Alchemist", "Blacksmith", "Enchanter", "Engineer", "Leatherworker", "Tailor", "Herbalist", "Skinner", "Miner" }) do if what:find(n, 1, true) then return 4 end end
+        end
+        if p:find("Trainer$") or p == "Weapon Master" or p:find("Riding Instructor$") then return 3 end
+        return 5
+    end
+    function GT.zoneParts(c)
+        local parts, tail, own = {}, {}, {}
+        for i = 1, #GT.GROUPS do parts[i] = {} end
+        for i, r in ipairs(GT.placesFor(c)) do
+            if i > 2 then   -- Back and Search are made again for each list
+                local g = GT.groupOf(r)
+                if g then table.insert(parts[g], r) elseif r.own then own[#own + 1] = r else tail[#tail + 1] = r end
+            end
+        end
+        return parts, tail, own
+    end
+    function GT.zoneRows(c)
+        local parts, tail, own = GT.zoneParts(c)
+        local me = function() return GT.zoneRows(c) end
+        local out = { { name = "Back", act = "first", hint = "Say {Select:select} to go back" }, GT.searchRow(nil, me) }
+        for i, n in ipairs(GT.GROUPS) do
+            if #parts[i] > 0 then
+                out[#out + 1] = { name = n .. " (" .. #parts[i] .. ")", act = "open", grp = i, fn = function() return GT.zoneGroup(c, i) end, hint = "Say {Select:select} to open it" }
+            end
+        end
+        if #own > 0 then out[#out + 1] = { name = "My saved places (" .. #own .. ")", act = "open", fn = function() return GT.zoneGroup(c, "own") end, hint = "Say {Select:select} to open it" } end
+        for _, r in ipairs(tail) do out[#out + 1] = r end
+        return out
+    end
+    function GT.zoneGroup(c, i)
+        local parts, _, own = GT.zoneParts(c)
+        local me, h = function() return GT.zoneGroup(c, i) end, GT.here()
+        local out = { GT.backRow(function() return GT.zoneRows(c) end), GT.searchRow(nil, me) }
+        for _, r in ipairs(i == "own" and own or parts[i]) do
+            if r.act == "crit" then r.back = me; if not (h and h.id == c.id) then r.onlyZone = c.id end end   -- a zone you are not in: only that zone's (user)
+            out[#out + 1] = r
+        end
+        return out
+    end
+    -- people: name, title, town, zone, and FRIENDLY last; foes get no mark (user: "just mark friendlies", "dont mark foes", "make friendly the last thing you note")
+    function GT.people(foes)
+        local titles, out = {}, {}
+        for _, it in ipairs(GT.everything(foes and { npcs = true } or { npcs = true, friends = true, guild = true })) do
+            if not foes or it.crit then
+                local id = it.city.id
+                if not titles[id] then
+                    titles[id] = {}
+                    for t, l in pairs((db().spots or {})[id] or {}) do if type(l) == "table" then for _, q in ipairs(l) do if type(q) == "table" and q.who and not titles[id][q.who] then titles[id][q.who] = t end end end end
+                end
+                it.title = it.kind == "npcs" and titles[id][it.name] or nil
+                out[#out + 1] = it
+            end
+        end
+        return out
+    end
+    function GT.personLine(it, titleFirst)
+        local a = (it.title and titleFirst) and (it.title .. ", " .. it.name) or (it.name .. (it.title and (", " .. it.title) or ""))
+        return a .. ((it.sub and it.sub ~= it.city.name) and (", " .. it.sub) or "") .. ", " .. it.city.name .. ((it.kind == "npcs" and not it.crit) and ", FRIENDLY" or "")
+    end
+    function GT.personRows(items, back, only, titleFirst)
+        local out = { GT.backRow(back), GT.searchRow(only, back) }
+        for _, it in ipairs(items) do out[#out + 1] = { name = GT.personLine(it, titleFirst), act = "to", item = it, hint = it.crit and "Say {Select:select} for how far and which way" or "Say {Select:select} to be led there" } end
+        if #items == 0 then out[#out + 1] = { name = "nobody learned yet", act = "open", fn = back, hint = "Say {Select:select} to go back" } end
+        return out
+    end
+    function GT.letterOf(n) local l = tostring(n):match("%a"); return l and l:upper() or "Other" end
+    -- a list by the first letter; show(items, back) makes the list of one letter
+    function GT.letterRows(items, back, only, show)
+        local n, order = {}, {}
+        for _, it in ipairs(items) do local l = GT.letterOf(it.name); if not n[l] then n[l] = {}; order[#order + 1] = l end; table.insert(n[l], it) end
+        table.sort(order)
+        local me = function() return GT.letterRows(items, back, only, show) end
+        local out = { GT.backRow(back), GT.searchRow(only, me) }
+        for _, l in ipairs(order) do out[#out + 1] = { name = l .. " (" .. #n[l] .. ")", act = "open", fn = function() return show(n[l], me) end, hint = "Say {Select:select} for the names that start with " .. l } end
+        return out
+    end
+    function GT.byName(items) table.sort(items, function(a, b) local x, y = a.name:lower(), b.name:lower(); if x ~= y then return x < y end return a.city.name < b.city.name end) return items end
+    function GT.findPerson()
+        local me = GT.findPerson
+        local function plain(items, back) return GT.personRows(GT.byName(items), back, "people") end
+        return { GT.backRow(GT.firstRows), GT.searchRow("people", me),
+            { name = "By name", act = "open", fn = function() return GT.letterRows(GT.people(), me, "people", plain) end, hint = "Say {Select:select}, then choose the first letter. Everyone, from every zone" },
+            { name = "By title", act = "open", fn = GT.personTitles, hint = "Say {Select:select}, then choose what they do. Everyone, from every zone" },
+            { name = "By zone", act = "open", fn = GT.personZones, hint = "Say {Select:select}, then choose the zone" } }
+    end
+    function GT.personTitles()
+        local n, order, none = {}, {}, {}
+        local here = GT.here()
+        for _, it in ipairs(GT.people()) do
+            if it.title then if not n[it.title] then n[it.title] = {}; order[#order + 1] = it.title end; table.insert(n[it.title], it) else none[#none + 1] = it end
+        end
+        table.sort(order, function(a, b) return a:lower() < b:lower() end)
+        local me = GT.personTitles
+        local out = { GT.backRow(GT.findPerson), GT.searchRow("people", me) }
+        for _, t in ipairs(order) do
+            out[#out + 1] = { name = t .. " (" .. #n[t] .. ")", act = "open", hint = "Say {Select:select} to see them", fn = function()
+                table.sort(n[t], function(a, b)   -- the zone you are in first
+                    local x, y = here and a.city.id == here.id or false, here and b.city.id == here.id or false
+                    if x ~= y then return x end
+                    if a.name ~= b.name then return a.name:lower() < b.name:lower() end
+                    return a.city.name < b.city.name
+                end)
+                return GT.personRows(n[t], me, "people", true)
+            end }
+        end
+        if #none > 0 then out[#out + 1] = { name = "No title (" .. #none .. ")", act = "open", hint = "Say {Select:select}, then choose the first letter",
+            fn = function() return GT.letterRows(none, me, "people", function(items, back) return GT.personRows(GT.byName(items), back, "people") end) end } end
+        return out
+    end
+    function GT.zoneList(items, me, back, only, show)   -- the zones that have any of them, the one you are in first
+        local n, order, here = {}, {}, GT.here()
+        for _, it in ipairs(items) do local id = it.city.id; if not n[id] then n[id] = {}; order[#order + 1] = it.city end; table.insert(n[id], it) end
+        table.sort(order, function(a, b)
+            local x, y = here and a.id == here.id or false, here and b.id == here.id or false
+            if x ~= y then return x end
+            if a.name ~= b.name then return a.name < b.name end
+            return a.id < b.id
+        end)
+        local out = { GT.backRow(back), GT.searchRow(only, me) }
+        for _, c in ipairs(order) do out[#out + 1] = { name = c.name .. " (" .. #n[c.id] .. ")", act = "open", fn = function() return show(c, n[c.id]) end, hint = "Say {Select:select} to open it" } end
+        return out
+    end
+    function GT.personZones()
+        return GT.zoneList(GT.people(), GT.personZones, GT.findPerson, "people", function(_, items)
+            table.sort(items, function(a, b)   -- the ones with a title first, by title then name; then the others by name and town
+                if (a.title and true or false) ~= (b.title and true or false) then return a.title and true or false end
+                if a.title and a.title ~= b.title then return a.title:lower() < b.title:lower() end
+                if a.name ~= b.name then return a.name:lower() < b.name:lower() end
+                return (a.sub or "") < (b.sub or "")
+            end)
+            return GT.personRows(items, GT.personZones, "people", true)
+        end)
+    end
+    -- ENEMIES: the creature list VCF already has (everyone you can attack, beasts and people), with its own heading (user: "ENEMIES IS the creature list as we have defined it")
+    function GT.enemies()
+        local me, c = GT.enemies, GT.here()
+        local out = { GT.backRow(GT.firstRows), GT.searchRow("foes", me) }
+        if c then out[#out + 1] = { name = "The zone I am in: " .. c.name, act = "open", fn = function() return GT.enemyZone(c, me) end, hint = "Say {Select:select} for the enemies seen in this zone, by type" } end
+        out[#out + 1] = { name = "By zone", act = "open", fn = GT.enemyZones, hint = "Say {Select:select}, then choose the zone" }
+        out[#out + 1] = { name = "By type", act = "open", fn = GT.enemyTypes, hint = "Say {Select:select}, then choose the type. From every zone" }
+        out[#out + 1] = { name = "By name", act = "open", hint = "Say {Select:select}, then choose the first letter. From every zone",
+            fn = function() return GT.letterRows(GT.enemyNames(), me, "foes", GT.enemyNameRows) end }
+        return out
+    end
+    function GT.enemyZone(c, back, only)
+        local me = function() return GT.enemyZone(c, back, only) end
+        local out = { GT.backRow(back), GT.searchRow("foes", me) }
+        for _, r in ipairs(GT.critRows(c)) do r.back = me; r.onlyZone = only and c.id or nil; out[#out + 1] = r end
+        if #out == 2 then out[3] = { name = "no enemies seen in " .. c.name .. " yet", act = "open", fn = back, hint = "Say {Select:select} to go back" } end
+        return out
+    end
+    function GT.enemyZones()
+        return GT.zoneList(GT.people(true), GT.enemyZones, GT.enemies, "foes", function(c) return GT.enemyZone(c, GT.enemyZones, true) end)
+    end
+    function GT.enemyNames()   -- one per name: the zones it was seen in
+        local n, out = {}, {}
+        for _, it in ipairs(GT.people(true)) do
+            local e = n[it.name]
+            if not e then e = { name = it.name, city = it.city, zones = {} }; n[it.name] = e; out[#out + 1] = e end
+            e.zones[#e.zones + 1] = it.city.name
+        end
+        return out
+    end
+    function GT.zonesText(z) table.sort(z); return (z[1] or "") .. (z[2] and (", " .. z[2]) or "") .. (#z > 2 and (" and " .. (#z - 2) .. " more") or "") end
+    function GT.enemyNameRows(items, back)
+        local me = function() return GT.enemyNameRows(items, back) end
+        local out = { GT.backRow(back), GT.searchRow("foes", me) }
+        for _, e in ipairs(GT.byName(items)) do out[#out + 1] = { name = e.name .. ", " .. GT.zonesText(e.zones), act = "crit", city = e.city, place = e.name, back = me, hint = "Say {Select:select} for where " .. e.name .. " is seen" } end
+        return out
+    end
+    function GT.enemyTypes()
+        local g, t, rows = GT.critGroups(), {}, {}
+        for _, e in ipairs(GT.enemyNames()) do
+            local x = g[e.name]; local key = x and x.many and x.key or e.name
+            if not t[key] then t[key] = { name = key, city = e.city, type = x and x.many and key or nil, zones = {}, seen = {} }; rows[#rows + 1] = t[key] end
+            for _, z in ipairs(e.zones) do if not t[key].seen[z] then t[key].seen[z] = true; table.insert(t[key].zones, z) end end
+        end
+        local out = { GT.backRow(GT.enemies), GT.searchRow("foes", GT.enemyTypes) }
+        for _, e in ipairs(GT.byName(rows)) do out[#out + 1] = { name = e.name .. ", " .. GT.zonesText(e.zones), act = "crit", type = e.type, city = e.city, place = e.name, back = GT.enemyTypes, hint = "Say {Select:select} for where " .. e.name .. " is seen" } end
         return out
     end
     function GT.levels(level, val)
@@ -10307,10 +10762,11 @@ do
         local out = {
             { name = "Cancel", act = "cancel", hint = "Say {Select:select} to close this list" },
             { name = "Search", act = "search", hint = "Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak a name" },
-            { name = "World", act = "worldtop", hint = "Say {Select:select} for World, Continent, Zone, City, Place" },
-            { name = c and ("Place: in " .. GT.hereName(c)) or "Place (go to does not know this spot)", act = "here", city = c, hint = "Say {Select:select} for the places of the city you are in" },
-            { name = "MARK MY SPOT", act = "markname", city = c, hint = "Say {Select:select}, then spell a name for where you stand on the letter pad or say {Dictation:dictation}. The zone and the map coordinates are saved with it" },   -- v327 (user, 2026-12-14: "I did not see a MARK MY SPOT in GO TO menu")
-            { name = "Person", act = "persons", hint = "Say {Select:select} for everyone go to has learned, in any city" },
+            { name = "World", act = "worldtop", col = { 1, 0.6, 0.24 }, hint = "Say {Select:select} for World, Continent, Zone, City, Place" },
+            { name = c and ("I AM HERE: in " .. GT.hereName(c)) or "I AM HERE (go to does not know this spot)", act = "here", col = { 0.18, 0.902, 0.839 }, city = c, hint = "Say {Select:select} for the places of the city you are in" },
+            { name = "SAVE THIS LOCATION", act = "markname", city = c, hint = "Say {Select:select}, then spell a name for where you stand on the letter pad or say {Dictation:dictation}. The zone and the map coordinates are saved with it" },   -- v327 (user, 2026-12-14: "I did not see a MARK MY SPOT in GO TO menu")
+            { name = "FIND PERSON", act = "open", fn = GT.findPerson, hint = "Say {Select:select} for everyone go to has learned, in any zone: by name, by title or by zone" },
+            { name = "ENEMIES", act = "open", fn = GT.enemies, hint = "Say {Select:select} for everyone you can attack: the zone you are in, by zone, by type or by name" },
             { name = "Dungeons", act = "dungeons", hint = "Say {Select:select} for the dungeons and where their entrances are" },
         }
         if GT.target or GT.goal then out[#out + 1] = { name = "Turn off the path to " .. (GT.goal and GT.goal.name or GT.target.name), act = "stop", hint = "Say {Select:select} to turn the path off. Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCF MARKER" }
@@ -10335,7 +10791,7 @@ do
             end
             for _, kind in ipairs({ "npcs", "friends", "guild", "things" }) do
                 if kinds[kind] then for n, s in pairs(GT.kindTable(kind, c.id)) do
-                    if GT.valid(kind, n, s) then out[#out + 1] = { name = n .. (kind == "friends" and " (friend)" or kind == "guild" and " (guild)" or ""), city = c, x = s[1], y = s[2], sub = s.sub, crit = s.cr and true or nil } end
+                    if GT.valid(kind, n, s) then out[#out + 1] = { name = n .. (kind == "friends" and " (friend)" or kind == "guild" and " (guild)" or ""), city = c, x = s[1], y = s[2], sub = s.sub, crit = GT.foe(s) or nil, kind = kind } end
                 end end
             end
             if kinds.areas then for n, r in pairs((db().areas or {})[c.id] or {}) do if r[3] >= 5 then out[#out + 1] = { name = n, city = c, x = r[1] / r[3], y = r[2] / r[3], sub = n } end end end
@@ -10414,6 +10870,15 @@ do
         q = (q or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
         if q == "" then return end
         local hits, qs = {}, GT.squash(q)
+        if GT.only then   -- v357
+            local only, back = GT.only, GT.onlyBack or GT.firstRows
+            for _, it in ipairs(GT.people(only == "foes")) do if it.name:lower():find(q, 1, true) or (qs ~= "" and GT.squash(it.name):find(qs, 1, true)) then hits[#hits + 1] = it end end
+            pcall(GT.nearFirst, hits)
+            local rows = GT.personRows(hits, back, only)
+            if #hits == 0 then rows[3].name = "nothing found for " .. q end
+            GT.page = 1; GT.backs = {}; GT.restore = nil; build(rows); mark.kind, mark.i = "goto", 3; lightUp(GT.lines)
+            say1(#hits .. " found for " .. q .. ". {Move Down:move down} and say {Select:select}") return
+        end
         for _, it in ipairs(GT.everything({ places = true, npcs = true, friends = true, guild = true, things = true, areas = true })) do if it.name:lower():find(q, 1, true) or (qs ~= "" and GT.squash(it.name):find(qs, 1, true)) then hits[#hits + 1] = it end end
         pcall(GT.nearFirst, hits)
         GT.page = 1; build(GT.listOf(hits, "nothing found for " .. q)); mark.kind, mark.i = "goto", (#hits > 0 and 2 or 1); lightUp(GT.lines)
@@ -10429,7 +10894,7 @@ do
         build(GT.first(c))
         mark.kind, mark.i = "goto", 2   -- v249 starts on World; Cancel is one move up
         lightUp(GT.lines)
-        say1("go to: World, Place, Person, Dungeons or Search" .. ((GT.target or GT.goal) and ", and Turn off the path at the end" or "") .. ". Cancel is at the top. {Move Down:move down} and say {Select:select}")
+        say1("go to: World, I AM HERE, FIND PERSON, ENEMIES, Dungeons or Search" .. ((GT.target or GT.goal) and ", and Turn off the path at the end" or "") .. ". Cancel is at the top. {Move Down:move down} and say {Select:select}")
     end
     function GT.otherWindow()
         for _, n in ipairs({ "QuestFrame", "GossipFrame", "QuestFrameGreetingPanel", "MerchantFrame", "MailFrame", "ClassTrainerFrame", "TrainerFrame", "TaxiFrame", "AuctionFrame", "AuctionHouseFrame", "BankFrame", "StaticPopup1", "LootFrame" }) do
@@ -10672,12 +11137,13 @@ do
         if e.act == "first" then GT.page = 1; build(GT.first(GT.here())); mark.i = GT.backMark(2); lightUp(GT.lines) return end
         if e.act == "worldtop" then GT.page = 1; build(GT.levels("world")); mark.i = 1; lightUp(GT.lines) return end
         if e.act == "here" then
-            if not e.city then say1("go to does not know where you are: choose World, Person or Search") return end
-            GT.page = 1; build(GT.placesFor(e.city)); mark.i = 1; lightUp(GT.lines) return
+            if not e.city then say1("go to does not know where you are: choose World, FIND PERSON or Search") return end
+            GT.page = 1; build(GT.zoneRows(e.city)); mark.i = 1; lightUp(GT.lines) return
         end
+        if e.act == "open" then GT.page = 1; build(e.fn()); mark.i = GT.backMark(1); lightUp(GT.lines) return end   -- v357
         if e.act == "persons" then GT.page = 1; build(GT.listOf(GT.everything({ npcs = true, friends = true, guild = true }), "nobody learned yet")); mark.i = 1; lightUp(GT.lines) return end
         if e.act == "search" then
-            GT.naming = nil
+            GT.naming = nil; GT.only, GT.onlyBack = e.only, e.back   -- v357 Search in FIND PERSON looks through people, in ENEMIES through enemies
             local box = GT.searchBox(); box:SetText(""); box:Show(); box:ClearFocus()
             GT.close()
             padOpen(box, nil, "goto")
@@ -10692,7 +11158,7 @@ do
         end
         if e.act == "cont" then GT.page = 1; build(GT.levels("cont", e.val)); mark.i = 1; lightUp(GT.lines) return end
         if e.act == "zone" then GT.page = 1; build(GT.levels("zone", e.val)); mark.i = 1; lightUp(GT.lines) return end
-        if e.act == "city" then GT.page = 1; build(GT.placesFor(e.city)); mark.i = GT.backMark(1); lightUp(GT.lines) return end
+        if e.act == "city" then GT.page = 1; build(GT.zoneRows(e.city)); mark.i = GT.backMark(1); lightUp(GT.lines) return end
         if e.act == "markmenu" then
             local out = { { name = "Back", act = "city", city = e.city, hint = "Say {Select:select} to go back" } }
             for _, p in ipairs(PLACES) do out[#out + 1] = { name = p, act = "mark", city = e.city, place = p, hint = "Say {Select:select} to save where you stand as the " .. p } end
@@ -10720,14 +11186,14 @@ do
             GT.page = 1; build(out); mark.i = 1; lightUp(GT.lines) return
         end
         if e.act == "crit" then
-            local out = { { name = "Back", act = "city", city = e.city, hint = "Say {Select:select} to go back" } }
+            local out = { e.back and GT.backRow(e.back) or { name = "Back", act = "city", city = e.city, hint = "Say {Select:select} to go back" }, GT.searchRow(e.back and "foes" or nil, e.back) }
             local hc, hx, hy = GT.here()
             local rows = {}
             local members = e.type and GT.critTypes()[e.type] or { e.place }
             for mid, list in pairs(db().npcs or {}) do
-              for _, who in ipairs(members) do
+              for _, who in ipairs((not e.onlyZone or e.onlyZone == mid) and members or {}) do
                 local r = type(list) == "table" and list[who]
-                if type(r) == "table" and r.cr then
+                if type(r) == "table" and GT.foe(r) then
                     local mname = GT.nameOf(mid)
                     local w, h = GT.size(mid)
                     local kind = e.type and GT.critGroups()[who] and GT.critGroups()[who].kind or who
@@ -10754,7 +11220,7 @@ do
         if e.act == "spot" then
             local s = GT.kindTable(e.kind, e.city.id)[e.place]
             if not s then return end
-            GT.setGoal({ id = e.city.id, name = e.place, city = e.city.name, x = s[1], y = s[2], rough = false, said = 0, sub = s.sub, noPath = s.cr and true or nil }, "path to " .. e.place .. ". It turns off when you get there") return
+            GT.setGoal({ id = e.city.id, name = e.place, city = e.city.name, x = s[1], y = s[2], rough = false, said = 0, sub = s.sub, noPath = (e.kind == "npcs" and GT.foe(s)) and true or nil }, "path to " .. e.place .. ". It turns off when you get there") return
         end
         if e.act == "area" then
             local r = ((db().areas or {})[e.city.id] or {})[e.area]
