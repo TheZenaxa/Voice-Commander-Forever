@@ -49,7 +49,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "357"
+local VERSION = "358"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -12316,6 +12316,19 @@ do
         if type(NV) == "table" and NV.stopped then GT.mwMine = nil return false end   -- you stopped it in MapWise
         return true
     end
+    -- v358 (user, 2026-12-23, Missus at the Ironforge gate in controller mode: MapWise's empty "Route planner" page covered the screen; "yes, have vcf close the page
+    -- if it happens to come up"): in controller mode MapWise never makes its map window (A.UI.frame), so the first time its route page is made it stops with an
+    -- error before the line that hides it. The page stays up, empty, and no route is started. VCF closes it and asks once more (the page is made by then, so it
+    -- works). A page you filled in yourself stays open, and with MapWise's map window there (keyboard and mouse) nothing is touched.
+    function GT.mwRoute(A, V, goal)
+        local noMap = not (type(A.UI) == "table" and A.UI.frame)
+        local function up() return type(V.panel) == "table" and V.panel.IsShown and V.panel:IsShown() and true or false end
+        local yours = up() and (V.start or V.goal) and true or false
+        local ok, r = pcall(V.RouteTo, V, goal, true)
+        if noMap and not ok then ok, r = pcall(V.RouteTo, V, goal, true) end
+        if noMap and not yours then pcall(function() if up() then V.panel:Hide() end end) end
+        return ok and r
+    end
     function GT.mwHand(d)   -- d: the place (id, x, y, name); true while MapWise leads to it
         if not (GT.mwFallOn() and not GT.ownMap() and type(d) == "table" and d.id and d.x and d.y) then return false end   -- v330 never with SHOW AS I GO
         local M = GT.mwMine
@@ -12327,7 +12340,7 @@ do
             local goal = R:World(d.id, d.x, d.y, d.name)
             if not goal then return false end
             local before = V.activeRoute
-            local r = V:RouteTo(goal, true)
+            local r = GT.mwRoute(A, V, goal)
             if r then GT.mwMine = { d = d, before = before, at = GetTime(), want = GT.mwKind(), goal = goal } end
             return r
         end)

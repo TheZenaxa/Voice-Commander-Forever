@@ -325,6 +325,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - A path to the place a city guard marks for you, also when it is on the other side of the gate (VCF 0.10.514, VCFI 0.10.491; working in the game with VCF in Orgrimmar)
 - GO TO leading out through a city gate and on, such as to the zeppelin masters outside Orgrimmar, in one go (VCF 0.10.514, VCFI 0.10.491; working in the game with VCF)
 - The voice reload sent by its own key right after an update, with a message when it did not go through (VCF 0.10.514, VCFI 0.10.491; working in the game with VCF)
+- MapWise's empty Route planner page in controller mode is closed, and MapWise is asked again (VCF 0.10.518, VCFI 0.10.495)
 
 ## Still to come
 

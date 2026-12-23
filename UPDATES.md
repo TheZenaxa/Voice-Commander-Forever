@@ -5,6 +5,31 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.518 / VCFI 0.10.495: MapWise's empty page in controller mode is closed
+
+Published 2026-12-23 13:04 US Mountain Standard Time
+
+**GO TO with MapWise in controller mode (both)**
+- In controller mode, MapWise's Route planner page could come up empty and cover the screen when GO TO asked MapWise for a route. VCF and VCFI now close that empty page and ask MapWise again, so it still leads you. A route you filled in on that page yourself is left open.
+- Keyboard and mouse is unchanged.
+- MapWise is still optional. Without it, GO TO leads on the paths it knows.
+
+**The map that comes with VCF and VCFI (both)** has the newest walks, up to 23 December: more of Ironforge, and the first paths and people in Stormwind.
+
+**FAQ (both):** the answer about MapWise no longer says that MapWise's window opens by itself. VCFI has it in French, German, Spanish and both kinds of Chinese.
+
+**Helper add-ons:** VCF 358, VCFI 267. After updating, start VCF or VCFI, log in, and reload twice.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `94E2682F1EC295C8C8C5CDE621791D5A9F172A16A01B2CBDB7F206C9AB85A731`
+- VCFI.SETUP.exe: `6D85270C92837274187D8F08AD671C6A1DDF2F1905C306BC53A6A0B90C036CFF`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.517 / VCFI 0.10.494: a clearer GO TO menu, FIND PERSON, ENEMIES, and a letter pad you can click
 
 Published 2026-12-22 17:23 US Mountain Standard Time
