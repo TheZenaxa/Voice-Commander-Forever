@@ -51,7 +51,12 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
 -- v268 (user, 2026-12-24): the ZENMAPS add-on (dungeon maps) by voice: dungeon map, next part, last part; DUNGEON MAPS in the GO TO menu. See QG.zm.
 -- v269 (user, 2026-12-24): the GO TO menu says Dungeon Entrances, then Dungeon Maps.
-local VERSION = "269"
+-- v270 (user, 2026-12-24): answers show in the tooltip area for 8 seconds (QG.answer); a dungeon entrance asks "Lead you there?" Yes or No; Dungeon Loot in GO TO, read from the player's own MapWise.
+-- v271 (user, 2026-12-25: "just allow ESCAPE to close the window rather than have it open on a timer"): Dungeon Loot has no timer; Escape closes it, as every GO TO list. Quest rewards that hinge
+-- on a boss are in his list, noted as a quest thing; a dungeon's vendors are listed and marked as a vendor. Search in Dungeon Loot ("ALLOW FOR A SEARCH TOO!").
+-- v272 (user, 2026-12-25): Dungeon Loot's items have their own tooltip branch (the Auction House's stopped at a price list it cannot see: the quest and vendor lines and what you
+-- wear were missing); select does nothing on an item ("read tooltip is already an option"); the lines say "Hooks into MapWise", the user's own words, and no more.
+local VERSION = "272"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -2718,7 +2723,8 @@ function QG.zmTold()   -- after the map opened or changed: its title in the mess
 end
 function QG.zmCan()   -- is the add-on there? If not, say so
     if type(_G.ZenMapsAPI) == "table" then return true end
-    say1("the dungeon maps are in the add-on ZenMaps. It is not installed, or not ticked in the game's AddOns list")
+    local why = "the dungeon maps are in the add-on ZenMaps. It is not installed, or not ticked in the game's AddOns list"
+    say1(why); QG.answer(why)
     return false
 end
 function QG.zmToggle()
@@ -3972,7 +3978,7 @@ function RQ.tipLines(tt, titleOnly)
         -- v229 the player's own words are shown, not read; v235 (user: "typically not read out loud ... a toggle option") every "Say ..." line
         -- is skipped unless the Control Panel's "Also read the Say lines aloud" is ticked
         local readSay = type(ZENVCI_TIPREAD) == "table" and ZENVCI_TIPREAD.say
-        if line ~= "" and (readSay or not (QG.isSay(line) or (tt.zvSayText and line == rqClean(tt.zvSayText)))) then out[#out + 1] = line end   -- VCFI: Say lines in any language
+        if line ~= "" and (readSay or line ~= QG.tr("Hooks into MapWise")) and (readSay or not (QG.isSay(line) or (tt.zvSayText and line == rqClean(tt.zvSayText)))) then out[#out + 1] = line end   -- VCFI: Say lines in any language
     end
     return table.concat(out, ". ")
 end
@@ -4233,7 +4239,34 @@ local function tip()
     end
     return zvTip
 end
-local function unhover() pcall(function() if zvTip then zvTip.zvMirror = nil; zvTip:Hide() end; for _, f in ipairs(zvCmp or {}) do f:Hide() end end) end
+-- v361 (user, 2026-12-24: "can you just put the response in the tooltip area that we built?", "8 seconds unless something else pops in before that"): the answer to
+-- something you asked for, in VCF's own tooltip box; the messages box keeps its copy (say1). Never for running lines (yards, "5 of 14"). The text is the box's TITLE,
+-- so Brief Mode shows and reads it too. A second answer within a second goes under the first. t.zvAns = the answer now in the box; anything else shown there clears it.
+function QG.answer(text)
+    pcall(function()
+        local t, now = tip(), GetTime()
+        local function top() local l = _G[t:GetName() .. "TextLeft1"]; return l and l:GetText() end
+        local a = t.zvAns
+        if a and t:IsShown() and now - a.at < 1 and top() == a.top then t:AddLine(text, 1, 1, 1, true); t:Show()
+        else
+            for _, f in ipairs(zvCmp or {}) do f:Hide() end
+            t.zvMirror, t.zvBag, t.zvSlot, t.zvDict, t.zvIt, t.zvHC = nil, nil, nil, nil, nil, nil
+            local scale = tonumber(ZenVCIExportDB._tipScale) or 2
+            t:SetOwner(UIParent, "ANCHOR_NONE"); t:SetScale(scale); t:ClearAllPoints(); t:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 140 / scale); t:SetClampedToScreen(true)
+            t:ClearLines(); t:SetText(text, 1, 1, 1, 1, true); t:Show()
+            local gt = _G.GameTooltip
+            a = { at = now, top = top(), game = gt and gt:IsShown() and _G.GameTooltipTextLeft1 and _G.GameTooltipTextLeft1:GetText() or nil }
+            t.zvAns = a
+            C_Timer.After(8, function() pcall(function()
+                if t.zvAns ~= a then return end
+                t.zvAns = nil
+                if t:IsShown() and not t.zvMirror and top() == a.top then t:Hide() end
+            end) end)
+        end
+        pcall(QG.placeTips, t, {}, tonumber(ZenVCIExportDB._tipScale) or 2)
+    end)
+end
+local function unhover() pcall(function() if zvTip then zvTip.zvMirror = nil; zvTip.zvAns = nil; zvTip:Hide() end; for _, f in ipairs(zvCmp or {}) do f:Hide() end end) end
 -- v155 (2026-11-17, user: "to be able to read things i hover over with my mouse", "can you do that in controller mode too??"): what the game's own tooltip shows,
 -- our lower-middle box shows too, at the player's size (tooltip small / normal / large). READ ONLY: the game's tooltip is only read (its lines and colours) from
 -- the game's own after-hooks, never moved, changed, hidden or called. The outline's tooltip always has the box first: while it shows, nothing is copied.
@@ -4248,6 +4281,11 @@ do
             if not t.zvAlphaHook then   -- v229 when our copy goes, the game's tooltip is seen again
                 t.zvAlphaHook = true
                 t:HookScript("OnHide", function() pcall(function() if QG.tipHid then QG.tipHid = nil; gt:SetAlpha(1) end end) end)
+            end
+            if t:IsShown() and t.zvAns then   -- v361 an answer steps aside for a tooltip you point at now, not for the one that was already there
+                local l1 = _G.GameTooltipTextLeft1
+                if t.zvAns.game and l1 and l1:GetText() == t.zvAns.game then return end
+                t.zvAns = nil; t.zvMirror = true; t.zvSig = nil
             end
             if t:IsShown() and not t.zvMirror then   -- the outline's own tooltip is showing: it wins (and the game's stays seen)
                 if QG.tipHid then QG.tipHid = nil; gt:SetAlpha(1) end
@@ -5618,6 +5656,10 @@ local function lightUp(list)
                     t:AddLine("Cost: " .. ((GetMoneyString and GetMoneyString(e.cost, true)) or tostring(e.cost)), 1, 1, 1)
                 end
                 t:AddLine("Say {Take Off:take off} to fly here", 1, 0.74, 0.85)   -- v90; 2026-11-11 the player's own words
+            elseif e.go and e.go.item then   -- v363 an item in Dungeon Loot: the game's own tooltip, then a quest reward or a vendor, no prices
+                t:SetItemByID(e.go.item)
+                if e.go.note then t:AddLine(e.go.note, 1, 1, 1, true) end
+                if e.gotoHint then t:AddLine(e.gotoHint, 1, 0.74, 0.85, true) end
             elseif e.itemID then
                 t:SetItemByID(e.itemID)   -- v77 an Auction House row
                 local function money(c) return (GetMoneyString and GetMoneyString(c, true)) or (GetCoinTextureString and GetCoinTextureString(c)) or tostring(c) end
@@ -5640,7 +5682,8 @@ local function lightUp(list)
                 -- v236 (user: "once it's highlighted ... if you do, say buy that ... that will skip you having to use the move function"): the shortcut, advertised
                 if own or buying then t:AddLine("Say {Select:select} to highlight it, then {Buy:buy that} to buy it. No need to move to Buyout", 1, 0.74, 0.85, true) end
             else
-                t:SetText(QG.plain(e.name), 1, 1, 1)   -- v294 white, like every other title in this box
+                if e.gotoAsk then t:SetText(e.gotoAsk, 1, 1, 1, 1, true)   -- v361 the answer and its question
+                else t:SetText(QG.plain(e.name), 1, 1, 1) end   -- v294 white, like every other title in this box
                 local hinted = false
                 if e.isBuy then t:AddLine("Say {Buy:buy that} on an auction row to buy it", 1, 0.74, 0.85, true); hinted = true end   -- v234
                 if e.gotoHint then t:AddLine(e.gotoHint, 1, 0.74, 0.85, true); hinted = true end   -- v238 the go to list
@@ -9239,6 +9282,7 @@ do
     GT.gmFrame:SetScript("OnEvent", function(_, e) pcall(GT.guardMark, e == "DYNAMIC_GOSSIP_POI_UPDATED") end)
     -- v315, user 2026-12-09: "plot them on the minimap as they get learned"): DUNGEONS. The entrance is where you stood outside just before the
     -- dungeon came up; the Way out is the first spot inside; a boss is marked where its fight starts (the game says which boss).
+    function GT.near60(o, g) local w, h = GT.size(g.id); return ((o.x - g.x) * w) ^ 2 + ((o.y - g.y) * h) ^ 2 < 3600 end
     function GT.noteDungeon()
         local inst, it = false, nil
         pcall(function() inst, it = IsInInstance() end)
@@ -9251,6 +9295,12 @@ do
         if GT.dunState == "out" then
             local nm; pcall(function() nm = GetInstanceInfo() end)
             local o = GT.outPos
+            local g = GT.target or GT.goal   -- v361 led to its entrance and through it: the trip is done
+            if g and g.via then g = g.via end
+            if g and g.dun and o and now - o.t < 120 and (g.dun == nm or (o.id == g.id and GT.near60(o, g))) then
+                if GT.mwMine then pcall(GT.mwLetGo) end
+                GT.target = nil; GT.goal = nil; GT.it = nil; pcall(say1, "Destination reached: " .. g.name)
+            end
             if type(nm) == "string" and nm ~= "" and o and now - o.t < 120 then
                 writeAll(function() local d = db(); d.dungeons = d.dungeons or {}; d.dungeons[nm] = { m = o.id, x = o.x, y = o.y, sub = o.sub } end)
                 pcall(say1, "go to learned: the entrance of " .. nm)
@@ -10160,7 +10210,7 @@ do
             r.idx = n - first + 1
             r:ClearAllPoints(); r:SetPoint("TOPLEFT", GT.frame, "TOPLEFT", 6, y); r.fs:SetText(QG.tr(e.name)); r.fs:SetTextColor(unpack(e.col or { 1, 1, 1 })); r:Show()   -- VCFI: the list's own words translated
             y = y - 34
-            GT.lines[#GT.lines + 1] = { fr = r, name = e.name, gotoHint = e.hint, go = e, x = 0, y = 0 }
+            GT.lines[#GT.lines + 1] = { fr = r, name = e.name, gotoHint = e.hint, gotoAsk = e.ask, itemID = e.item, go = e, x = 0, y = 0 }
         end
         GT.frame:SetSize(372, -y + 2)
         GT.frame:ClearAllPoints(); GT.frame:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 300)
@@ -10843,6 +10893,7 @@ do
             { name = "Dungeon Entrances", act = "dungeons", hint = "Say {Select:select} for the dungeons and where their entrances are" },
         }
         if type(_G.ZenMapsAPI) == "table" then out[#out + 1] = { name = "Dungeon Maps", act = "zmaps", hint = "Say {Select:select} for a map of each dungeon with the route through it" } end   -- v268
+        if #GT.lootDungeons() > 0 then out[#out + 1] = { name = "Dungeon Loot", act = "open", fn = GT.lootRows, start = 3, loot = true, hint = "Say {Select:select} for what the bosses of each dungeon drop. Hooks into MapWise" } end   -- v361
         if GT.target or GT.goal then out[#out + 1] = { name = "Turn off the path to " .. (GT.goal and GT.goal.name or GT.target.name), act = "stop", hint = "Say {Select:select} to turn the path off. Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCFI MARKER" }
         elseif GT.hc then out[#out + 1] = { name = "Turn off hot and cold for " .. GT.hc.name, act = "stop", hint = "Say {Select:select} to stop the cowbell" } end
         -- v316 (user, 2026-12-10: "an option to PLOT it from the menu too? that we have, not mapwise, but ours"): the game's own map pin on the place chosen
@@ -10937,13 +10988,20 @@ do
             local nm = (q or ""):gsub("^%s+", ""):gsub("%s+$", ""); GT.naming = nil
             if nm == "" then return end
             local c, x = GT.here()
-            if not (c and x) then say1("go to does not know where you are, so nothing was marked") return end
+            if not (c and x) then GT.ans("go to does not know where you are, so nothing was marked") return end
             GT.learnPlace(nm, true, nil, true)
-            say1("saved: " .. nm .. " is where you stand, in " .. GT.locText(c, x, select(3, GT.here()), GT.subNow() ~= c.name and GT.subNow() or nil)) return
+            GT.ans("saved: " .. nm .. " is where you stand, in " .. GT.locText(c, x, select(3, GT.here()), GT.subNow() ~= c.name and GT.subNow() or nil)) return
         end
         q = (q or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
         if q == "" then return end
         local hits, qs = {}, GT.squash(q)
+        if GT.only == "loot" then   -- v362 Search in Dungeon Loot
+            local rows, n, missing = GT.lootFind(q)
+            GT.page = 1; GT.backs = {}; GT.restore = nil; build(rows); mark.kind, mark.i = "goto", 3; lightUp(GT.lines)
+            say1(n .. " found for " .. q .. ". {Move Down:move down} and say {Select:select}")
+            if missing then GT.ans("the game has not loaded every item's name yet: search again in a moment to find them all") end
+            return
+        end
         if GT.only then   -- v357
             local only, back = GT.only, GT.onlyBack or GT.firstRows
             for _, it in ipairs(GT.people(only == "foes")) do if it.name:lower():find(q, 1, true) or (qs ~= "" and GT.squash(it.name):find(qs, 1, true)) then hits[#hits + 1] = it end end
@@ -10962,8 +11020,8 @@ do
         say1(#hits .. " found for " .. q .. ". {Move Down:move down} and say {Select:select}")
     end
     function GT.openList()
-        if GT.off() then say1("go to is switched off. Tick Go to and the lighted path in the Control Panel to use it") return end
-        if InCombatLockdown() then say1("not in combat, please.") return end
+        if GT.off() then GT.ans("go to is switched off. Tick Go to and the lighted path in the Control Panel to use it") return end
+        if InCombatLockdown() then GT.ans("not in combat, please.") return end
         -- v242 (user: "in the GOTO command, it goes to list of WORLD, PLACE, PERSON, SEARCH BAR ... if world then it follows the PATH I SAID EARLIER, otherwise
         -- it is location you are in, and if search it can be anywhere, and if person it can be anywhere"; "like mailbox")
         local c = GT.here()
@@ -11056,10 +11114,223 @@ do
         local b2 = GT.walked(g.id, f[1], f[2], g.x, g.y); if not b2 then return nil end
         return { id = c.id, x = e[1], y = e[2], name = g.name, city = g.city, said = 0, via = g, viaLen = b2, len = a + b2 }
     end
-    function GT.asTarget(g) return { id = g.id, name = g.name, city = g.city, x = g.x, y = g.y, rough = g.rough, said = 0, reach = g.reach, sub = g.sub, town = g.town, src = g.src, seen = g.seen, guard = g.guard } end
+    function GT.asTarget(g) return { id = g.id, name = g.name, city = g.city, x = g.x, y = g.y, rough = g.rough, said = 0, reach = g.reach, sub = g.sub, town = g.town, src = g.src, seen = g.seen, guard = g.guard, dun = g.dun } end
     function GT.leadVia(way, said)   -- out through the gate, toward a place on the next map
         GT.goal = nil; GT.target = way; GT.close()
-        say1(said .. ", about " .. (math.floor(way.len / 10 + 0.5) * 10) .. " yards: first out to " .. GT.nameOf(way.via.id) .. ", then on to it. It turns off when you get there"); GT.markTip()
+        GT.ans(said .. ", about " .. (math.floor(way.len / 10 + 0.5) * 10) .. " yards: first out to " .. GT.nameOf(way.via.id) .. ", then on to it. It turns off when you get there"); GT.markTip()
+    end
+    function GT.ans(line) say1(line); QG.answer(line) end   -- v361 an answer to something you chose or asked: both places
+    function GT.awayIn(t) return "in " .. ((t.sub and t.sub ~= t.city) and (t.sub .. ", ") or "") .. (t.city or GT.nameOf(t.id)) end
+    function GT.plotPin(t)   -- the game's own map pin on t (Plot ... on the map, and a dungeon entrance in the wild without MapWise). true when the game took it
+        if GT.glowS then GT.glowS.prev = nil; GT.glowS.key = nil; GT.glowEnd(false) end
+        GT.glowRefused = GT.target   -- v319 the glow leaves your plotted pin alone for this path
+        local ok = pcall(function() C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(t.id, t.x, t.y)) end)
+        if ok then pcall(function() C_SuperTrack.SetSuperTrackedUserWaypoint(true) end) end
+        return ok
+    end
+    function GT.dunLead(t, where)   -- v361 "Lead you there?" Yes, and the entrance is in no town: MapWise leads, else the game's own map pin
+        GT.target = nil; GT.goal = nil; GT.close()
+        if GT.mwHand(t) then GT.goal = t; QG.answer(t.name .. ": " .. where .. ". MapWise leads you there") return end
+        GT.ans(t.name .. ": " .. where .. (GT.plotPin(t) and ". GO TO knows no walked way there: the game's own map pin marks it" or ". GO TO knows no walked way there, and the game did not take the map pin"))
+    end
+    -- v361 BOSS LOOT (user, 2026-12-24: "boss loot table. this option in the go to menu only shows up if player has mapwise installed with this info available ... use it like we
+    -- do for mapping, that is with my audio and navigation"). MapWise (by MaeX78) is READ ONLY, live, in your own game: nothing of it is copied or written, every call in pcall.
+    -- The lines only say "Hooks into MapWise" (the user's words). Its drop chances are left out.
+    GT.LOOTID = { [70] = "Uldaman", [109] = "Sunken Temple", [129] = "Razorfen Downs", [209] = "Zul'Farrak", [229] = "Blackrock Spire", [230] = "Blackrock Depths", [289] = "Scholomance",
+        [329] = "Stratholme", [349] = "Maraudon", [429] = "Dire Maul" }   -- the older dungeons MapWise keeps by the game's instance number only
+    function GT.lootText(kind, name)   -- MapWise's own word for it in the game's language
+        local ok, v = pcall(function() local J = _G.MapWiseAPI.InstanceJournal; return J:Text(kind, name) end)
+        return ok and type(v) == "string" and v ~= "" and v or name
+    end
+    function GT.lootOf(key)   -- { { name, items = { { id, name } } } } of one dungeon, or nil
+        local ok, out = pcall(function()
+            local e = _G.MapWiseAPI.InstanceLoot:Get(key)
+            if type(e) ~= "table" or e.blocked or type(e.bosses) ~= "table" then return nil end
+            local list, by = {}, {}
+            local function put(r, i, quest)
+                local id = type(i) == "table" and tonumber(i[1] or i.itemId)
+                if id and not r.had[id] then r.had[id] = true; r.items[#r.items + 1] = { id = id, name = type(i[2]) == "string" and i[2] or ("Item " .. id), quest = quest } end
+            end
+            for _, b in ipairs(e.bosses) do
+                if type(b) == "table" and type(b.name) == "string" and not b.trash then
+                    local r = by[b.name]
+                    if not r then r = { name = GT.lootText("BossName", b.name), items = {}, had = {} }; by[b.name] = r; list[#list + 1] = r end
+                    for _, i in ipairs(type(b.loot) == "table" and b.loot or {}) do put(r, i) end
+                end
+            end
+            -- v362 (user, 2026-12-25: "a quest reward hinging on a boss ... yes include that and note it is a quest thing"): MapWise names the ones a quest is about. A quest where
+            -- most of them are ordinary enemies (hides from anything there) does not hinge on a boss and is left out.
+            for _, q in ipairs(type(e.quests) == "table" and e.quests or {}) do
+                if type(q) == "table" and type(q.targetBosses) == "table" and type(q.rewardItems) == "table" then
+                    local n = 0
+                    for _, t in ipairs(q.targetBosses) do if by[t] or GT.bossNames()[t] then n = n + 1 end end
+                    if n > 0 and n * 2 >= #q.targetBosses then
+                        for _, t in ipairs(q.targetBosses) do if by[t] then for _, i in ipairs(q.rewardItems) do put(by[t], i, { id = tonumber(q.id), side = type(q.faction) == "string" and q.faction or nil }) end end end
+                    end
+                end
+            end
+            -- v362 (user: "indicate a ... vendor"): the shopkeepers inside, after the bosses
+            for _, b in ipairs(type(e.services) == "table" and e.services or {}) do
+                if type(b) == "table" and type(b.name) == "string" and type(b.loot) == "table" then
+                    local r = { name = GT.lootText("BossName", b.name), items = {}, had = {}, vendor = true }
+                    for _, i in ipairs(b.loot) do put(r, i) end
+                    list[#list + 1] = r
+                end
+            end
+            for i = #list, 1, -1 do if #list[i].items == 0 then table.remove(list, i) end end
+            return #list > 0 and list or nil
+        end)
+        return ok and out or nil
+    end
+    function GT.bossNames()   -- the bosses of every dungeon MapWise has (the Scarlet Monastery's quests name bosses of its other wings)
+        if GT.bossSet then return GT.bossSet end
+        local set = {}; GT.bossSet = set
+        pcall(function()
+            local A = _G.MapWiseAPI
+            local function add(k) local e = A.InstanceLoot:Get(k); for _, b in ipairs(type(e) == "table" and e.bosses or {}) do if type(b.name) == "string" and not b.trash then set[b.name] = true end end end
+            for n in pairs(A.InstanceCatalog.entries) do pcall(add, n) end
+            for _, w in ipairs({ "Armory", "Cathedral" }) do pcall(add, { engineID = 189, journalName = "Scarlet Monastery: " .. w }) end
+        end)
+        return set
+    end
+    function GT.questName(id)   -- the game's own title (MapWise has some in German only), or nil until the game has loaded it
+        local ok, n = pcall(function() return C_QuestLog.GetTitleForQuestID(id) end)
+        if ok and type(n) == "string" and n ~= "" then return n end
+        pcall(function() C_QuestLog.RequestLoadQuestByID(id) end)
+    end
+    function GT.lootNote(i, b)   -- the line under the item's own tooltip: a quest thing, or a vendor's
+        if b.vendor then return "Sold by a vendor: " .. b.name end
+        if not i.quest then return nil end
+        local n = i.quest.id and GT.questName(i.quest.id)
+        return "Quest reward" .. (i.quest.side and (", " .. i.quest.side) or "") .. (n and (": " .. n) or "")
+    end
+    function GT.lootDungeons()   -- every dungeon MapWise has boss loot for, kept until MapWise's own data changes
+        local A = _G.MapWiseAPI
+        if not (type(A) == "table" and type(A.InstanceLoot) == "table" and type(A.InstanceLoot.Get) == "function") then return {} end
+        local gen = tostring(type(A.Provider) == "table" and A.Provider.generation)
+        if GT.lootAll and GT.lootGen == gen and #GT.lootAll > 0 then return GT.lootAll end
+        GT.bossSet = nil
+        local out, seen = {}, {}
+        local function add(key, name, id)
+            if type(name) ~= "string" or seen[name] then return end
+            seen[name] = true
+            if GT.lootOf(key) then out[#out + 1] = { key = key, name = GT.lootText("DungeonName", name), id = id } end
+        end
+        pcall(function()
+            local C = A.InstanceCatalog
+            local byName = {}
+            for id, n in pairs(type(C.engines) == "table" and C.engines or {}) do byName[n] = tonumber(id) end
+            for n in pairs(type(C.entries) == "table" and C.entries or {}) do if type(n) == "string" then add(n, n, byName[n] or (n:find("^Scarlet Monastery") and 189) or nil) end end
+            for n, id in pairs(byName) do add(n, n, id) end
+        end)
+        for _, w in ipairs({ "Armory", "Cathedral" }) do local n = "Scarlet Monastery: " .. w; add({ engineID = 189, journalName = n }, n, 189) end
+        for id, n in pairs(GT.LOOTID) do add({ engineID = id, journalName = n }, n, id) end
+        table.sort(out, function(a, b) return a.name:lower() < b.name:lower() end)
+        GT.lootAll, GT.lootGen = out, gen
+        return out
+    end
+    function GT.lootRows()   -- the dungeons, the one you are in first
+        local out, here, rest = { GT.backRow(GT.firstRows), GT.searchRow("loot", GT.lootRows) }, {}, {}
+        out[2].hint = "Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak the name of an item, a boss, a vendor or a dungeon"
+        GT.lootLoad()
+        out[1].loot = true   -- first row marked = a loot page: no timer
+        local inst; pcall(function() if IsInInstance() then inst = tonumber((select(8, GetInstanceInfo()))) end end)
+        for _, d in ipairs(GT.lootDungeons()) do
+            local l = (inst and d.id == inst) and here or rest
+            l[#l + 1] = { name = d.name, act = "open", loot = true, start = 2, fn = function() return GT.lootBosses(d) end,
+                hint = "Say {Select:select} for its bosses. Hooks into MapWise" }
+        end
+        for _, l in ipairs({ here, rest }) do for _, r in ipairs(l) do out[#out + 1] = r end end
+        return out
+    end
+    function GT.lootBosses(d)
+        local out = { GT.backRow(GT.lootRows) }
+        out[1].loot = true
+        for _, b in ipairs(GT.lootOf(d.key) or {}) do
+            out[#out + 1] = { name = (b.vendor and "Vendor: " or "") .. b.name .. ", " .. #b.items .. (#b.items == 1 and " item" or " items"), act = "open", loot = true, start = 2, fn = function() return GT.lootItems(d, b) end,
+                hint = b.vendor and "Say {Select:select} for what this vendor sells. Hooks into MapWise" or "Say {Select:select} for what this boss drops. Hooks into MapWise" }
+        end
+        return out
+    end
+    function GT.lootLoad()   -- once: asks the game for the names of every item in the list, 40 at a time, so Search can find them all
+        if GT.lootAsked then return end
+        GT.lootAsked = true
+        local ids, had = {}, {}
+        for _, d in ipairs(GT.lootDungeons()) do for _, b in ipairs(GT.lootOf(d.key) or {}) do for _, i in ipairs(b.items) do
+            if not had[i.id] and not GT.itemName(i.id) then had[i.id] = true; ids[#ids + 1] = i.id end
+        end end end
+        GT.lootUntil = GetTime() + #ids / 400 + 5   -- by then the game has answered; a name still missing is an item this game does not have
+        local at = 0
+        local function some()
+            for _ = 1, 40 do at = at + 1; if not ids[at] then return end; pcall(function() C_Item.RequestLoadItemDataByID(ids[at]) end) end
+            C_Timer.After(0.1, some)
+        end
+        some()
+    end
+    function GT.lootFind(q)   -- Search in Dungeon Loot: dungeons, bosses and vendors, then items, each with where it comes from. rows, how many, are names still missing
+        local out, items, qs, missing = { GT.backRow(GT.lootRows), GT.lootRows()[2] }, {}, GT.squash(q), false
+        out[1].loot = true
+        local function hit(n) return type(n) == "string" and (n:lower():find(q, 1, true) or (qs ~= "" and GT.squash(n):find(qs, 1, true))) and true or false end
+        for _, d in ipairs(GT.lootDungeons()) do
+            if hit(d.name) then out[#out + 1] = { name = d.name, act = "open", loot = true, start = 2, fn = function() return GT.lootBosses(d) end, hint = "Say {Select:select} for its bosses. Hooks into MapWise" } end
+            for k, b in ipairs(GT.lootOf(d.key) or {}) do
+                if hit(b.name) then local r = GT.lootBosses(d)[k + 1]; r.name = b.name .. ", " .. d.name .. (b.vendor and ", vendor" or ""); out[#out + 1] = r end
+                for _, i in ipairs(b.items) do
+                    local n = GT.itemName(i.id)
+                    if not n and i.name:find("^Item ") and GetTime() < (GT.lootUntil or 0) then missing = true end
+                    if hit(n) or hit(i.name) then items[#items + 1] = GT.lootRow(i, b, ", " .. b.name .. ", " .. d.name) end
+                end
+            end
+        end
+        table.sort(items, function(a, b) return a.name:lower() < b.name:lower() end)
+        for _, r in ipairs(items) do out[#out + 1] = r end
+        local n = #out - 2
+        if n == 0 then out[3] = { name = "nothing found for " .. q, act = "open", fn = GT.lootRows, start = 3, hint = "Say {Select:select} to go back" } end
+        GT.lootWait(out, 1)
+        return out, n, missing
+    end
+    function GT.itemName(id)
+        local ok, n = pcall(function() return (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or (GetItemInfo and (GetItemInfo(id))) end)
+        return ok and type(n) == "string" and n ~= "" and n or nil
+    end
+    function GT.lootRow(i, b, from)   -- from: ", the boss, the dungeon" in what Search found
+        local n = GT.itemName(i.id)
+        if not n then pcall(function() C_Item.RequestLoadItemDataByID(i.id) end) end
+        local tail = from .. (i.quest and ", quest reward" or b.vendor and ", vendor" or "")
+        local late = i.quest and i.quest.id and not GT.questName(i.quest.id)
+        return { name = (n or i.name) .. tail, tail = tail, act = "lootitem", loot = true, item = i.id, unread = not n or nil, note = GT.lootNote(i, b), late = late and i or nil, boss = b,
+            hint = "Hooks into MapWise" }
+    end
+    function GT.lootItems(d, b)   -- the game's own item tooltip shows on each (slot, stats, red where you cannot use it), beside what you wear
+        local out = { GT.backRow(function() return GT.lootBosses(d) end) }
+        out[1].loot = true
+        local wait
+        for _, i in ipairs(b.items) do
+            local r = GT.lootRow(i, b, "")
+            if r.unread or r.late then wait = true end
+            out[#out + 1] = r
+        end
+        if wait then GT.lootWait(out, 1) end
+        return out
+    end
+    function GT.lootWait(rows, n)   -- an item the game had not loaded yet: its name and tooltip are put right as soon as it has
+        C_Timer.After(0.3, function() pcall(function()
+            if GT.all ~= rows or not GT.isOpen() then return end
+            local new, left, cur = false, false, GT.lines[mark.i]
+            local redo = false
+            for _, r in ipairs(rows) do
+                if r.unread then
+                    local nm = GT.itemName(r.item)
+                    if nm then r.name = nm .. r.tail; r.unread = nil; new = true; if cur and cur.go == r then redo = true end else left = true end
+                end
+            end
+            for _, r in ipairs(rows) do   -- a quest's title that came late
+                if r.late and GT.questName(r.late.quest.id) then r.note = GT.lootNote(r.late, r.boss); r.late = nil; if cur and cur.go == r then redo = true end elseif r.late then left = true end
+            end
+            if new then for _, l in ipairs(GT.lines) do if l.go.item then l.name = l.go.name; l.fr.fs:SetText(QG.tr(l.go.name)) end end end
+            if redo and mark.kind == "goto" then lightUp(GT.lines) end
+            if left and n < 20 then GT.lootWait(rows, n + 1) end
+        end) end)
     end
     function GT.setGoal(t, said)
         if not GT.itInner then GT.it = nil end   -- v330 a new place ends the itinerary of the last one
@@ -11068,7 +11339,7 @@ do
         local origin = t.src == "questie" and " (from Questie)" or ""
         local where = (here and hx and here.id == t.id) and GT.describe(t, hx, hy) or nil
         if not t.noPath then t.town = t.town or GT.townAt(t.id, t.sub) or GT.townNear(t.id, t.x, t.y) end
-        local away = "in " .. ((t.sub and t.sub ~= t.city) and (t.sub .. ", ") or "") .. (t.city or GT.nameOf(t.id))
+        local away = GT.awayIn(t)
         local way = not t.noPath and not (t.src == "trip") and GT.wayTo(t) or nil   -- v263 rule 1 and 2
         if way then
             GT.goal = nil
@@ -11078,21 +11349,22 @@ do
         end
         if t.guard and not t.town and GT.mwFallOn() and GT.mwApi() then   -- v263 rule 4: a guard's mark no walked way leads to yet
             GT.goal = t; GT.target = nil; GT.close()
-            say1(t.name .. ": " .. (where or away)) return
+            GT.ans(t.name .. ": " .. (where or away)) return
         end
+        if t.dun and not t.town then return GT.dunLead(t, away .. (where and (", " .. where) or "")) end   -- v361
         if t.noPath or not t.town then
             GT.goal = nil; GT.close()
             if not t.noPath and GT.isOwn(t) and GT.hcStart(t) then   -- v316 HOT AND COLD for your own mark
-                say1(t.name .. origin .. ": " .. (where or away) .. ". Hot and cold leads you there: the cowbell starts when you are within 400 yards") return
+                GT.ans(t.name .. origin .. ": " .. (where or away) .. ". Hot and cold leads you there: the cowbell starts when you are within 400 yards") return
             end
-            say1(t.name .. origin .. ": " .. (where or away) .. (t.noPath and "" or ". It is not in a town, so go to draws no path to it"))
+            GT.ans(t.name .. origin .. ": " .. (where or away) .. (t.noPath and "" or ". It is not in a town, so go to draws no path to it"))
             return
         end
         local mine = here and hx and GT.townAt(here.id, GT.subNow())
         if not (here and hx and here.id == t.id and mine == t.town) then
             if not GT.itInner and GT.itPlan(t) then return end   -- v330 a flight, boat or zeppelin makes it quicker: the itinerary leads
             GT.goal = t; GT.target = nil; GT.close()
-            say1(t.name .. origin .. " is in " .. t.town .. ((t.city and t.town ~= t.city) and (", " .. t.city) or "") .. (where and (", " .. where) or "") .. ". The path lights up when you are in " .. t.town)
+            GT.ans(t.name .. origin .. " is in " .. t.town .. ((t.city and t.town ~= t.city) and (", " .. t.city) or "") .. (where and (", " .. where) or "") .. ". The path lights up when you are in " .. t.town)
             return
         end
         GT.goal = nil
@@ -11104,7 +11376,7 @@ do
     -- and an all-on-land way is known too, the list asks which. Otherwise it just leads, and says when the only known way has a drop or a swim.
     function GT.offerWay(t, said)
         local c, px, py = GT.here()
-        local function lead(extra) GT.target = t; GT.close(); say1(said .. (extra or "") .. ". It turns off when you get there"); GT.markTip() end
+        local function lead(extra) GT.target = t; GT.close(); GT.ans(said .. (extra or "") .. ". It turns off when you get there"); GT.markTip() end
         if not (c and px and c.id == t.id) then return lead() end
         local _, rough, has = GT.route(t.id, px, py, t.x, t.y)
         if rough or not has or not (has.drop or has.swim) then return lead() end
@@ -11134,7 +11406,7 @@ do
         end
         if c.id == g.id and g.town and GT.townAt(c.id, GT.subNow()) == g.town then
             GT.goal = nil
-            local t = { id = g.id, name = g.name, city = g.city, x = g.x, y = g.y, rough = g.rough, said = 0, reach = g.reach, sub = g.sub, town = g.town, src = g.src }
+            local t = { id = g.id, name = g.name, city = g.city, x = g.x, y = g.y, rough = g.rough, said = 0, reach = g.reach, sub = g.sub, town = g.town, src = g.src, dun = g.dun }
             GT.offerWay(t, "you are in " .. g.town .. ": path to " .. g.name)
         end
     end
@@ -11181,19 +11453,16 @@ do
         GT.backs = GT.backs or {}
         if e.name == "Back" then GT.restore = table.remove(GT.backs)
         else GT.backs[#GT.backs + 1] = { page = GT.page or 1, i = mark.i }; if #GT.backs > 20 then table.remove(GT.backs, 1) end end
-        if e.act == "stop" then local only = GT.hc and not (GT.target or GT.goal); GT.it = nil; GT.target = nil; GT.goal = nil; GT.hcStop(); GT.close(); say1(only and "hot and cold is off" or "the path is off") return end
+        if e.act == "stop" then local only = GT.hc and not (GT.target or GT.goal); GT.it = nil; GT.target = nil; GT.goal = nil; GT.hcStop(); GT.close(); GT.ans(only and "hot and cold is off" or "the path is off") return end
         if e.act == "pin" then   -- v316 the game's own map pin
             local t = e.t
-            if GT.glowS then GT.glowS.prev = nil; GT.glowS.key = nil; GT.glowEnd(false) end
-            GT.glowRefused = GT.target   -- v319 the glow leaves your plotted pin alone for this path
-            local ok = pcall(function() C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(t.id, t.x, t.y)) end)
-            if ok then pcall(function() C_SuperTrack.SetSuperTrackedUserWaypoint(true) end) end
-            GT.close(); say1(ok and (t.name .. " is plotted on the map with the game's pin") or "the game did not take the map pin") return
+            local ok = GT.plotPin(t)
+            GT.close(); GT.ans(ok and (t.name .. " is plotted on the map with the game's pin") or "the game did not take the map pin") return
         end
         if e.act == "cancel" then GT.close(); say1("go to closed") return end
         if e.act == "way" then
             e.t.avoid = e.avoid or nil; GT.target = e.t; GT.close()
-            say1(e.said .. (e.avoid and ", all on land" or "") .. ". It turns off when you get there"); GT.markTip() return
+            GT.ans(e.said .. (e.avoid and ", all on land" or "") .. ". It turns off when you get there"); GT.markTip() return
         end
         if e.act == "dungeons" then GT.page = 1; build(GT.dungeonList()); mark.i = GT.backMark(1); lightUp(GT.lines) return end
         if e.act == "zmaps" then   -- v268 ZENMAPS: every dungeon map
@@ -11201,14 +11470,24 @@ do
             for _, n in ipairs(QG.zm("List") or {}) do rows[#rows + 1] = { name = n, act = "zmap", hint = "Say {Select:select} to open this map" } end
             GT.page = 1; build(rows); mark.i = GT.backMark(math.min(2, #rows)); lightUp(GT.lines) return
         end
-        if e.act == "zmap" then GT.close(); if QG.zm("Open", e.name) then QG.zmTold() else say1("ZenMaps has no map called " .. e.name) end return end   -- v268
+        if e.act == "zmap" then GT.close(); if QG.zm("Open", e.name) then QG.zmTold() else GT.ans("ZenMaps has no map called " .. e.name) end return end   -- v268
         if e.act == "dungeon" then
             local d = e.d
-            GT.setGoal({ id = d.id, name = "the entrance of " .. d.name, city = GT.nameOf(d.id), x = d.x, y = d.y, sub = d.sub, noPath = true, said = 0 }) return
+            -- v361 (user, 2026-12-24: "input an option of lead you there? yes or no and no cancels the GO TO that way you can find a location quick if thats all you need or
+            -- you can be led there", "just dungeons"): where it is and the question stand in the tooltip area with both rows; no answer for 25 seconds counts as No
+            local t = { id = d.id, name = "the entrance of " .. d.name, city = GT.nameOf(d.id), x = d.x, y = d.y, sub = d.sub, dun = d.name, said = 0 }
+            local c, hx, hy = GT.here()
+            local q = t.name .. ": " .. GT.awayIn(t) .. ((c and hx and c.id == t.id) and (", " .. GT.describe({ id = t.id, x = t.x, y = t.y, sub = t.sub ~= t.city and t.sub or nil }, hx, hy)) or "") .. ". Lead you there?"
+            GT.page = 1
+            build({ { name = "Yes", act = "lead", t = t, ask = q, hint = "Say {Select:select} for Yes, to be led there. {Move Down:move down} is No" },
+                    { name = "No", act = "cancel", ask = q, hint = "Say {Select:select} for No, to close this list. {Move Up:move up} is Yes" } })
+            mark.i = 1; lightUp(GT.lines); say1(q) return
         end
+        if e.act == "lead" then GT.setGoal(e.t, "path to " .. e.t.name) return end
+        if e.act == "lootitem" then table.remove(GT.backs) return end   -- v363 nothing to open; you stay on the item
         if e.act == "markname" then
             local c, x = GT.here()
-            if not (c and x) then say1("go to does not know where you are, so nothing can be marked here") return end
+            if not (c and x) then GT.ans("go to does not know where you are, so nothing can be marked here") return end
             GT.naming = c
             local box = GT.searchBox(); box:SetText(""); box:Show(); box:ClearFocus()
             GT.close()
@@ -11220,10 +11499,10 @@ do
         if e.act == "first" then GT.page = 1; build(GT.first(GT.here())); mark.i = GT.backMark(2); lightUp(GT.lines) return end
         if e.act == "worldtop" then GT.page = 1; build(GT.levels("world")); mark.i = 1; lightUp(GT.lines) return end
         if e.act == "here" then
-            if not e.city then say1("go to does not know where you are: choose World, FIND PERSON or Search") return end
+            if not e.city then GT.ans("go to does not know where you are: choose World, FIND PERSON or Search") return end
             GT.page = 1; build(GT.zoneRows(e.city)); mark.i = 1; lightUp(GT.lines) return
         end
-        if e.act == "open" then GT.page = 1; build(e.fn()); mark.i = GT.backMark(1); lightUp(GT.lines) return end   -- v357
+        if e.act == "open" then GT.page = 1; build(e.fn()); mark.i = GT.backMark(math.min(e.start or 1, #GT.lines)); lightUp(GT.lines) return end   -- v357
         if e.act == "persons" then GT.page = 1; build(GT.listOf(GT.everything({ npcs = true, friends = true, guild = true }), "nobody learned yet")); mark.i = 1; lightUp(GT.lines) return end
         if e.act == "search" then
             GT.naming = nil; GT.only, GT.onlyBack = e.only, e.back   -- v357 Search in FIND PERSON looks through people, in ENEMIES through enemies
@@ -11249,9 +11528,9 @@ do
         end
         if e.act == "mark" then
             local c, x, y = GT.here()
-            if not (c and x and c.id == e.city.id) then say1("stand in " .. e.city.name .. " to mark a spot there") return end
+            if not (c and x and c.id == e.city.id) then GT.ans("stand in " .. e.city.name .. " to mark a spot there") return end
             GT.learnPlace(e.place)
-            GT.close(); say1("saved: the " .. e.place .. " of " .. c.name .. " is where you stand") return
+            GT.close(); GT.ans("saved: the " .. e.place .. " of " .. c.name .. " is where you stand") return
         end
         if e.act == "group" then
             local out = { { name = "Back", act = "city", city = e.city, hint = "Say {Select:select} to go back" } }
@@ -11314,7 +11593,7 @@ do
             local _, hx, hy = GT.here()
             local x, y, rough, src, sub = GT.spot(e.city.id, e.place, hx, hy)
             if e.sx then x, y, rough, src, sub = e.sx, e.sy, false, nil, e.ssub end   -- v231 the exact spot of the row chosen
-            if not x then say1("the " .. e.place .. "'s spot is not known yet: stand at it, say {Go To:go to} and choose Mark where I stand") return end
+            if not x then GT.ans("the " .. e.place .. "'s spot is not known yet: stand at it, say {Go To:go to} and choose Mark where I stand") return end
             GT.setGoal({ id = e.city.id, name = e.place, city = e.city.name, x = x, y = y, rough = rough, said = 0, src = src, sub = sub }, "path to the " .. e.place .. (rough and " (rough spot)" or ""))
         end
     end
@@ -12042,7 +12321,7 @@ do
             local t = tip()
             if t:IsShown() then return end
             t:SetOwner(UIParent, "ANCHOR_NONE"); t:ClearAllPoints(); t:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 140); t:SetClampedToScreen(true)
-            t:ClearLines(); t:SetText(text, 1, 0.82, 0); t:Show(); t.zvHC = text
+            t.zvAns = nil; t:ClearLines(); t:SetText(text, 1, 0.82, 0); t:Show(); t.zvHC = text
             local shown = _G["ZenVCITooltipTextLeft1"] and _G["ZenVCITooltipTextLeft1"]:GetText()
             C_Timer.After(3, function() pcall(function()
                 if t.zvHC == text and t:IsShown() and _G["ZenVCITooltipTextLeft1"] and _G["ZenVCITooltipTextLeft1"]:GetText() == shown and t:NumLines() == 1 then t:Hide() end
@@ -12203,7 +12482,7 @@ do
         local kind, own = GT.itKind(), GT.ownMap()
         local far = A.c ~= B.c
         if kind == 0 then
-            if far then say1(t.name .. " is across the sea: ON FOOT has no way there. FREE ONLY adds boats and zeppelins, FASTEST adds flights too") end
+            if far then GT.ans(t.name .. " is across the sea: ON FOOT has no way there. FREE ONLY adds boats and zeppelins, FASTEST adds flights too") end
             return false
         end
         local o = GT.ownDb() or {}
@@ -12264,7 +12543,7 @@ do
             for _, r in ipairs(out[u] or {}) do if not done[r.j] and best + r.s < dist[r.j] then dist[r.j] = best + r.s; prev[r.j] = u; via[r.j] = r end end
         end
         if dist[2] == math.huge then
-            if far then say1(t.name .. " is across the sea, and " .. (own and "this character knows" or "VCFI knows") .. " no " .. (kind == 1 and "boat or zeppelin" or "boat, zeppelin or flight") .. " that gets there yet") end
+            if far then GT.ans(t.name .. " is across the sea, and " .. (own and "this character knows" or "VCFI knows") .. " no " .. (kind == 1 and "boat or zeppelin" or "boat, zeppelin or flight") .. " that gets there yet") end
             return false
         end
         local rides, v = {}, 2
@@ -12314,7 +12593,8 @@ do
         local I = GT.it; if not I then return end
         pcall(function()
             local t = tip()
-            if t:IsShown() and not t.zvIt then return end
+            if t:IsShown() and not t.zvIt and not t.zvAns then return end
+            t.zvAns = nil
             t:SetOwner(UIParent, "ANCHOR_NONE"); t:ClearAllPoints(); t:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 140); t:SetClampedToScreen(true)
             t:ClearLines(); t:SetText(I.title, 1, 0.82, 0)
             for k, s in ipairs(I.steps) do t:AddLine((k == I.cur and "> " or "   ") .. k .. ". " .. s, 1, 1, 1, true) end
@@ -12587,7 +12867,7 @@ do
     end
     function GT.tick()
         if not GT.migrated then GT.migrated = true; pcall(GT.migrateOwn) end
-        if GT.isOpen() and GT.stamp and GetTime() - GT.stamp > 25 then GT.close(); say1("go to closed: no answer for 25 seconds") end
+        if GT.isOpen() and GT.stamp and GetTime() - GT.stamp > 25 and not (GT.lines[1] and GT.lines[1].go.loot) then GT.close(); say1("go to closed: no answer for 25 seconds") end   -- the loot pages stay until you close them
         if GT.off() then GT.target = nil; if GT.mwMine then pcall(GT.mwLetGo) end; if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end; return end   -- v241 switched off in the Control Panel
         if not GT.noLearn() then
             pcall(GT.learn)
@@ -12658,7 +12938,7 @@ do
         if not GT.rough and GT.mwMine then pcall(GT.mwLetGo); say1("GO TO knows the way to " .. t.name .. " from here, and leads you now") end   -- v329 learned: VCF takes over
         if GT.rough and GT.noRough() then   -- v244 only known walkways: nothing drawn where none is known
             if GT.mini then GT.mini:Hide() end; if GT.map then GT.map:Hide() end
-            if not t.toldRough then t.toldRough = true; say1("no known path to " .. t.name .. " yet. Tick Use pathing even for unknown areas in the Control Panel for a straight line") end
+            if not t.toldRough then t.toldRough = true; GT.ans("no known path to " .. t.name .. " yet. Tick Use pathing even for unknown areas in the Control Panel for a straight line") end
             return
         end
         local pts = GT.pts or { { px, py }, { t.x, t.y } }

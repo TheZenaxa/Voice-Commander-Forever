@@ -330,11 +330,15 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - ZenMaps: what the icons and lines mean, written under the map (ZenMaps 1.0.2)
 - ZenMaps: a clearer look, red for anything you fight, circles for the rest, thinner lines, the way out in lime (ZenMaps 1.0.4)
 - All characters share one small set of hidden keys for their own spells and items, and keys that nothing uses are given back (VCF 0.10.522, VCFI 0.10.498)
+- Dungeon Loot in the GO TO menu, hooks into MapWise: what each boss drops, quest rewards marked, item by item (VCF 0.10.525, VCFI 0.10.501; opened in the game with VCF)
+- Dungeon Entrances says where the entrance is and asks "Lead you there?", and GO TO answers in the tooltip area (VCF 0.10.525, VCFI 0.10.501; working in the game with VCF)
 
 ## Still to come
 
 Built, waiting for the author to try them in the game (VCF):
 
+- Dungeon Loot: Search and the vendors (VCF 0.10.525, VCFI 0.10.501)
+- Being led to a dungeon entrance after Yes (VCF 0.10.525, VCFI 0.10.501)
 - The dungeon maps walked and checked, dungeon by dungeon (ZenMaps 1.0.1)
 - LEARNING MY QUIET VOICE for LATE NIGHT MODE, and voice off at night when the second listener clearly heard it (VCF 0.10.487)
 - The GO TO start cue (VCF 0.10.483, VCFI 0.10.469)

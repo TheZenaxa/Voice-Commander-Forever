@@ -5,6 +5,41 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.525 / VCFI 0.10.501: Dungeon Loot in GO TO, and dungeon entrances that ask first
+
+Published 2026-12-25 00:58 US Mountain Standard Time
+
+**Dungeon Loot (both) - new in the GO TO menu**
+- Hooks into MapWise: with the MapWise add-on installed and turned on, "Dungeon Loot" is in the GO TO menu. Choose a dungeon, then a boss, and move through what that boss drops.
+- The tooltip area shows the game's own tooltip for each item, with what you are wearing beside it. With tooltips read aloud turned on, each item is read to you as you move.
+- Quest rewards that depend on a boss are in that boss's list and say "quest reward", for the dungeons where MapWise has the quests.
+- A vendor inside a dungeon is listed after the bosses and says "vendor".
+- Search finds an item, a boss, a vendor or a dungeon by name. Spell it on the letter pad, or say "dictation" and speak it.
+- The list stays open until you close it. Escape closes it.
+
+**Dungeon Entrances asks first (both)**
+- Choose a dungeon, and the tooltip area says where its entrance is and asks "Lead you there?" Yes leads you there. No closes the list, for when you only wanted to know where it is. No answer for 25 seconds counts as No.
+- Out in the wild MapWise leads you to the entrance. Without MapWise, the game's own map pin marks it.
+
+**GO TO answers where you look (both)**
+- GO TO's answers now show in the tooltip area for 8 seconds, or until something else shows there. The messages box still has them too.
+
+**The map that comes with VCF and VCFI (both)** has the newest walks, up to 25 December.
+
+**Helper add-ons:** VCF 363, VCFI 272. After updating, start VCF or VCFI, log in, and reload twice.
+
+**ZenMaps** (the dungeon maps add-on) has its own release: [ZenMaps 1.0.4](https://github.com/TheZenaxa/Voice-Commander-Forever/releases/tag/zenmaps-1.0.4).
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `BA3457A85C9EF6A23EDC1927CF7FA2E2E4E8864473BA3841955FBF5076FF6A72`
+- VCFI.SETUP.exe: `4E0995627CD5504A8524F6A29D6F9589E5291C3B47F89CD901BA80ACAABD61DB`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## ZenMaps 1.0.4: a clearer map (in testing)
 
 Published 2026-12-24 22:22 US Mountain Standard Time
