@@ -39,8 +39,6 @@ ZenMaps is a separate add-on with maps of 29 dungeons in WoW Forever. The route 
 
 <p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/latest/download/ZenMaps.zip"><img src="buttons/zenmaps-1.0.1.png" width="237" height="50" alt="Download ZenMaps.zip, version 1.0.1"></a></p>
 
-<p><img src="buttons/zenmaps-ragefire.png" width="850" alt="The ZenMaps window in the game: the map of Ragefire Chasm with part 1 of the route, from the start to the first boss, and the words for that part under it"></p>
-
 To install it: close the game, unzip ZenMaps.zip, and put the ZenMaps folder in World of Warcraft\_forever_\Interface\AddOns.
 
 It is a static map: it does not show where you are, because the game does not tell add-ons that inside a dungeon. The words on the maps are in English. Found an error on a map? Please email vcfireports@<span>gmail.com</span> and say which dungeon, floor and part.
