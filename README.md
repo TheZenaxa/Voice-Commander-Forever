@@ -41,6 +41,15 @@ It is high contrast, to be easier to see: bright lines and white words on a blac
 
 The route is a line with arrows. You can follow it one part at a time: each part is sized to fit, with its bosses and tips written under the map.
 
+Also made with low vision in mind:
+
+- NEXT PART zooms and centers the map for you, so you do not have to drag it around.
+- Icons differ by shape, not only by color: a numbered skull is a boss, a triangle is enemies, stairs lead to another floor.
+- The buttons are words, not tiny pictures.
+- Nothing flashes or moves by itself.
+- Names and enemies can be switched off for a less crowded map.
+- With VCF or VCFI, say "read quest" and the words under the map are read aloud.
+
 ZenMaps is a separate add-on and works on its own with the mouse. With VCF or VCFI you can also use it by voice: say "dungeon map", "next part" or "last part".
 
 <p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/latest/download/ZenMaps.zip"><img src="buttons/zenmaps-1.0.1.png" width="237" height="50" alt="Download ZenMaps.zip, version 1.0.1"></a></p>
