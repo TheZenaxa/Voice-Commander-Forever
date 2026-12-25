@@ -37,7 +37,7 @@ Size: VCF and VCFI are each about 200 MB to download and about 345 to 370 MB onc
 
 ZenMaps puts high contrast maps of 29 WoW Forever dungeons right on your game screen, so you can check the way while you stay in the game. Zoom in close or see the whole floor at once, make the letters bigger, and pick your own color for the route.
 
-The route is a bright line with arrows, and NEXT PART takes you along it one piece at a time, zooming and centering the map for you, with the bosses and tips for that piece written underneath. Each kind of icon has its own shape, the buttons are written in words, and the map stays still and steady while you look.
+The route is a bright line with arrows, and NEXT PART takes you along it one piece at a time, zooming and centering the map for you, with the bosses and tips for that piece written underneath. Each kind of icon has its own shape, and the buttons are written in words.
 
 Use it with the mouse, or by voice with VCF or VCFI: say "dungeon map", "next part" or "last part", and "read quest" to hear the words under the map read aloud.
 
