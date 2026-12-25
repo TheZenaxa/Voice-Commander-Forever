@@ -5,6 +5,23 @@ Download the newest setup from the front page.
 
 ---
 
+## ZenMaps 1.0.2: what the icons mean, right under the map (in testing)
+
+Published 2026-12-24 19:07 US Mountain Standard Time
+
+ZenMaps 1.0.2, the dungeon maps add-on for WoW Forever. In testing.
+
+- **What the icons and lines mean is now written under the map**, from the start: the numbered skull is a boss, the triangle is enemies, and so on. The ICON MEANINGS button switches it on and off. A very small window leaves it out to make room for the map.
+
+VCF and VCFI are the same as before. To update: close the game, unzip ZenMaps.zip, and put the ZenMaps folder in `World of Warcraft\_forever_\Interface\AddOns` over the old one.
+
+Found an error on a map? Please email vcfireports@gmail.com and say which dungeon, floor and part.
+
+**File fingerprint (SHA256)**
+- ZenMaps.zip: `FA0D29C1913CEEBEA3C77211D1CA125DEAEB10D88CCB26CED67D666E52722E93`
+
+---
+
 ## VCF 0.10.522 / VCFI 0.10.498: dungeon maps by voice (in testing), with the new add-on ZenMaps
 
 Published 2026-12-24 18:46 US Mountain Standard Time

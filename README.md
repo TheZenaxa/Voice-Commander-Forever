@@ -37,11 +37,11 @@ Size: VCF and VCFI are each about 200 MB to download and about 345 to 370 MB onc
 
 ZenMaps puts high contrast maps of 29 WoW Forever dungeons right on your game screen, so you can check the way while you stay in the game. Zoom in close or see the whole floor at once, make the letters bigger, and pick your own color for the route.
 
-The route is a bright line with arrows, and NEXT PART takes you along it one piece at a time, zooming and centering the map for you, with the bosses and tips for that piece written underneath. Each kind of icon has its own shape, and the buttons are written in words.
+The route is a bright line with arrows, and NEXT PART takes you along it one piece at a time, zooming and centering the map for you, with the bosses and tips for that piece written underneath. Each kind of icon has its own shape, and the buttons are written in words. **New in 1.0.2: what every icon and line means is written right under the map** (the pictures below were taken just before that was added).
 
 Use it with the mouse, or by voice with VCF or VCFI: say "dungeon map", "next part" or "last part", and "read quest" to hear the words under the map read aloud.
 
-<p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/latest/download/ZenMaps.zip"><img src="buttons/zenmaps-1.0.1.png" width="237" height="50" alt="Download ZenMaps.zip, version 1.0.1"></a></p>
+<p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/download/zenmaps-1.0.2/ZenMaps.zip"><img src="buttons/zenmaps-1.0.2.png" width="237" height="50" alt="Download ZenMaps.zip, version 1.0.2"></a></p>
 
 <p><img src="buttons/zenmaps-on-the-game-screen.png" width="850" alt="The whole game screen in Ragefire Chasm with the ZenMaps window open over the game"></p>
 <p><img src="buttons/zenmaps-ragefire.png" width="850" alt="The ZenMaps window: the map of Ragefire Chasm with part 1 of the route and the words for that part under it"></p>
@@ -49,6 +49,30 @@ Use it with the mouse, or by voice with VCF or VCFI: say "dungeon map", "next pa
 To install it: close the game, unzip ZenMaps.zip, and put the ZenMaps folder in World of Warcraft\_forever_\Interface\AddOns.
 
 It is a fixed map: you match it to what you see around you and follow it at your own pace. The words on the maps are in English. Found an error on a map? Please email vcfireports@<span>gmail.com</span> and say which dungeon, floor and part.
+
+### CREDITS AND THANK YOU
+
+The maps in ZenMaps are our own drawings. We worked out the routes by studying these videos. Thank you to everyone who made them. Please visit their channels: they show and explain far more than a map can.
+
+- **BenjaTheMaker:** [Ragefire Chasm](https://www.youtube.com/watch?v=bEmTSceYWXo), [Ruins of Lordaeron](https://www.youtube.com/watch?v=aAp06vOE2Fw), [Wailing Caverns](https://www.youtube.com/watch?v=0FNYKrabBa0), [Shadowfang Keep](https://www.youtube.com/watch?v=QaS0EVb7mv0), [Blackfathom Deeps](https://www.youtube.com/watch?v=h_8WX-swr_I)
+- **Recoil Mojo:** [Hall of Thanes](https://www.youtube.com/watch?v=jMbGRnF2iH8), [The Deadmines](https://www.youtube.com/watch?v=Pgj_2yKMOfU), [City of Dalaran](https://www.youtube.com/watch?v=lTSzKNAj2UQ), [Blackfathom Deeps](https://www.youtube.com/watch?v=DbL8LF0yrHI), [The Stockade](https://www.youtube.com/watch?v=UAk3zlz2mD0), [Razorfen Kraul](https://www.youtube.com/watch?v=4T_cOzmlXIQ), [Gnomeregan](https://www.youtube.com/watch?v=GplmRwmruYc), [Scarlet Monastery](https://www.youtube.com/watch?v=DZZ2iAjdFaA), [Razorfen Downs](https://www.youtube.com/watch?v=boDVWi9-LWE), [Uldaman](https://www.youtube.com/watch?v=D1ihDeZ-NAM), [Zul'Farrak](https://www.youtube.com/watch?v=I5EwpPfc3TQ), [Maraudon](https://www.youtube.com/watch?v=uUWXvP0BEWs), [Sunken Temple](https://www.youtube.com/watch?v=UigJjJmyyGc), [Alcaz Prison](https://www.youtube.com/watch?v=p8yFLCJIUfM), [Blackrock Depths](https://www.youtube.com/watch?v=TW3PzTMsd18), [Dire Maul East](https://www.youtube.com/watch?v=vKFVn5LQnoQ), [Dire Maul West and North](https://www.youtube.com/watch?v=4dyF3DAxchc), [Stratholme](https://www.youtube.com/watch?v=CKpHkuTJ95g), [Lower Blackrock Spire](https://www.youtube.com/watch?v=BVqATMPJpM0), [Upper Blackrock Spire](https://www.youtube.com/watch?v=Ql2o-SB5aJM), [Scholomance](https://www.youtube.com/watch?v=DqSlrY_a7AU), [Shaper's Terrace](https://www.youtube.com/watch?v=4jpIBZpeb8M)
+- **We Ding Again:** [Hall of Thanes](https://www.youtube.com/watch?v=NWh5Ts7LOT4), [The Deadmines](https://www.youtube.com/watch?v=CZsCNeoiA_k), [Shadowfang Keep](https://www.youtube.com/watch?v=_pSINfC8QyU), [City of Dalaran](https://www.youtube.com/watch?v=x2qVu9E76XI), [Excavation Site](https://www.youtube.com/watch?v=_CcKxHEmHHg), [The Stockade](https://www.youtube.com/watch?v=VpDyl2atpH8), [Razorfen Kraul](https://www.youtube.com/watch?v=U0jsaOVypho), [Gnomeregan](https://www.youtube.com/watch?v=R4pbFXr3afQ), [Scarlet Monastery](https://www.youtube.com/watch?v=2E25EUOtI6s), [Scarlet Monastery](https://www.youtube.com/watch?v=heJsemraX9Y), [Drowned City](https://www.youtube.com/watch?v=bS6XKVQeszY), [Maraudon](https://www.youtube.com/watch?v=SVzYjGI0SUk)
+- **Sadmancer:** [Zul'Farrak](https://www.youtube.com/watch?v=i1wI3a9HuXs), [Alcaz Prison](https://www.youtube.com/watch?v=z297j_P6qTc), [Blackrock Depths](https://www.youtube.com/watch?v=bVeXCXT2cRQ), [Dire Maul East](https://www.youtube.com/watch?v=NO0DUC3oHXw), [Lower Blackrock Spire](https://www.youtube.com/watch?v=6LiLmGNTPEY)
+- **Uncas:** [Excavation Site](https://www.youtube.com/watch?v=2ROpPxxBOEA), [Alcaz Prison](https://www.youtube.com/watch?v=qhQmXP4gBg8), [Blackmaw Hold](https://www.youtube.com/watch?v=JubnKi_VDsk), [Shaper's Terrace](https://www.youtube.com/watch?v=psH-OLIwSqk)
+- **ZugWW:** [Dire Maul West](https://www.youtube.com/watch?v=78owVQkzYOE), [Stratholme](https://www.youtube.com/watch?v=3C3kyGL9EbI), [Upper Blackrock Spire](https://www.youtube.com/watch?v=6ca1IzBEPAU)
+- **Rivetek:** [Blackrock Depths](https://www.youtube.com/watch?v=X1MgBlFFjv0), [Scholomance](https://www.youtube.com/watch?v=400PaAM4jNA)
+- **SubtleFW:** [Drowned City](https://www.youtube.com/watch?v=ydzpRPWsR6s), [Alcaz Prison](https://www.youtube.com/watch?v=c838t6grJNM)
+- **Frenziiii:** [Ruins of Lordaeron](https://www.youtube.com/watch?v=HzzJT8PZQek), [Wailing Caverns](https://www.youtube.com/watch?v=SnEXqwAO6Is)
+- **Gyrotex:** [Ragefire Chasm](https://www.youtube.com/watch?v=V6y9wIQUYuw)
+- **iCocas:** [Razorfen Downs](https://www.youtube.com/watch?v=TSBBPmBl4ac)
+- **voidcurser:** [Uldaman](https://www.youtube.com/watch?v=xzicCqFXP4I)
+- **Cherry:** [Sunken Temple](https://www.youtube.com/watch?v=Et1pchele04)
+- **Skandar:** [Krol'dok Stronghold](https://www.youtube.com/watch?v=VuTKbZmuric)
+- **Bulwark:** [Stratholme](https://www.youtube.com/watch?v=6Qy8lW6rn3g)
+- **Zygor Guides:** [Blackmaw Hold](https://www.youtube.com/watch?v=MFeQwSXuz1M)
+- **Domdps:** [Shaper's Terrace](https://www.youtube.com/watch?v=UeOtOF2bBtQ)
+
+Thank you also to the written guides at method.gg, finalboss.io and warcrafttavern.com, which we used to check the maps.
 
 ## AN IN-GAME GUIDE
 
