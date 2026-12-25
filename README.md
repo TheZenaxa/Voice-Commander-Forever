@@ -35,7 +35,13 @@ Size: VCF and VCFI are each about 200 MB to download and about 345 to 370 MB onc
 
 ## DUNGEON MAPS: ZENMAPS (IN TESTING)
 
-ZenMaps is a separate add-on with maps of 29 dungeons in WoW Forever. The route is drawn as a line with arrows, one part at a time, with the bosses and tips on it. It works on its own, and VCF and VCFI can open it by voice: say "dungeon map", "next part" or "last part".
+ZenMaps puts dungeon maps right on your game screen, so you can check the way without leaving the game to look at a website or a video. It has maps of 29 dungeons in WoW Forever.
+
+It is high contrast, to be easier to see: bright lines and white words on a black background. You can zoom in close or see the whole floor at once, make the letters bigger, pick your own color for the route, and move or resize the window.
+
+The route is a line with arrows. You can follow it one part at a time: each part is sized to fit, with its bosses and tips written under the map.
+
+ZenMaps is a separate add-on and works on its own with the mouse. With VCF or VCFI you can also use it by voice: say "dungeon map", "next part" or "last part".
 
 <p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/latest/download/ZenMaps.zip"><img src="buttons/zenmaps-1.0.1.png" width="237" height="50" alt="Download ZenMaps.zip, version 1.0.1"></a></p>
 
