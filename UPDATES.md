@@ -5,6 +5,42 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.522 / VCFI 0.10.498: dungeon maps by voice (in testing), with the new add-on ZenMaps
+
+Published 2026-12-24 18:46 US Mountain Standard Time
+
+**Dungeon maps, by voice (both) - IN TESTING**
+- They need the new add-on ZenMaps, a separate add-on that also works without VCF or VCFI. It has maps of 29 dungeons in WoW Forever, with the route drawn as a line with arrows. Get ZenMaps.zip below: close the game, unzip it, and put the ZenMaps folder in `World of Warcraft\_forever_\Interface\AddOns`. It is version 1.0.1.
+- Say "dungeon map" to open or close it, and "next part" or "last part" to go along the route one part at a time. "move up", "move down", "move left" and "move right" look around, and "read quest" reads the words under the map aloud. VCFI has the new words in French, German, Spanish, Japanese and both kinds of Chinese.
+- It is a static map. It does not show where you are, because the game does not tell add-ons that inside a dungeon. The words on the maps are in English.
+- Two floors have no route yet: the last floor of Blackmaw Hold and the second floor of Shaper's Terrace.
+- Found an error on a map? Please email vcfireports@gmail.com and say which dungeon, floor and part.
+
+**GO TO menu (both)**
+- "Dungeons" is now "Dungeon Entrances": it is for getting to the entrance (how far and which way), not for inside. "Dungeon Maps" comes right after it when ZenMaps is on.
+- The FAQ said GO TO might lead and learn inside dungeons. It does not, and the FAQ now says so.
+
+**Hidden keys (both)**
+- All your characters now use the same small set of hidden keys for their own spells and items, which leaves more keys free for new words. The words all your characters share keep their keys.
+- A hidden key is given back when its spell or item is used up, gone, or already on an action bar with a key of its own. An item with KEEP THIS even if empty ticked keeps its words and its key.
+- SCAN AND REPAIR finds hidden keys that nothing uses and gives them back.
+- The MIC IS box says how many hidden keys are free.
+
+**The map that comes with VCF and VCFI (both)** has the newest walks, up to 24 December.
+
+**Helper add-ons:** VCF 360, VCFI 269. After updating, start VCF or VCFI, log in, and reload twice. If you just added ZenMaps, start the game again first.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `6CED7FB83C10E3124A25955B4C1F31F83002876EDB276B6C2EEA4622D0755EB2`
+- VCFI.SETUP.exe: `D2F00A8534F0DABDAC95597E95B513A1AF2F55C46E1BA8D42A8508681F518221`
+- ZenMaps.zip: `DC2DC4E7747E53A137822B1B1409A6F659F5F429279F300144C4A45D91506B22`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.518 / VCFI 0.10.495: MapWise's empty page in controller mode is closed
 
 Published 2026-12-23 13:04 US Mountain Standard Time

@@ -326,18 +326,20 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - GO TO leading out through a city gate and on, such as to the zeppelin masters outside Orgrimmar, in one go (VCF 0.10.514, VCFI 0.10.491; working in the game with VCF)
 - The voice reload sent by its own key right after an update, with a message when it did not go through (VCF 0.10.514, VCFI 0.10.491; working in the game with VCF)
 - MapWise's empty Route planner page in controller mode is closed, and MapWise is asked again (VCF 0.10.518, VCFI 0.10.495)
+- ZenMaps, a new add-on: maps of 29 dungeons with the route, opened by voice or from the GO TO menu; in testing (ZenMaps 1.0.1, VCF 0.10.522, VCFI 0.10.498; opened in the game with VCF in Ragefire Chasm)
+- All characters share one small set of hidden keys for their own spells and items, and keys that nothing uses are given back (VCF 0.10.522, VCFI 0.10.498)
 
 ## Still to come
 
 Built, waiting for the author to try them in the game (VCF):
 
+- The dungeon maps walked and checked, dungeon by dungeon (ZenMaps 1.0.1)
 - LEARNING MY QUIET VOICE for LATE NIGHT MODE, and voice off at night when the second listener clearly heard it (VCF 0.10.487)
 - The GO TO start cue (VCF 0.10.483, VCFI 0.10.469)
 - SHARE MY MAP (VCF 0.10.474)
 - Show It All with the map that comes with VCF (VCF 0.10.475, VCFI 0.10.462)
 - Automatic reloads ("Do the reloads for me")
 - GO TO with Questie and the shared pool of places
-- GO TO in dungeons (VCF 0.10.458, VCFI 0.10.452)
 - TINGS WITH MAPWISE: the GO TO tings following the MapWise route (VCF 0.10.461, VCFI 0.10.455)
 - The guild bank by voice
 - THE GLOW, the ring at the next corner, at MapWise's distances (VCF 0.10.466, VCFI 0.10.456)

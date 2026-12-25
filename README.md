@@ -22,9 +22,9 @@ Size: VCF and VCFI are each about 200 MB to download and about 345 to 370 MB onc
 <p><a href="HELLO.md"><img src="buttons/hello-pink.png" width="442" height="50" alt="HELLO! A welcome from TheZenaxa"></a></p>
 <p><a href="OPEN-LETTER-TO-BLIZZARD.md"><img src="buttons/open-letter-teal.png" width="369" height="50" alt="AN OPEN LETTER TO BLIZZARD: how VCF works, in the open"></a></p>
 <p><a href="https://thezenaxa.github.io/Voice-Commander-Forever/guide/"><img src="buttons/guide-white.png" width="530" height="50" alt="THE GUIDE: how to use VCF, with pictures"></a></p>
-<p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/latest/download/VCF.NET.SETUP.exe"><img src="buttons/vcf-net-setup-0.10.518.png" width="344" height="50" alt="Download VCF NET SETUP.exe, version 0.10.518"></a></p>
+<p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/latest/download/VCF.NET.SETUP.exe"><img src="buttons/vcf-net-setup-0.10.522.png" width="344" height="50" alt="Download VCF NET SETUP.exe, version 0.10.522"></a></p>
 <p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/latest/download/READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt"><img src="buttons/readme-vcf-net-orange.png" width="504" height="50" alt="Download READ ME FIRST - HOW TO INSTALL VCF NET"></a></p>
-<p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/latest/download/VCFI.SETUP.exe"><img src="buttons/vcfi-setup-0.10.495.png" width="303" height="50" alt="Download VCFI SETUP.exe, version 0.10.495"></a></p>
+<p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/latest/download/VCFI.SETUP.exe"><img src="buttons/vcfi-setup-0.10.498.png" width="303" height="50" alt="Download VCFI SETUP.exe, version 0.10.498"></a></p>
 <p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/latest/download/READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt"><img src="buttons/readme-vcfi.png" width="463" height="50" alt="Download READ ME FIRST - HOW TO INSTALL VCFI"></a></p>
 <p><a href="UPDATES.md"><img src="buttons/updates-green.png" width="315" height="50" alt="UPDATES, newest first: what changed in each release, with dates"></a></p>
 <p><a href="MILESTONES.md"><img src="buttons/milestones-aqua.png" width="178" height="50" alt="MILESTONES: what is done and what is still to come"></a></p>
@@ -32,6 +32,18 @@ Size: VCF and VCFI are each about 200 MB to download and about 345 to 370 MB onc
 <p><a href="THANKS.md"><img src="buttons/thanks-kitty.png" width="242" height="50" alt="THANKS: the people who help test VCF and VCFI"></a></p>
 
 - German testing and feedback: [mycrocast](https://www.mycrocast.com/), since 15 December 2026
+
+## DUNGEON MAPS: ZENMAPS (IN TESTING)
+
+ZenMaps is a separate add-on with maps of 29 dungeons in WoW Forever. The route is drawn as a line with arrows, one part at a time, with the bosses and tips on it. It works on its own, and VCF and VCFI can open it by voice: say "dungeon map", "next part" or "last part".
+
+<p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/latest/download/ZenMaps.zip"><img src="buttons/zenmaps-1.0.1.png" width="237" height="50" alt="Download ZenMaps.zip, version 1.0.1"></a></p>
+
+<p><img src="buttons/zenmaps-ragefire.png" width="850" alt="The ZenMaps window in the game: the map of Ragefire Chasm with part 1 of the route, from the start to the first boss, and the words for that part under it"></p>
+
+To install it: close the game, unzip ZenMaps.zip, and put the ZenMaps folder in World of Warcraft\_forever_\Interface\AddOns.
+
+It is a static map: it does not show where you are, because the game does not tell add-ons that inside a dungeon. The words on the maps are in English. Found an error on a map? Please email vcfireports@<span>gmail.com</span> and say which dungeon, floor and part.
 
 ## AN IN-GAME GUIDE
 

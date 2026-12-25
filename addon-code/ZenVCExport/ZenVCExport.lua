@@ -49,7 +49,9 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- v55 (2026-11-05, ALPHA TESTING) cast profession abilities (Fishing, Cooking, Basic Campfire, First Aid, Smelting, crafting windows) are found by spell number
 -- and offered by /zenvc bars like spells; READ ONLY db.professionSpells, db.professions, db.skillLines (to learn how camp abilities are offered).
 -- v56 (2026-11-05) READ ONLY db.bagItems: every usable or wearable item the character carries (bags + equipped), for RENAME AN ITEM in VCF.
-local VERSION = "358"
+-- v359 (user, 2026-12-24): the ZENMAPS add-on (dungeon maps) by voice: dungeon map, next part, last part; DUNGEON MAPS in the GO TO menu. See QG.zm.
+-- v360 (user, 2026-12-24): the GO TO menu says Dungeon Entrances, then Dungeon Maps.
+local VERSION = "360"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -2674,6 +2676,7 @@ local function backStep()
             rec.acted = "CloseGossip()"
         end
     end)
+    if rec.acted == "nothing" and QG.zm("IsOpen") then QG.zm("Close"); rec.acted = "dungeon map closed" end   -- v359
     ZenVCExportDB._back = rec
 end
 
@@ -2682,6 +2685,37 @@ local mark = { kind = nil, i = 0 }
 ZenVCMsg.tr = function(t) return QG.tr and QG.tr(t) or t end   -- v172 the message box speaks the player's language
 local function isUp(n) local fr = _G[n]; return fr and fr.IsVisible and fr:IsVisible() end
 local function say1(t) if DEFAULT_CHAT_FRAME then ZenVCChat("|cff2ee6d6VCF:|r " .. QG.say(QG.tr(t))) end end
+-- v359 ZENMAPS (user, 2026-12-24: "let's make a separate addon. if both installed and enabled, can vcf still call it open with voice?"; "or by the GOTO menu"):
+-- a separate add-on that shows a map of a dungeon with the route. Only its table ZenMapsAPI is ever called, and only when it is there. Nothing is done in the game.
+function QG.zm(what, ...)
+    local A = _G.ZenMapsAPI
+    local f = type(A) == "table" and A[what]
+    if type(f) ~= "function" then return nil end
+    local ok, a, b = pcall(f, ...)
+    if ok then return a, b end
+end
+function QG.zmTold()   -- after the map opened or changed: its title in the messages, and the words that work on the map's bottom line
+    QG.zm("Hint", QG.say(QG.tr("Say {Dungeon Map:dungeon map} to close it, {Next Part:next part} or {Last Part:last part}. {Move Up:move up}, {Move Down:move down}, {Move Left:move left} and {Move Right:move right} look around, {Read Quest:read quest} reads this aloud")))
+    local t = QG.zm("Text")
+    if type(t) == "string" and t ~= "" then say1(t) end
+end
+function QG.zmCan()   -- is the add-on there? If not, say so
+    if type(_G.ZenMapsAPI) == "table" then return true end
+    say1("the dungeon maps are in the add-on ZenMaps. It is not installed, or not ticked in the game's AddOns list")
+    return false
+end
+function QG.zmToggle()
+    if not QG.zmCan() then return end
+    if QG.zm("Toggle") then QG.zmTold() else say1("dungeon map closed") end
+end
+function QG.zmStep(by) if QG.zmCan() then QG.zm(by > 0 and "Next" or "Prev"); QG.zmTold() end end
+function QG.zmRead()   -- read quest, with nothing else to read: the words under the map
+    if not QG.zm("IsOpen") then return false end
+    local t, x = QG.zm("Text")
+    if type(t) ~= "string" or t == "" then return false end
+    QG.zmSpeak(t .. ". " .. (type(x) == "string" and x or ""))
+    return true
+end
 -- v164 (2026-11-17, user: "can i get a box that just displays how much coin I have?", "can it be made and able to be moved?"): the COIN BOX. Read only.
 do
     local function db() ZenVCExportDB._coinBox = ZenVCExportDB._coinBox or {}; return ZenVCExportDB._coinBox end
@@ -3867,6 +3901,7 @@ function RQ.toggle()
     title = rqClean(title); body = rqClean(body)
     local text = (title ~= "" and (title .. ". ") or "") .. body
     if body == "" and RQ.readOutlineTip() then return end   -- v192 nothing else open: the outline's tooltip
+    if body == "" and QG.zmRead() then return end   -- v359 the open dungeon map's words
     if body == "" then
         -- v183 which windows were open, so a panel this does not read yet can be found (read only; forbidden windows are never touched)
         pcall(function()
@@ -3894,6 +3929,7 @@ function RQ.speak(text)
         if C_Timer and C_Timer.After then C_Timer.After(0.3, go) else go() end
     else go() end
 end
+QG.zmSpeak = RQ.speak   -- v359
 ZenVCMsg.speak = RQ.speak
 -- v186 a quest progress line: read after whatever is being read now, never cutting it off
 function RQ.queue(text)
@@ -10767,8 +10803,9 @@ do
             { name = "SAVE THIS LOCATION", act = "markname", city = c, hint = "Say {Select:select}, then spell a name for where you stand on the letter pad or say {Dictation:dictation}. The zone and the map coordinates are saved with it" },   -- v327 (user, 2026-12-14: "I did not see a MARK MY SPOT in GO TO menu")
             { name = "FIND PERSON", act = "open", fn = GT.findPerson, hint = "Say {Select:select} for everyone go to has learned, in any zone: by name, by title or by zone" },
             { name = "ENEMIES", act = "open", fn = GT.enemies, hint = "Say {Select:select} for everyone you can attack: the zone you are in, by zone, by type or by name" },
-            { name = "Dungeons", act = "dungeons", hint = "Say {Select:select} for the dungeons and where their entrances are" },
+            { name = "Dungeon Entrances", act = "dungeons", hint = "Say {Select:select} for the dungeons and where their entrances are" },
         }
+        if type(_G.ZenMapsAPI) == "table" then out[#out + 1] = { name = "Dungeon Maps", act = "zmaps", hint = "Say {Select:select} for a map of each dungeon with the route through it" } end   -- v359
         if GT.target or GT.goal then out[#out + 1] = { name = "Turn off the path to " .. (GT.goal and GT.goal.name or GT.target.name), act = "stop", hint = "Say {Select:select} to turn the path off. Say {Marker Small:marker small}, {Marker Average:marker average} or {Marker Large:marker large} to change the size of the VCF MARKER" }
         elseif GT.hc then out[#out + 1] = { name = "Turn off hot and cold for " .. GT.hc.name, act = "stop", hint = "Say {Select:select} to stop the cowbell" } end
         -- v316 (user, 2026-12-10: "an option to PLOT it from the menu too? that we have, not mapwise, but ours"): the game's own map pin on the place chosen
@@ -10894,7 +10931,7 @@ do
         build(GT.first(c))
         mark.kind, mark.i = "goto", 2   -- v249 starts on World; Cancel is one move up
         lightUp(GT.lines)
-        say1("go to: World, I AM HERE, FIND PERSON, ENEMIES, Dungeons or Search" .. ((GT.target or GT.goal) and ", and Turn off the path at the end" or "") .. ". Cancel is at the top. {Move Down:move down} and say {Select:select}")
+        say1("go to: World, I AM HERE, FIND PERSON, ENEMIES, " .. (type(_G.ZenMapsAPI) == "table" and "Dungeons, DUNGEON MAPS or Search" or "Dungeons or Search") .. ((GT.target or GT.goal) and ", and Turn off the path at the end" or "") .. ". Cancel is at the top. {Move Down:move down} and say {Select:select}")
     end
     function GT.otherWindow()
         for _, n in ipairs({ "QuestFrame", "GossipFrame", "QuestFrameGreetingPanel", "MerchantFrame", "MailFrame", "ClassTrainerFrame", "TrainerFrame", "TaxiFrame", "AuctionFrame", "AuctionHouseFrame", "BankFrame", "StaticPopup1", "LootFrame" }) do
@@ -11119,6 +11156,12 @@ do
             say1(e.said .. (e.avoid and ", all on land" or "") .. ". It turns off when you get there"); GT.markTip() return
         end
         if e.act == "dungeons" then GT.page = 1; build(GT.dungeonList()); mark.i = GT.backMark(1); lightUp(GT.lines) return end
+        if e.act == "zmaps" then   -- v359 ZENMAPS: every dungeon map
+            local rows = { { name = "Back", act = "first", hint = "Say {Select:select} to go back" } }
+            for _, n in ipairs(QG.zm("List") or {}) do rows[#rows + 1] = { name = n, act = "zmap", hint = "Say {Select:select} to open this map" } end
+            GT.page = 1; build(rows); mark.i = GT.backMark(math.min(2, #rows)); lightUp(GT.lines) return
+        end
+        if e.act == "zmap" then GT.close(); if QG.zm("Open", e.name) then QG.zmTold() else say1("ZenMaps has no map called " .. e.name) end return end   -- v359
         if e.act == "dungeon" then
             local d = e.d
             GT.setGoal({ id = d.id, name = "the entrance of " .. d.name, city = GT.nameOf(d.id), x = d.x, y = d.y, sub = d.sub, noPath = true, said = 0 }) return
@@ -12931,6 +12974,7 @@ local function moveStep(dir)
             rec.acted = "talk line " .. mark.i
         end
     end)
+    if rec.acted == "nothing" and QG.zm("IsOpen") then QG.zm("Move", dir); rec.acted = "dungeon map " .. dir end   -- v359 nothing outlined to move: the open dungeon map moves
     ZenVCExportDB._move = rec
 end
 
@@ -13062,6 +13106,7 @@ end)
 -- v48 "switch side": vendor items <-> your bags (bags are opened when they are closed)
 local function switchSideStep()
     if EM.on then EM.pick(1) return end   -- v120 edit layout: next piece
+    if QG.zm("IsOpen") and not mark.kind then QG.zmStep(1) return end   -- v359 "next piece" is one sound from "next part": with a dungeon map open and nothing outlined it is the next part
     if (mark.kind == "qlog" or mark.kind == "qmap") and QG.mapOpen() then QG.flip() return end   -- v124 the map: quest log side <-> map side
     if (mark.kind == "tal" or mark.kind == "taltab") and QG.talOpen() then   -- v179 the talents <-> their tabs
         local toTabs = mark.kind ~= "taltab"
@@ -13903,6 +13948,9 @@ local function ensureButton(b)
         ["/click zenvcmsgtextbig"] = function() ZenVCMsg.text(1) end,   -- v185
         ["/click zenvcmsgtextsmall"] = function() ZenVCMsg.text(-1) end,   -- v185
         -- v210 (2026-11-25, user: "and minimap zoom?"): one zoom step on the minimap, the same as its own + and - buttons
+        ["/click zenvcdungeonmap"] = function() QG.zmToggle() end,   -- v359 ZENMAPS
+        ["/click zenvcmapnext"] = function() if EM.on then EM.pick(1) else QG.zmStep(1) end end,   -- v359 in Edit Layout "next part" is "next piece"
+        ["/click zenvcmaplast"] = function() QG.zmStep(-1) end,   -- v359
         ["/click zenvcgoto"] = function() pcall(ZenVCGoto.openList) end,   -- v238 GO TO
         ["/click zenvcminimapzoom"] = function() pcall(function() local z, n = Minimap:GetZoom(), Minimap:GetZoomLevels(); Minimap:SetZoom(z > 0 and 0 or n - 1); if Minimap_UpdateZoomButtons then pcall(Minimap_UpdateZoomButtons) end end) end,   -- v217 one key: zoomed in at all = all the way out, else all the way in
         ["/click zenvcprogress"] = function() ZenVCExportDB._progressRead = (not ZenVCExportDB._progressRead) or nil; ZenVCMsg.progressSync(); say1(ZenVCExportDB._progressRead and "quest progress will be read aloud. Say {Progress Read:progress read} again to stop." or "quest progress will not be read aloud.") end,   -- v186 one word switches it
