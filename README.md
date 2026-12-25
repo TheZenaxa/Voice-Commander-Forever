@@ -35,7 +35,7 @@ Size: VCF and VCFI are each about 200 MB to download and about 345 to 370 MB onc
 
 ## DUNGEON MAPS: ZENMAPS (IN TESTING)
 
-ZenMaps puts dungeon maps right on your game screen, so you can check the way without leaving the game to look at a website or a video. It has maps of 29 dungeons in WoW Forever.
+ZenMaps puts dungeon maps right on your game screen, so you can check the way while you stay in the game. It has maps of 29 dungeons in WoW Forever.
 
 It is high contrast, to be easier to see: bright lines and white words on a black background. You can zoom in close or see the whole floor at once, make the letters bigger, pick your own color for the route, and move or resize the window.
 
@@ -43,11 +43,11 @@ The route is a line with arrows. You can follow it one part at a time: each part
 
 Also made with low vision in mind:
 
-- NEXT PART zooms and centers the map for you, so you do not have to drag it around.
-- Icons differ by shape, not only by color: a numbered skull is a boss, a triangle is enemies, stairs lead to another floor.
-- The buttons are words, not tiny pictures.
-- Nothing flashes or moves by itself.
-- Names and enemies can be switched off for a less crowded map.
+- NEXT PART zooms and centers the map for you.
+- Each kind of icon has its own shape: a numbered skull is a boss, a triangle is enemies, stairs lead to another floor.
+- The buttons are written in words.
+- The map stays still and steady.
+- Names and enemies switch on and off, to keep the map as simple as you like.
 - With VCF or VCFI, say "read quest" and the words under the map are read aloud.
 
 ZenMaps is a separate add-on and works on its own with the mouse. With VCF or VCFI you can also use it by voice: say "dungeon map", "next part" or "last part".
@@ -59,7 +59,7 @@ ZenMaps is a separate add-on and works on its own with the mouse. With VCF or VC
 
 To install it: close the game, unzip ZenMaps.zip, and put the ZenMaps folder in World of Warcraft\_forever_\Interface\AddOns.
 
-It is a static map: it does not show where you are, because the game does not tell add-ons that inside a dungeon. The words on the maps are in English. Found an error on a map? Please email vcfireports@<span>gmail.com</span> and say which dungeon, floor and part.
+It is a fixed map: you match it to what you see around you and follow it at your own pace. The words on the maps are in English. Found an error on a map? Please email vcfireports@<span>gmail.com</span> and say which dungeon, floor and part.
 
 ## AN IN-GAME GUIDE
 
