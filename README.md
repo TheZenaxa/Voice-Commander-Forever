@@ -35,22 +35,11 @@ Size: VCF and VCFI are each about 200 MB to download and about 345 to 370 MB onc
 
 ## DUNGEON MAPS: ZENMAPS (IN TESTING)
 
-ZenMaps puts dungeon maps right on your game screen, so you can check the way while you stay in the game. It has maps of 29 dungeons in WoW Forever.
+ZenMaps puts high contrast maps of 29 WoW Forever dungeons right on your game screen, so you can check the way while you stay in the game. Zoom in close or see the whole floor at once, make the letters bigger, and pick your own color for the route.
 
-It is high contrast, to be easier to see: bright lines and white words on a black background. You can zoom in close or see the whole floor at once, make the letters bigger, pick your own color for the route, and move or resize the window.
+The route is a bright line with arrows, and NEXT PART takes you along it one piece at a time, zooming and centering the map for you, with the bosses and tips for that piece written underneath. Each kind of icon has its own shape, the buttons are written in words, and the map stays still and steady while you look.
 
-The route is a line with arrows. You can follow it one part at a time: each part is sized to fit, with its bosses and tips written under the map.
-
-Also made with low vision in mind:
-
-- NEXT PART zooms and centers the map for you.
-- Each kind of icon has its own shape: a numbered skull is a boss, a triangle is enemies, stairs lead to another floor.
-- The buttons are written in words.
-- The map stays still and steady.
-- Names and enemies switch on and off, to keep the map as simple as you like.
-- With VCF or VCFI, say "read quest" and the words under the map are read aloud.
-
-ZenMaps is a separate add-on and works on its own with the mouse. With VCF or VCFI you can also use it by voice: say "dungeon map", "next part" or "last part".
+Use it with the mouse, or by voice with VCF or VCFI: say "dungeon map", "next part" or "last part", and "read quest" to hear the words under the map read aloud.
 
 <p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/latest/download/ZenMaps.zip"><img src="buttons/zenmaps-1.0.1.png" width="237" height="50" alt="Download ZenMaps.zip, version 1.0.1"></a></p>
 
