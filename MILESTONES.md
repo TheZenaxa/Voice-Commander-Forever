@@ -328,6 +328,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 - MapWise's empty Route planner page in controller mode is closed, and MapWise is asked again (VCF 0.10.518, VCFI 0.10.495)
 - ZenMaps, a new add-on: maps of 29 dungeons with the route, opened by voice or from the GO TO menu; in testing (ZenMaps 1.0.1, VCF 0.10.522, VCFI 0.10.498; opened in the game with VCF in Ragefire Chasm)
 - ZenMaps: what the icons and lines mean, written under the map (ZenMaps 1.0.2)
+- ZenMaps: a clearer look, red for anything you fight, circles for the rest, thinner lines, the way out in lime (ZenMaps 1.0.4)
 - All characters share one small set of hidden keys for their own spells and items, and keys that nothing uses are given back (VCF 0.10.522, VCFI 0.10.498)
 
 ## Still to come

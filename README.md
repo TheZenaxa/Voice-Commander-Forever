@@ -37,11 +37,11 @@ Size: VCF and VCFI are each about 200 MB to download and about 345 to 370 MB onc
 
 ZenMaps puts high contrast maps of 29 WoW Forever dungeons right on your game screen, so you can check the way while you stay in the game. Zoom in close or see the whole floor at once, make the letters bigger, and pick your own color for the route.
 
-The route is a bright line with arrows, and NEXT PART takes you along it one piece at a time, zooming and centering the map for you, with the bosses and tips for that piece written underneath. Each kind of icon has its own shape, and the buttons are written in words. **New in 1.0.2: what every icon and line means is written right under the map** (the pictures below were taken just before that was added).
+The route is a thin, bright line with arrows, and NEXT PART takes you along it one piece at a time, zooming and centering the map for you, with the bosses and tips for that piece written underneath. Red with corners is anything you fight, and circles are everything else. What every icon and line means is written right under the map. **New in 1.0.4: a clearer look, with thinner lines and names in the color of their icon.** The pictures below show the look before it.
 
 Use it with the mouse, or by voice with VCF or VCFI: say "dungeon map", "next part" or "last part", and "read quest" to hear the words under the map read aloud.
 
-<p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/download/zenmaps-1.0.2/ZenMaps.zip"><img src="buttons/zenmaps-1.0.2.png" width="237" height="50" alt="Download ZenMaps.zip, version 1.0.2"></a></p>
+<p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/download/zenmaps-1.0.4/ZenMaps.zip"><img src="buttons/zenmaps-1.0.4.png" width="237" height="50" alt="Download ZenMaps.zip, version 1.0.4"></a></p>
 
 <p><img src="buttons/zenmaps-on-the-game-screen.png" width="850" alt="The whole game screen in Ragefire Chasm with the ZenMaps window open over the game"></p>
 <p><img src="buttons/zenmaps-ragefire.png" width="850" alt="The ZenMaps window: the map of Ragefire Chasm with part 1 of the route and the words for that part under it"></p>

@@ -5,6 +5,30 @@ Download the newest setup from the front page.
 
 ---
 
+## ZenMaps 1.0.4: a clearer map (in testing)
+
+Published 2026-12-24 22:22 US Mountain Standard Time
+
+ZenMaps 1.0.4, the dungeon maps add-on for WoW Forever. In testing. It works with VCF, with VCFI, and on its own.
+
+**A clearer map**
+- Red with corners is anything you fight. A square with a skull and a number is a boss. A square with an outline skull and a letter is an optional boss. A triangle is non boss enemies.
+- Circles are everything else: the way in or out, stairs, tips, quests and jumps.
+- The icons are borders now, so the map shows through better. The tips are small and filled.
+- The route, the way out and the cave walls are thinner lines.
+- The way out is a dashed lime line, on the maps where it is drawn.
+- "?" is a quest to pick up. "Q" is something to find or do for a quest.
+- Every name on the map, and every word in the icon meanings, has the color of its icon.
+
+To update: close the game, unzip ZenMaps.zip, and put the ZenMaps folder in `World of Warcraft\_forever_\Interface\AddOns` over the old one. Then start the game.
+
+Found an error on a map? Please email vcfireports@gmail.com and say which dungeon, floor and part.
+
+**File fingerprint (SHA256)**
+- ZenMaps.zip: `E7B501022CA66F2960290889A943AF2AE3F07CCEC06B7A84DAACEC49FCC82E06`
+
+---
+
 ## ZenMaps 1.0.2: what the icons mean, right under the map (in testing)
 
 Published 2026-12-24 19:07 US Mountain Standard Time
