@@ -5,6 +5,30 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.526 / VCFI 0.10.502: what a trainer's spell needs, in the tooltip area
+
+Published 2026-12-26 21:34 US Mountain Standard Time
+
+**What a trainer's spell needs, in the tooltip area (both)**
+- At a class or profession trainer, the tooltip area now lists the level a spell needs, any other spell or skill it needs, and its price.
+- It shows when you move through the trainer's list by voice, and when you point at a spell with the mouse or the controller.
+- What you do not have yet is in red.
+- With tooltips read aloud turned on, these lines are read to you too.
+
+**The map that comes with VCF and VCFI (both)** has the newest walks, up to 26 December.
+
+**Helper add-ons:** VCF 364, VCFI 273. After updating, start VCF or VCFI, log in, and reload twice.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `DA9EFA0542889B00560F6035CA0316836F019FF268F09F807D14938A3C17683D`
+- VCFI.SETUP.exe: `3144DF83789B229D8F38BEC2B6301337D1AB5BD07DE0D127716A0BDE4F541951`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.525 / VCFI 0.10.501: Dungeon Loot in GO TO, and dungeon entrances that ask first
 
 Published 2026-12-25 00:58 US Mountain Standard Time

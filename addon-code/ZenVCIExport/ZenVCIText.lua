@@ -3,6 +3,7 @@
 -- A line not in this table shows in English. Copyright (c) TheZenaxa, all rights reserved.
 ZENVCI_TEXT = {
   ["fr"] = {
+    ["Requires {0}"] = "Requis : {0}",
     ["Hooks into MapWise"] = "Se branche sur MapWise",
     ["Say {Select:select} for what the bosses of each dungeon drop. Hooks into MapWise"] = "Dites {Select:select} pour ce que laissent les boss de chaque donjon. Se branche sur MapWise",
     ["Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak the name of an item, a boss, a vendor or a dungeon"] = "Dites {Select:select} pour ouvrir le pavé de lettres, ou dites ensuite {Dictation:dictation} et prononcez le nom d'un objet, d'un boss, d'un marchand ou d'un donjon",
@@ -666,6 +667,7 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "aucun chemin parcouru n'est encore connu : c'est une ligne droite, et elle peut traverser des endroits dangereux",
   },
   ["de"] = {
+    ["Requires {0}"] = "Benötigt {0}",
     ["Hooks into MapWise"] = "Klinkt sich in MapWise ein",
     ["Say {Select:select} for what the bosses of each dungeon drop. Hooks into MapWise"] = "Sag {Select:select} für das, was die Bosse jedes Dungeons fallen lassen. Klinkt sich in MapWise ein",
     ["Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak the name of an item, a boss, a vendor or a dungeon"] = "Sag {Select:select}, um das Buchstabenfeld zu öffnen, oder sag danach {Dictation:dictation} und sprich den Namen eines Gegenstands, eines Bosses, eines Händlers oder eines Dungeons",
@@ -1329,6 +1331,7 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "noch kein gelaufener Weg bekannt: das ist eine gerade Linie, und sie kann durch gefährliches Gebiet führen",
   },
   ["es"] = {
+    ["Requires {0}"] = "Requiere {0}",
     ["Hooks into MapWise"] = "Se conecta a MapWise",
     ["Say {Select:select} for what the bosses of each dungeon drop. Hooks into MapWise"] = "Di {Select:select} para lo que sueltan los jefes de cada mazmorra. Se conecta a MapWise",
     ["Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak the name of an item, a boss, a vendor or a dungeon"] = "Di {Select:select} para abrir el teclado de letras, o di después {Dictation:dictation} y pronuncia el nombre de un objeto, un jefe, un vendedor o una mazmorra",
@@ -1992,6 +1995,7 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "aún no se conoce ningún camino recorrido: es una línea recta, y puede cruzar terreno peligroso",
   },
   ["zh-CN"] = {
+    ["Requires {0}"] = "需要 {0}",
     ["Hooks into MapWise"] = "接入 MapWise",
     ["Say {Select:select} for what the bosses of each dungeon drop. Hooks into MapWise"] = "说 {Select:select} 查看每个地下城的首领掉落什么。接入 MapWise",
     ["Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak the name of an item, a boss, a vendor or a dungeon"] = "说 {Select:select} 打开字母键盘，或者接着说 {Dictation:dictation}，再说出物品、首领、商人或地下城的名字",
@@ -3233,6 +3237,7 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "まだ歩いた道がわかりません。これは直線で、危険な場所を通ることがあります",
   },
   ["zh-TW"] = {
+    ["Requires {0}"] = "需要 {0}",
     ["Hooks into MapWise"] = "接入 MapWise",
     ["Say {Select:select} for what the bosses of each dungeon drop. Hooks into MapWise"] = "說 {Select:select} 檢視每個地下城的首領掉落什麼。接入 MapWise",
     ["Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak the name of an item, a boss, a vendor or a dungeon"] = "說 {Select:select} 開啟字母鍵盤，或者接著說 {Dictation:dictation}，再說出物品、首領、商人或地下城的名字",

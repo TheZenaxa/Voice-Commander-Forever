@@ -337,6 +337,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 
 Built, waiting for the author to try them in the game (VCF):
 
+- What a trainer's spell needs (level, other spell or skill, price) in the tooltip area (VCF 0.10.526, VCFI 0.10.502)
 - Dungeon Loot: Search and the vendors (VCF 0.10.525, VCFI 0.10.501)
 - Being led to a dungeon entrance after Yes (VCF 0.10.525, VCFI 0.10.501)
 - The dungeon maps walked and checked, dungeon by dungeon (ZenMaps 1.0.1)

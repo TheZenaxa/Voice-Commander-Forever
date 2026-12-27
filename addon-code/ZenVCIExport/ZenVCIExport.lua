@@ -56,7 +56,9 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- on a boss are in his list, noted as a quest thing; a dungeon's vendors are listed and marked as a vendor. Search in Dungeon Loot ("ALLOW FOR A SEARCH TOO!").
 -- v272 (user, 2026-12-25): Dungeon Loot's items have their own tooltip branch (the Auction House's stopped at a price list it cannot see: the quest and vendor lines and what you
 -- wear were missing); select does nothing on an item ("read tooltip is already an option"); the lines say "Hooks into MapWise", the user's own words, and no more.
-local VERSION = "272"
+-- v273 (user, 2026-12-26: "I am expecting our tooltip to ALSO list that it requires Level 4 ... other spells require other things", the price too): a trainer's spell shows
+-- its level, the other spell or skill it needs, and its price in our tooltip box, with move and when you point at it. See QG.trainerNeeds.
+local VERSION = "273"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -3246,6 +3248,63 @@ function QG.trainerLines()
 end
 end
 
+-- v364 what the game says a trainer's spell needs: add(text, red) for each, then the price. Red = you do not have it yet.
+function QG.trainerNeeds(i, add)
+    pcall(function()
+        local lv = GetTrainerServiceLevelReq and tonumber(GetTrainerServiceLevelReq(i))
+        if lv and lv > 0 then add("Requires level " .. lv, lv > ((UnitLevel and UnitLevel("player")) or 0)) end
+    end)
+    pcall(function()
+        local sk, rk, has = GetTrainerServiceSkillReq(i)
+        if type(sk) == "string" and sk ~= "" then add("Requires " .. sk .. ((tonumber(rk) or 0) > 0 and (" " .. rk) or ""), not has) end
+    end)
+    pcall(function()
+        for j = 1, (GetTrainerServiceNumAbilityReq(i) or 0) do
+            local ab, ok = GetTrainerServiceAbilityReq(i, j)
+            if type(ab) == "string" and ab ~= "" then add("Requires " .. ab, not ok) end
+        end
+    end)
+    pcall(function()
+        local cost = tonumber((GetTrainerServiceCost(i)))
+        if cost and cost > 0 then add("Cost: " .. QG.coinWords(cost), false) end
+    end)
+end
+-- which trainer line the game's own tooltip is about (read only), or nil: its owner is a line of the trainer's window and the names match
+function QG.trainerTipIndex()
+    local out
+    pcall(function()
+        local gt = _G.GameTooltip
+        if not (gt and gt:IsShown() and QG.trainerOpen()) then return end
+        local o = gt:GetOwner()
+        local root = (isUp("ClassTrainerFrame") and _G.ClassTrainerFrame) or _G.TrainerFrame
+        local f, inside = o, false
+        for _ = 1, 12 do if not f then break end; if f == root then inside = true break end; f = f.GetParent and f:GetParent() end
+        if not inside then return end
+        local l1 = _G.GameTooltipTextLeft1; local title = l1 and l1:GetText()
+        if type(title) ~= "string" then return end
+        title = QG.plain(title)
+        local function fits(i)
+            i = tonumber(i); if not i or i < 1 then return false end
+            local name, _, cat = GetTrainerServiceInfo(i)
+            return type(name) == "string" and name ~= "" and cat ~= "header" and title:sub(1, #name) == name
+        end
+        local ids = {}
+        pcall(function() local d = o.GetElementData and o:GetElementData(); ids[#ids + 1] = type(d) == "table" and d.skillIndex or nil end)
+        pcall(function() ids[#ids + 1] = o.skillIndex end)
+        pcall(function() ids[#ids + 1] = o:GetID() end)
+        for _, i in ipairs(ids) do if fits(i) then out = tonumber(i) return end end
+        local hit, many
+        for i = 1, (GetNumTrainerServices() or 0) do if fits(i) then if hit then many = true else hit = i end end end
+        if hit and not many then out = hit end   -- two ranks of one name and no number on the line: nothing is guessed
+    end)
+    return out
+end
+function QG.trainerTipWords()   -- the same lines for the tooltip read aloud
+    local i = QG.trainerTipIndex(); if not i then return "" end
+    local w = ""
+    QG.trainerNeeds(i, function(t) w = w .. ". " .. QG.tr(t) end)
+    return w
+end
 local function merchantOpen() return isUp("MerchantFrame") and (not MerchantFrame.selectedTab or MerchantFrame.selectedTab == 1) end
 local function merchantSlots()
     local list = {}
@@ -4079,7 +4138,7 @@ function RQ.tipText()
         local okU, _, unit = pcall(GameTooltip.GetUnit, GameTooltip)   -- v206 a player's or an NPC's tooltip: is this name wanted?
         if okU and unit and not RQ.nameOk(unit) then return nil end
         local ok, owner = pcall(GameTooltip.GetOwner, GameTooltip)
-        return "g:" .. RQ.tipLines(GameTooltip, brief), ok and RQ.tipCount(RQ.tipOwnerSlot(owner)) or nil   -- v229 brief: the title only; off: all of it
+        return "g:" .. RQ.tipLines(GameTooltip, brief) .. (brief and "" or QG.trainerTipWords()), ok and RQ.tipCount(RQ.tipOwnerSlot(owner)) or nil   -- v229 brief: the title only; off: all of it
     end
     return nil
 end
@@ -4299,7 +4358,8 @@ do
             local scale = tonumber(ZenVCIExportDB._tipScale) or 2   -- v296 (user, 2026-12-03: "the TOOLTIP BOX needs to start as BOX BIG!"): big until the player picks a size
             -- v271 the flicker: the game fills its tooltip again many times a second; the big copy is rebuilt only when what it says has changed
             local gname0 = gt:GetName()
-            local sig = n .. "@" .. scale
+            local tr = QG.trainerTipIndex()   -- v364 a trainer's line: what it needs goes under the game's own lines
+            local sig = n .. "@" .. scale .. (tr and ("@trainer" .. tr .. "/" .. tostring(UnitLevel and UnitLevel("player"))) or "")
             for i = 1, n do
                 local l0, r0 = _G[gname0 .. "TextLeft" .. i], _G[gname0 .. "TextRight" .. i]
                 sig = sig .. "|" .. tostring(l0 and l0:IsShown() and l0:GetText() or "") .. "\1" .. tostring(r0 and r0:IsShown() and r0:GetText() or "")
@@ -4353,6 +4413,7 @@ do
                     else base.AddLine(t, lt, lr, lg, lb, true) end
                 end
             end
+            if tr then QG.trainerNeeds(tr, function(text, red) base.AddLine(t, QG.tr(text), 1, red and 0.125 or 1, red and 0.125 or 1, true) end) end
             QG.sayLine(t, base.AddLine)   -- v229 the player's words, under the title
             t.zvMirror = true
             t:Show()
@@ -5616,17 +5677,9 @@ local function lightUp(list)
                 else
                     local shown = t.SetTrainerService and pcall(t.SetTrainerService, t, e.trainer)
                     if not shown then t:SetText(QG.plain(e.name), 1, 1, 1) end
-                    -- v233 (user: "the level requirement and coin cost wasnt in the mirrored tooltip"): the level it needs, red while you are under it
-                    -- (the game's red, as Already known), and the cost in words, as at a vendor (v191): the box drops the coin pictures GetMoneyString gives
-                    pcall(function()
-                        local lv = GetTrainerServiceLevelReq and tonumber(GetTrainerServiceLevelReq(e.trainer))
-                        if lv and lv > 0 then
-                            local under = lv > ((UnitLevel and UnitLevel("player")) or 0)
-                            t:AddLine("Requires level " .. lv, 1, under and 0.125 or 1, under and 0.125 or 1)
-                        end
-                    end)
-                    local cost = GetTrainerServiceCost and GetTrainerServiceCost(e.trainer)
-                    if cost and cost > 0 then t:AddLine("Cost: " .. QG.coinWords(cost), 1, 1, 1) end
+                    -- v301 (user: "the level requirement and coin cost wasnt in the mirrored tooltip"), v364 the other spell or skill it needs too: red (the game's
+                    -- red, as Already known) while you do not have it; the price in words, as at a vendor (v191): the box drops the coin pictures GetMoneyString gives
+                    QG.trainerNeeds(e.trainer, function(text, red) t:AddLine(text, 1, red and 0.125 or 1, red and 0.125 or 1) end)
                     if e.cat == "available" then t:AddLine("Say {Buy:buy} to train it", 1, 0.74, 0.85)
                     elseif e.cat == "used" then t:AddLine("Already known", 1, 0.125, 0.125)   -- v191 (user: "make Already Known red"): the game's own red, #FF2020
                     else t:AddLine("Not available yet", 0.18, 0.9, 0.84) end
