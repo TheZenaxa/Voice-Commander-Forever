@@ -5,6 +5,32 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.527 / VCFI 0.10.503: GO TO freeze fixed, and FISH on for every character
+
+Published 2026-12-26 23:36 US Mountain Standard Time
+
+**GO TO freeze fixed (both)**
+- With the MapWise add-on on, the first "go to" after a login or /RELOAD could freeze the game for about 4 seconds. It came in with Dungeon Loot (VCF 0.10.525, VCFI 0.10.501). If you use MapWise, please update.
+- GO TO now opens without looking up any loot. A dungeon's loot is looked up when you choose that dungeon, and all of them one at a time when you choose Search.
+
+**FISH is on for every character (both)**
+- "Fish" is on from the start. It works once Fishing is on an action bar slot with a key and you have done /RELOAD twice after putting it there.
+- Until then, saying "fish" shows that reminder in the tooltip area.
+
+**The map that comes with VCF and VCFI (both)** has the newest walks, up to 26 December.
+
+**Helper add-ons:** VCF 365, VCFI 274. After updating, start VCF or VCFI, log in, and reload twice.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `E55DB48435C9EFC3365972F7302D268A11C5A5C2348C971BBEB7D7091CB61597`
+- VCFI.SETUP.exe: `F8354E1F8472539BB64DA78A53853A7E822CE05301EC858692C236B976485963`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.526 / VCFI 0.10.502: what a trainer's spell needs, in the tooltip area
 
 Published 2026-12-26 21:34 US Mountain Standard Time

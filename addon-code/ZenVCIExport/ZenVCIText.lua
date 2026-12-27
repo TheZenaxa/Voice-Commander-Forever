@@ -3,6 +3,7 @@
 -- A line not in this table shows in English. Copyright (c) TheZenaxa, all rights reserved.
 ZENVCI_TEXT = {
   ["fr"] = {
+    ["VCFI does not know that spell yet. After you move a spell or action, like Fishing, onto an action bar, you need to /RELOAD twice"] = "VCFI ne connaît pas encore ce sort. Après avoir mis un sort ou une action, comme Pêche, sur une barre d'action, il faut faire /RELOAD deux fois",
     ["Requires {0}"] = "Requis : {0}",
     ["Hooks into MapWise"] = "Se branche sur MapWise",
     ["Say {Select:select} for what the bosses of each dungeon drop. Hooks into MapWise"] = "Dites {Select:select} pour ce que laissent les boss de chaque donjon. Se branche sur MapWise",
@@ -667,6 +668,7 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "aucun chemin parcouru n'est encore connu : c'est une ligne droite, et elle peut traverser des endroits dangereux",
   },
   ["de"] = {
+    ["VCFI does not know that spell yet. After you move a spell or action, like Fishing, onto an action bar, you need to /RELOAD twice"] = "VCFI kennt diesen Zauber noch nicht. Nachdem du einen Zauber oder eine Aktion, wie Angeln, auf eine Aktionsleiste gelegt hast, musst du zweimal /RELOAD machen",
     ["Requires {0}"] = "Benötigt {0}",
     ["Hooks into MapWise"] = "Klinkt sich in MapWise ein",
     ["Say {Select:select} for what the bosses of each dungeon drop. Hooks into MapWise"] = "Sag {Select:select} für das, was die Bosse jedes Dungeons fallen lassen. Klinkt sich in MapWise ein",
@@ -1331,6 +1333,7 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "noch kein gelaufener Weg bekannt: das ist eine gerade Linie, und sie kann durch gefährliches Gebiet führen",
   },
   ["es"] = {
+    ["VCFI does not know that spell yet. After you move a spell or action, like Fishing, onto an action bar, you need to /RELOAD twice"] = "VCFI aún no conoce ese hechizo. Después de poner un hechizo o una acción, como Pesca, en una barra de acción, tienes que hacer /RELOAD dos veces",
     ["Requires {0}"] = "Requiere {0}",
     ["Hooks into MapWise"] = "Se conecta a MapWise",
     ["Say {Select:select} for what the bosses of each dungeon drop. Hooks into MapWise"] = "Di {Select:select} para lo que sueltan los jefes de cada mazmorra. Se conecta a MapWise",
@@ -1995,6 +1998,7 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "aún no se conoce ningún camino recorrido: es una línea recta, y puede cruzar terreno peligroso",
   },
   ["zh-CN"] = {
+    ["VCFI does not know that spell yet. After you move a spell or action, like Fishing, onto an action bar, you need to /RELOAD twice"] = "VCFI 还不认识这个法术。把法术或动作（比如钓鱼）放到动作条上之后，需要 /RELOAD 两次",
     ["Requires {0}"] = "需要 {0}",
     ["Hooks into MapWise"] = "接入 MapWise",
     ["Say {Select:select} for what the bosses of each dungeon drop. Hooks into MapWise"] = "说 {Select:select} 查看每个地下城的首领掉落什么。接入 MapWise",
@@ -3237,6 +3241,7 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "まだ歩いた道がわかりません。これは直線で、危険な場所を通ることがあります",
   },
   ["zh-TW"] = {
+    ["VCFI does not know that spell yet. After you move a spell or action, like Fishing, onto an action bar, you need to /RELOAD twice"] = "VCFI 還不認識這個法術。把法術或動作（比如釣魚）放到動作條上之後，需要 /RELOAD 兩次",
     ["Requires {0}"] = "需要 {0}",
     ["Hooks into MapWise"] = "接入 MapWise",
     ["Say {Select:select} for what the bosses of each dungeon drop. Hooks into MapWise"] = "說 {Select:select} 檢視每個地下城的首領掉落什麼。接入 MapWise",

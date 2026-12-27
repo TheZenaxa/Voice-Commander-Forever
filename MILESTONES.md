@@ -337,6 +337,8 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 
 Built, waiting for the author to try them in the game (VCF):
 
+- GO TO opening without the 4 second stop it had with MapWise (VCF 0.10.527, VCFI 0.10.503)
+- FISH on for every character, with a reminder to /RELOAD twice (VCF 0.10.527, VCFI 0.10.503)
 - What a trainer's spell needs (level, other spell or skill, price) in the tooltip area (VCF 0.10.526, VCFI 0.10.502)
 - Dungeon Loot: Search and the vendors (VCF 0.10.525, VCFI 0.10.501)
 - Being led to a dungeon entrance after Yes (VCF 0.10.525, VCFI 0.10.501)

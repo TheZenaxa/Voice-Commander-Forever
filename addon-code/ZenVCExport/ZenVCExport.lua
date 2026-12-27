@@ -58,7 +58,10 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- wear were missing); select does nothing on an item ("read tooltip is already an option"); the lines say "Hooks into MapWise", the user's own words, and no more.
 -- v364 (user, 2026-12-26: "I am expecting our tooltip to ALSO list that it requires Level 4 ... other spells require other things", the price too): a trainer's spell shows
 -- its level, the other spell or skill it needs, and its price in our tooltip box, with move and when you point at it. See QG.trainerNeeds.
-local VERSION = "364"
+-- v365 (user, 2026-12-26): the first GO TO after a login or reload froze the game for about 4 seconds (ZenBlockAlert's record): the Dungeon Loot row asked MapWise for the loot
+-- of every dungeon at once. Now nothing is asked until it is requested: a dungeon's loot when you choose that dungeon, all of them one by one when you choose Search.
+-- FISH is a global word: with no key for Fishing yet it comes here, and the tooltip area says to reload twice.
+local VERSION = "365"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -11195,14 +11198,13 @@ do
         end)
         return ok and out or nil
     end
-    function GT.bossNames()   -- the bosses of every dungeon MapWise has (the Scarlet Monastery's quests name bosses of its other wings)
+    function GT.bossNames()   -- the bosses of every dungeon MapWise has (the Scarlet Monastery's quests name bosses of its other wings), from its plain tables
         if GT.bossSet then return GT.bossSet end
         local set = {}; GT.bossSet = set
+        pcall(function() for _, e in pairs(_G.MapWiseAPI.InstanceCatalog.entries) do for _, b in ipairs(type(e) == "table" and e.bosses or {}) do if type(b.name) == "string" and not b.trash then set[b.name] = true end end end end)
         pcall(function()
-            local A = _G.MapWiseAPI
-            local function add(k) local e = A.InstanceLoot:Get(k); for _, b in ipairs(type(e) == "table" and e.bosses or {}) do if type(b.name) == "string" and not b.trash then set[b.name] = true end end end
-            for n in pairs(A.InstanceCatalog.entries) do pcall(add, n) end
-            for _, w in ipairs({ "Armory", "Cathedral" }) do pcall(add, { engineID = 189, journalName = "Scarlet Monastery: " .. w }) end
+            local L = _G.MapWiseAPI.Data.instanceLoot
+            for _, k in ipairs(L.regions["189"] or {}) do local g = L.groups[k]; if type(g) == "table" and type(g.name) == "string" and g.category ~= "service" and g.category ~= "resource" then set[g.name] = true end end
         end)
         return set
     end
@@ -11217,17 +11219,28 @@ do
         local n = i.quest.id and GT.questName(i.quest.id)
         return "Quest reward" .. (i.quest.side and (", " .. i.quest.side) or "") .. (n and (": " .. n) or "")
     end
-    function GT.lootDungeons()   -- every dungeon MapWise has boss loot for, kept until MapWise's own data changes
+    function GT.lootHas(name, id)   -- has MapWise boss loot for it? Read from its plain tables only: its own look-up (InstanceLoot:Get) is slow and is never called here
+        local A = _G.MapWiseAPI
+        local ok, has = pcall(function()
+            local e = A.InstanceCatalog.entries[name]
+            for _, b in ipairs(type(e) == "table" and type(e.bosses) == "table" and e.bosses or {}) do if not b.trash and type(b.loot) == "table" and #b.loot > 0 then return true end end
+            local wing = tostring(name):match("^Scarlet Monastery: (.+)$")
+            local r = A.Data.instanceLoot.regions[(wing == "Graveyard" or wing == "Library") and ("189-" .. wing:lower()) or tostring(id)]
+            return type(r) == "table" and #r > 0
+        end)
+        return ok and has or false
+    end
+    function GT.lootDungeons()   -- every dungeon MapWise has boss loot for, by name; no loot is looked up. Kept until MapWise's own data changes
         local A = _G.MapWiseAPI
         if not (type(A) == "table" and type(A.InstanceLoot) == "table" and type(A.InstanceLoot.Get) == "function") then return {} end
         local gen = tostring(type(A.Provider) == "table" and A.Provider.generation)
         if GT.lootAll and GT.lootGen == gen and #GT.lootAll > 0 then return GT.lootAll end
-        GT.bossSet = nil
+        GT.bossSet, GT.lootC, GT.lootPrepAt = nil, {}, nil
         local out, seen = {}, {}
         local function add(key, name, id)
             if type(name) ~= "string" or seen[name] then return end
             seen[name] = true
-            if GT.lootOf(key) then out[#out + 1] = { key = key, name = GT.lootText("DungeonName", name), id = id } end
+            if GT.lootHas(name, id) then out[#out + 1] = { key = key, raw = name, name = GT.lootText("DungeonName", name), id = id } end
         end
         pcall(function()
             local C = A.InstanceCatalog
@@ -11242,10 +11255,14 @@ do
         GT.lootAll, GT.lootGen = out, gen
         return out
     end
+    function GT.lootFor(d)   -- one dungeon's loot, looked up the first time it is asked for and kept
+        GT.lootC = GT.lootC or {}
+        if GT.lootC[d.raw] == nil then GT.lootC[d.raw] = GT.lootOf(d.key) or false end
+        return GT.lootC[d.raw] or {}
+    end
     function GT.lootRows()   -- the dungeons, the one you are in first
         local out, here, rest = { GT.backRow(GT.firstRows), GT.searchRow("loot", GT.lootRows) }, {}, {}
         out[2].hint = "Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak the name of an item, a boss, a vendor or a dungeon"
-        GT.lootLoad()
         out[1].loot = true   -- first row marked = a loot page: no timer
         local inst; pcall(function() if IsInInstance() then inst = tonumber((select(8, GetInstanceInfo()))) end end)
         for _, d in ipairs(GT.lootDungeons()) do
@@ -11259,38 +11276,38 @@ do
     function GT.lootBosses(d)
         local out = { GT.backRow(GT.lootRows) }
         out[1].loot = true
-        for _, b in ipairs(GT.lootOf(d.key) or {}) do
+        for _, b in ipairs(GT.lootFor(d)) do
             out[#out + 1] = { name = (b.vendor and "Vendor: " or "") .. b.name .. ", " .. #b.items .. (#b.items == 1 and " item" or " items"), act = "open", loot = true, start = 2, fn = function() return GT.lootItems(d, b) end,
                 hint = b.vendor and "Say {Select:select} for what this vendor sells. Hooks into MapWise" or "Say {Select:select} for what this boss drops. Hooks into MapWise" }
         end
         return out
     end
-    function GT.lootLoad()   -- once: asks the game for the names of every item in the list, 40 at a time, so Search can find them all
-        if GT.lootAsked then return end
-        GT.lootAsked = true
-        local ids, had = {}, {}
-        for _, d in ipairs(GT.lootDungeons()) do for _, b in ipairs(GT.lootOf(d.key) or {}) do for _, i in ipairs(b.items) do
-            if not had[i.id] and not GT.itemName(i.id) then had[i.id] = true; ids[#ids + 1] = i.id end
-        end end end
-        GT.lootUntil = GetTime() + #ids / 400 + 5   -- by then the game has answered; a name still missing is an item this game does not have
-        local at = 0
-        local function some()
-            for _ = 1, 40 do at = at + 1; if not ids[at] then return end; pcall(function() C_Item.RequestLoadItemDataByID(ids[at]) end) end
-            C_Timer.After(0.1, some)
+    function GT.lootPrep()   -- Search was chosen: every dungeon's loot, one at a time so the game keeps running, and the game is asked for the items' names
+        local all = GT.lootDungeons()
+        if GT.lootPrepAt then return end
+        GT.lootPrepAt, GT.lootUntil = 0, math.huge
+        local function one()
+            if GT.lootAll ~= all then return end   -- MapWise's data changed: Search starts it again
+            GT.lootPrepAt = (GT.lootPrepAt or 0) + 1
+            local d = all[GT.lootPrepAt]
+            if not d then GT.lootUntil = GetTime() + 5 return end   -- by then the game has answered; a name still missing is an item this game does not have
+            for _, b in ipairs(GT.lootFor(d)) do for _, i in ipairs(b.items) do if not GT.itemName(i.id) then pcall(function() C_Item.RequestLoadItemDataByID(i.id) end) end end end
+            C_Timer.After(0.1, one)
         end
-        some()
+        C_Timer.After(0.1, one)
     end
     function GT.lootFind(q)   -- Search in Dungeon Loot: dungeons, bosses and vendors, then items, each with where it comes from. rows, how many, are names still missing
         local out, items, qs, missing = { GT.backRow(GT.lootRows), GT.lootRows()[2] }, {}, GT.squash(q), false
         out[1].loot = true
+        GT.lootPrep()
+        if GetTime() < (GT.lootUntil or 0) then missing = true end   -- still looking them up: what is there so far is shown
         local function hit(n) return type(n) == "string" and (n:lower():find(q, 1, true) or (qs ~= "" and GT.squash(n):find(qs, 1, true))) and true or false end
         for _, d in ipairs(GT.lootDungeons()) do
             if hit(d.name) then out[#out + 1] = { name = d.name, act = "open", loot = true, start = 2, fn = function() return GT.lootBosses(d) end, hint = "Say {Select:select} for its bosses. Hooks into MapWise" } end
-            for k, b in ipairs(GT.lootOf(d.key) or {}) do
+            for k, b in ipairs(GT.lootC[d.raw] or {}) do
                 if hit(b.name) then local r = GT.lootBosses(d)[k + 1]; r.name = b.name .. ", " .. d.name .. (b.vendor and ", vendor" or ""); out[#out + 1] = r end
                 for _, i in ipairs(b.items) do
                     local n = GT.itemName(i.id)
-                    if not n and i.name:find("^Item ") and GetTime() < (GT.lootUntil or 0) then missing = true end
                     if hit(n) or hit(i.name) then items[#items + 1] = GT.lootRow(i, b, ", " .. b.name .. ", " .. d.name) end
                 end
             end
@@ -11518,6 +11535,7 @@ do
         if e.act == "open" then GT.page = 1; build(e.fn()); mark.i = GT.backMark(math.min(e.start or 1, #GT.lines)); lightUp(GT.lines) return end   -- v357
         if e.act == "persons" then GT.page = 1; build(GT.listOf(GT.everything({ npcs = true, friends = true, guild = true }), "nobody learned yet")); mark.i = 1; lightUp(GT.lines) return end
         if e.act == "search" then
+            if e.only == "loot" then GT.lootPrep() end   -- v365
             GT.naming = nil; GT.only, GT.onlyBack = e.only, e.back   -- v357 Search in FIND PERSON looks through people, in ENEMIES through enemies
             local box = GT.searchBox(); box:SetText(""); box:Show(); box:ClearFocus()
             GT.close()
@@ -14281,6 +14299,10 @@ local function ensureButton(b)
         ["/click zenvcmsgtextbig"] = function() ZenVCMsg.text(1) end,   -- v185
         ["/click zenvcmsgtextsmall"] = function() ZenVCMsg.text(-1) end,   -- v185
         -- v210 (2026-11-25, user: "and minimap zoom?"): one zoom step on the minimap, the same as its own + and - buttons
+        ["/click zenvcfish"] = function()   -- v365 FISH with no key for Fishing yet (user, 2026-12-26: "pop up the tool[tip] and tell the player they need to have 2 reloads in after moving a spell or action, like fishing, on an action bar")
+            local why = "VCF does not know that spell yet. After you move a spell or action, like Fishing, onto an action bar, you need to /RELOAD twice"
+            say1(why); QG.answer(why)
+        end,
         ["/click zenvcdungeonmap"] = function() QG.zmToggle() end,   -- v359 ZENMAPS
         ["/click zenvcmapnext"] = function() if EM.on then EM.pick(1) else QG.zmStep(1) end end,   -- v359 in Edit Layout "next part" is "next piece"
         ["/click zenvcmaplast"] = function() QG.zmStep(-1) end,   -- v359
