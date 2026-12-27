@@ -65,7 +65,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- only press keys. FISH's hidden key now presses the bar button Fishing is on, whichever bar that is, and follows it when it is moved.
 -- v367 (user, 2026-12-27: "IF INTERACT KEY TICKED ON IN SETTINGS IS CRITICAL ... CAN VCF MAKE SURE THIS IS SET ON?"; "can we HIDE this message ... HIDDEN by default because we dont
 -- want people overwriting a key"): the game's Enable Interact Key is kept on with keyboard and mouse, and its "Assign an Interact Key" box stays hidden. See QG.interactOn.
-local VERSION = "369"
+local VERSION = "370"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -2556,6 +2556,8 @@ local QG = {}
 -- v294 (user, 2026-12-02: "I cant see faint", the outline box showed a quest name dark on dark): a name copied from the game keeps the game's colour
 -- codes, which win over the colour our box asks for. They are taken out, so every title in the box is drawn white.
 function QG.plain(v) return (tostring(v):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+-- 2026-12-27 some tooltip text the game keeps to itself (a "secret value"): an add-on may show it, but not compare, cut or read it. true = leave it as it is
+function QG.hidden(v) return type(issecretvalue) == "function" and issecretvalue(v) and true or false end
 -- 2026-11-11 (user: "the hint of what to say from the users own control panel is a huge help"): this character's own words for a command
 -- (written by the voice commander into ZENVC_CHAR_WORDS), else the usual word
 function QG.word(name, fallback)
@@ -2572,7 +2574,7 @@ function QG.sayLine(t, add)
         local nm = t.GetName and t:GetName(); if not nm then return end
         local l1 = _G[nm .. "TextLeft1"]
         local title = l1 and l1.GetText and l1:GetText()
-        if type(title) ~= "string" or title == "" then return end
+        if QG.hidden(title) or type(title) ~= "string" or title == "" then return end
         title = title:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^%s+", ""):gsub("%s+$", "")
         local w = QG.word(title, nil)
         if not w then return end
@@ -3754,6 +3756,7 @@ local function rqUp(n) local f = _G[n]; return f and f.IsVisible and f:IsVisible
 local function rqCall(fn, ...) if type(fn) == "function" then local ok, a, b = pcall(fn, ...); if ok then return a, b end end end
 -- the game's colour, picture and link codes are not words
 local function rqClean(text)
+    if QG.hidden(text) then return "" end   -- cannot be read aloud
     local x = tostring(text or "")
     x = x:gsub("|c%x%x%x%x%x%x%x%x", "")
     x = x:gsub("|r", "")
@@ -4381,7 +4384,7 @@ do
             end
             if t:IsShown() and t.zvAns then   -- v361 an answer steps aside for a tooltip you point at now, not for the one that was already there
                 local l1 = _G.GameTooltipTextLeft1
-                if t.zvAns.game and l1 and l1:GetText() == t.zvAns.game then return end
+                if t.zvAns.game and l1 and not QG.hidden(l1:GetText()) and l1:GetText() == t.zvAns.game then return end
                 t.zvAns = nil; t.zvMirror = true; t.zvSig = nil
             end
             if t:IsShown() and not t.zvMirror then   -- the outline's own tooltip is showing: it wins (and the game's stays seen)
@@ -4398,9 +4401,13 @@ do
             local gname0 = gt:GetName()
             local tr = QG.trainerTipIndex()   -- v364 a trainer's line: what it needs goes under the game's own lines
             local sig = n .. "@" .. scale .. (tr and ("@trainer" .. tr .. "/" .. tostring(UnitLevel and UnitLevel("player"))) or "")
+            local function txt(f)   -- a line for the changed-or-not test; hidden text counts as "?" plus which showing of the tooltip it is, so it is copied once each time
+                local x = f and f:IsShown() and f:GetText() or ""
+                return QG.hidden(x) and ("?" .. (QG.tipShows or 0)) or tostring(x)
+            end
             for i = 1, n do
                 local l0, r0 = _G[gname0 .. "TextLeft" .. i], _G[gname0 .. "TextRight" .. i]
-                sig = sig .. "|" .. tostring(l0 and l0:IsShown() and l0:GetText() or "") .. "\1" .. tostring(r0 and r0:IsShown() and r0:GetText() or "")
+                sig = sig .. "|" .. txt(l0) .. "\1" .. txt(r0)
             end
             -- v276 the game's own "Equipped" comparison boxes (its two shopping tooltips), copied beside the big box; part of the same changed-or-not test
             local sh = {}
@@ -4412,7 +4419,7 @@ do
                     sig = sig .. "#" .. k
                     for i = 1, g:NumLines() do
                         local l1, r1 = _G[gn .. "TextLeft" .. i], _G[gn .. "TextRight" .. i]
-                        sig = sig .. "|" .. tostring(l1 and l1:IsShown() and l1:GetText() or "") .. "\1" .. tostring(r1 and r1:IsShown() and r1:GetText() or "")
+                        sig = sig .. "|" .. txt(l1) .. "\1" .. txt(r1)
                     end
                 end
             end
@@ -4431,7 +4438,7 @@ do
                 local l, r = _G[gname .. "TextLeft" .. i], _G[gname .. "TextRight" .. i]
                 local lt = l and l:IsShown() and l:GetText() or nil
                 local rt = r and r:IsShown() and r:GetText() or nil
-                if i == 1 and lt and okO and owner then   -- v271 (user: the quest's level, as the quest log's own list shows it): [15] Mura Runetotem
+                if i == 1 and lt and not QG.hidden(lt) and okO and owner then   -- v271 (user: the quest's level, as the quest log's own list shows it): [15] Mura Runetotem
                     pcall(function()
                         local qid = owner.questID or (owner.GetParent and owner:GetParent() and owner:GetParent().questID)
                         if type(qid) == "number" and not lt:find("^%[%d+%]") and C_QuestLog and C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetInfo then
@@ -4446,7 +4453,7 @@ do
                     local rr, rg, rb = 1, 1, 1
                     if l then lr, lg, lb = l:GetTextColor() end
                     if r then rr, rg, rb = r:GetTextColor() end
-                    if rt and rt ~= "" then base.AddDoubleLine(t, lt or " ", rt, lr, lg, lb, rr, rg, rb)
+                    if rt and (QG.hidden(rt) or rt ~= "") then base.AddDoubleLine(t, lt or " ", rt, lr, lg, lb, rr, rg, rb)
                     elseif i == 1 then base.SetText(t, lt, lr, lg, lb)
                     else base.AddLine(t, lt, lr, lg, lb, true) end
                 end
@@ -4473,7 +4480,7 @@ do
                             local rr, rg, rb = 1, 1, 1
                             if l then lr, lg, lb = l:GetTextColor() end
                             if r then rr, rg, rb = r:GetTextColor() end
-                            if rt and rt ~= "" then base.AddDoubleLine(f, lt or " ", rt, lr, lg, lb, rr, rg, rb)
+                            if rt and (QG.hidden(rt) or rt ~= "") then base.AddDoubleLine(f, lt or " ", rt, lr, lg, lb, rr, rg, rb)
                             elseif i == 1 then base.SetText(f, lt, lr, lg, lb)
                             else base.AddLine(f, lt, lr, lg, lb, true) end
                         end
@@ -4496,7 +4503,7 @@ do
     local function later() if C_Timer and C_Timer.After then C_Timer.After(0, copy) else copy() end end   -- after the game has filled its tooltip
     QG.tipCopy = copy   -- v326 box big / average / small redraws the copy at once (its sig holds the size, so it is rebuilt)
     if gt then
-        gt:HookScript("OnShow", later)
+        gt:HookScript("OnShow", function() QG.tipShows = (QG.tipShows or 0) + 1; later() end)
         for k = 1, 2 do   -- v276 the game's comparison boxes appear after the main tooltip: copy again when they show or go
             local g = _G["ShoppingTooltip" .. k]
             if g and g.HookScript then g:HookScript("OnShow", later); g:HookScript("OnHide", later) end

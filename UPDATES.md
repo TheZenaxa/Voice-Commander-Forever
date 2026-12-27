@@ -5,6 +5,28 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.535 / VCFI 0.10.511: the big tooltip box follows what you point at
+
+Published 2026-12-27 14:44 US Mountain Standard Time
+
+**The big tooltip box (both)**
+- The game keeps some tooltip text hidden from add-ons. The box could get stuck on the tooltip before it when that happened. It now shows such text once and follows what you point at.
+- Hidden text cannot be read aloud. The rest of that tooltip is read as before.
+
+**The map that comes with VCF and VCFI (both)** has the newest walks, up to 27 December.
+
+**Helper add-ons:** VCF 370, VCFI 279. After updating, start VCF or VCFI, log in, and reload twice.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `DDDB870A1A328E9BC18E16DBD3871C7F5087DC1C3151B0656CEC3B6D4BD774EF`
+- VCFI.SETUP.exe: `11132FE1622EBF0F26D868555A954B20085A1636844DB62D59851F40CD8E9A7C`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.534 / VCFI 0.10.510: GO TO's tooltip box filled in for every line
 
 Published 2026-12-27 12:35 US Mountain Standard Time

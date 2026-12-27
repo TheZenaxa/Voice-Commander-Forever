@@ -337,6 +337,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 
 Built, waiting for the author to try them in the game (VCF):
 
+- The big tooltip box keeps up when the game hides text from add-ons (VCF 0.10.535, VCFI 0.10.511)
 - GO TO's tooltip box says what each line does in Search and the lists of people (VCF 0.10.534, VCFI 0.10.510)
 - Hunters get animal pet abilities and warlocks get demon ones, with wrong ones taken off (VCF 0.10.532, VCFI 0.10.508)
 - FISH casting from the action bar button Fishing is on, also one without a key (VCF 0.10.530, VCFI 0.10.506)
