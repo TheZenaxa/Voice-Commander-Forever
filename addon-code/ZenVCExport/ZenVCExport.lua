@@ -61,7 +61,11 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- v365 (user, 2026-12-26): the first GO TO after a login or reload froze the game for about 4 seconds (ZenBlockAlert's record): the Dungeon Loot row asked MapWise for the loot
 -- of every dungeon at once. Now nothing is asked until it is requested: a dungeon's loot when you choose that dungeon, all of them one by one when you choose Search.
 -- FISH is a global word: with no key for Fishing yet it comes here, and the tooltip area says to reload twice.
-local VERSION = "365"
+-- v366 (user, 2026-12-26: "fix FISH. the cast is on the action bar ... I get the message but no FISH cast"): Fishing was on a bar button with NO key (left bar, button 9), and VCF can
+-- only press keys. FISH's hidden key now presses the bar button Fishing is on, whichever bar that is, and follows it when it is moved.
+-- v367 (user, 2026-12-27: "IF INTERACT KEY TICKED ON IN SETTINGS IS CRITICAL ... CAN VCF MAKE SURE THIS IS SET ON?"; "can we HIDE this message ... HIDDEN by default because we dont
+-- want people overwriting a key"): the game's Enable Interact Key is kept on with keyboard and mouse, and its "Assign an Interact Key" box stays hidden. See QG.interactOn.
+local VERSION = "367"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -672,7 +676,31 @@ end
 local BTN_PREFIX = "ZenVCBtn_"
 local function clickAction(id) return "CLICK " .. BTN_PREFIX .. id .. ":LeftButton" end
 -- v43 the game action a "/zvbind ACTION" entry binds its key to, or nil for an ordinary hidden button
-local function bindAction(b) return b and b.text and b.text:match("^/zvbind%s+([%w_]+)%s*$") end
+-- v366 FISH: the game action of the bar button Fishing sits on ("MULTIACTIONBAR4BUTTON9"), or nil. Read only. Side bars first: the main bar changes its page. The controller's own
+-- pages (slots 181 and up) have no game action to press.
+local bindAction
+do
+local FISHBARS = { { 61, "MULTIACTIONBAR1BUTTON" }, { 49, "MULTIACTIONBAR2BUTTON" }, { 25, "MULTIACTIONBAR3BUTTON" }, { 37, "MULTIACTIONBAR4BUTTON" }, { 145, "MULTIACTIONBAR5BUTTON" },
+    { 157, "MULTIACTIONBAR6BUTTON" }, { 169, "MULTIACTIONBAR7BUTTON" }, { 1, "ACTIONBUTTON" } }
+local function fishAction()
+    local found
+    pcall(function()
+        local function nameOf(id) return (C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)) or (GetSpellInfo and (GetSpellInfo(id))) end
+        local fishing = nameOf(7620)
+        for _, bar in ipairs(FISHBARS) do
+            for n = 1, 12 do
+                local kind, id = GetActionInfo(bar[1] + n - 1)
+                if kind == "spell" and id and (id == 7620 or id == 7731 or id == 7732 or id == 18248 or (fishing and nameOf(id) == fishing)) then found = bar[2] .. n return end
+            end
+        end
+    end)
+    return found
+end
+bindAction = function(b)
+    if b and type(b.text) == "string" and b.text:lower() == "/click zenvcfish" then return fishAction() end
+    return b and b.text and b.text:match("^/zvbind%s+([%w_]+)%s*$")
+end
+end   -- (its own block: WoW's Lua allows 200 names at the top of a file)
 
 -- what the game says about each button right now, for the voice commander to read: is its key really bound to it?
 local function buttonStatus()
@@ -1232,6 +1260,7 @@ local function collect()
             end
         end
     end)
+    db.interactTook = ZenVCExportDB._interactTook   -- 2026-12-27 a key the Interact Key was put over: when, the key, what it did, that action's name
     db.buttons = {}
     pcall(function() db.buttons = buttonStatus() end)
     db.petBar = {}
@@ -14635,6 +14664,88 @@ softFrame:SetScript("OnEvent", function(_, ev, unit, a, spellID)
     end
 end)
 end
+
+-- v367 ENABLE INTERACT KEY (the game's setting SoftTargetInteract; its own tick box writes 3 = on, 1 = with a controller only). Every save up to 2026-12-22 had 3 and LOOT reeled in
+-- the bobber; from 2026-12-23 it was 1 on every character (a game update came between) and LOOT did nothing with keyboard and mouse. In controller mode the game sets this by
+-- itself all the time (Blizzard_GamepadTargeting), so nothing is touched there; switching the mode reloads the game, and this looks again.
+-- The box "Assign an Interact Key binding under Control options" has the game's own "already seen" setting, interactKeyWarningTutorial (Blizzard_Tutorials): that is set, no frame of
+-- the game is touched. Both can be changed in the Control Panel.
+pcall(function()   -- its own function: the top of this file has no room for more names
+    local told
+    function QG.interactOn()
+        if InCombatLockdown() then return end
+        pcall(function()
+            local db = ZenVCExportDB
+            if ZENVC_INTERACT_TIP then
+                if db._tipSeen then db._tipSeen = nil; SetCVar("interactKeyWarningTutorial", "0") end   -- shown again only when it was hidden here
+            elseif GetCVar("interactKeyWarningTutorial") ~= "1" then SetCVar("interactKeyWarningTutorial", "1"); db._tipSeen = true end
+        end)
+        pcall(function()
+            if ZENVC_INTERACT_KEEP == false then return end
+            local pad = false; pcall(function() pad = InputUtil.IsGamepadUIEnabled() end)
+            if pad then return end   -- controller mode: the game sets this by itself
+            local cur = GetCVar("SoftTargetInteract")
+            if cur == nil or cur == "3" then return end
+            SetCVar("SoftTargetInteract", "3")
+            if GetCVar("SoftTargetInteract") ~= "3" then return end   -- the game did not take it: nothing is claimed
+            ZenVCExportDB._interactOn = date("%Y-%m-%d %H:%M:%S") .. " was " .. tostring(cur)
+            if not told then
+                told = true
+                C_Timer.After(8, function() local line = "VCF turned on the game's Enable Interact Key. LOOT, SHOP, CATCH and gathering need it"; say1(line); QG.answer(line) end)
+            end
+        end)
+    end
+    -- A KEY TAKEN BY THE INTERACT KEY (user, 2026-12-27: "let scan and repair diagnose it and give an option to put that key back to what it was before they assigned something over it
+    -- and broke it"): what every key does is remembered from login; when Interact lands on a key that did something, that is written down for the voice commander. Your saved
+    -- bindings are changed only when you said yes in SCAN AND REPAIR (ZENVC_KEYBACK), once.
+    local was, wait, ready
+    local function keysNow()
+        local m = {}
+        for i = 1, GetNumBindings() do local r = { GetBinding(i) }; for k = 3, #r do if type(r[k]) == "string" and r[1] then m[r[k]] = r[1] end end end
+        return m
+    end
+    function QG.keyWatch()
+        if not ready then return end
+        pcall(function()
+            local now = keysNow()
+            if was then
+                for key, action in pairs(now) do
+                    if action == "INTERACTTARGET" and was[key] and was[key] ~= action then
+                        local name = GetBindingName and GetBindingName(was[key]) or was[key]
+                        ZenVCExportDB._interactTook = { date("%Y-%m-%d %H:%M:%S"), key, was[key], tostring(name) }
+                    end
+                end
+            end
+            was = now
+            local t = ZenVCExportDB._interactTook
+            if t and now[t[2]] ~= "INTERACTTARGET" then ZenVCExportDB._interactTook = nil end   -- it was put right (or changed again) by hand
+        end)
+    end
+    function QG.keyBack()
+        local b = ZENVC_KEYBACK
+        if type(b) ~= "table" or not (b.at and b.key and b.action) or ZenVCExportDB._keyBackDone == b.at or InCombatLockdown() then return end
+        pcall(function()
+            if GetBindingAction(b.key) == "INTERACTTARGET" and SetBinding(b.key, b.action) then
+                SaveBindings(GetCurrentBindingSet and GetCurrentBindingSet() or 1)
+                local line = "Your key " .. b.key .. " is back to what it did before"
+                C_Timer.After(8, function() say1(line); QG.answer(line) end)
+            end
+            ZenVCExportDB._keyBackDone = b.at; ZenVCExportDB._interactTook = nil
+        end)
+    end
+    local f = CreateFrame("Frame")
+    pcall(f.RegisterEvent, f, "UPDATE_BINDINGS")
+    for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "INPUT_DEVICE_INTERFACE_TRANSITION" }) do pcall(f.RegisterEvent, f, e) end
+    f:SetScript("OnEvent", function(_, ev)
+        if ev == "UPDATE_BINDINGS" then
+            if not wait then wait = true; C_Timer.After(1, function() wait = nil; QG.keyWatch() end) end
+            return
+        end
+        if ev == "INPUT_DEVICE_INTERFACE_TRANSITION" then C_Timer.After(1, QG.interactOn) else QG.interactOn() end
+        QG.keyBack()
+        if ev == "PLAYER_ENTERING_WORLD" and not ready then C_Timer.After(12, function() ready = true; QG.keyWatch() end) end   -- the game brings your keys in in steps at login: compared only after that
+    end)
+end)
 
 -- v112 (2026-11-10, user: "take the switch off the npc - didnt realize that used a key"): the v109 SoftTargetInteract switch is gone and its hidden
 -- key is freed (saying friend first is what works). Only a switch left at 3 by an older version is put back to 1, once, at the next login.

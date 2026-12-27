@@ -5,6 +5,35 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.530 / VCFI 0.10.506: FISH fixed, and LOOT, SHOP and CATCH with keyboard and mouse
+
+Published 2026-12-27 01:04 US Mountain Standard Time
+
+**FISH fixed (both)**
+- In the last version (VCF 0.10.527, VCFI 0.10.503) "fish" could stop casting for some characters. If you fish by voice, please update.
+- "Fish" now casts from the action bar button Fishing is on, also a side bar button without a key. Two places do not work: the second page of the main action bar, and the controller's own pages.
+- The second "Fishing" row the last version could make is taken out.
+
+**LOOT, SHOP, CATCH and gathering with keyboard and mouse (both)**
+- These need the game's Enable Interact Key option. VCF now keeps it on, and tells you when it had to turn it on.
+- The game's message that asks you to assign an Interact Key is hidden, so a key you use is not overwritten by accident. VCF has its own hidden key for it.
+- Both have a tick box in the Control Panel, under INTERACT KEY.
+- If an Interact Key was assigned over one of your keys while the new helper was running, SCAN AND REPAIR tells you what that key did before and offers to put it back.
+
+**The map that comes with VCF and VCFI (both)** has the newest walks, up to 27 December.
+
+**Helper add-ons:** VCF 367, VCFI 276. After updating, start VCF or VCFI, log in, and reload twice.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `836DE90EBFCCBB5FB3EB199427A100AFF8126F77921C298EC82946B565D5027A`
+- VCFI.SETUP.exe: `D76F29262695603FA6502028B8AF2F1DB09F627F4AB325CA0E2AA829D1588BB2`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.527 / VCFI 0.10.503: GO TO freeze fixed, and FISH on for every character
 
 Published 2026-12-26 23:36 US Mountain Standard Time

@@ -3,6 +3,8 @@
 -- A line not in this table shows in English. Copyright (c) TheZenaxa, all rights reserved.
 ZENVCI_TEXT = {
   ["fr"] = {
+    ["Your key {0} is back to what it did before"] = "Votre touche {0} fait de nouveau ce qu'elle faisait avant",
+    ["VCFI turned on the game's Enable Interact Key. LOOT, SHOP, CATCH and gathering need it"] = "VCFI a activé la touche Interagir du jeu (Enable Interact Key). LOOT, SHOP, CATCH et la récolte en ont besoin",
     ["VCFI does not know that spell yet. After you move a spell or action, like Fishing, onto an action bar, you need to /RELOAD twice"] = "VCFI ne connaît pas encore ce sort. Après avoir mis un sort ou une action, comme Pêche, sur une barre d'action, il faut faire /RELOAD deux fois",
     ["Requires {0}"] = "Requis : {0}",
     ["Hooks into MapWise"] = "Se branche sur MapWise",
@@ -668,6 +670,8 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "aucun chemin parcouru n'est encore connu : c'est une ligne droite, et elle peut traverser des endroits dangereux",
   },
   ["de"] = {
+    ["Your key {0} is back to what it did before"] = "Deine Taste {0} tut wieder, was sie vorher tat",
+    ["VCFI turned on the game's Enable Interact Key. LOOT, SHOP, CATCH and gathering need it"] = "VCFI hat die Interagieren-Taste des Spiels (Enable Interact Key) eingeschaltet. LOOT, SHOP, CATCH und das Sammeln brauchen sie",
     ["VCFI does not know that spell yet. After you move a spell or action, like Fishing, onto an action bar, you need to /RELOAD twice"] = "VCFI kennt diesen Zauber noch nicht. Nachdem du einen Zauber oder eine Aktion, wie Angeln, auf eine Aktionsleiste gelegt hast, musst du zweimal /RELOAD machen",
     ["Requires {0}"] = "Benötigt {0}",
     ["Hooks into MapWise"] = "Klinkt sich in MapWise ein",
@@ -1333,6 +1337,8 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "noch kein gelaufener Weg bekannt: das ist eine gerade Linie, und sie kann durch gefährliches Gebiet führen",
   },
   ["es"] = {
+    ["Your key {0} is back to what it did before"] = "Tu tecla {0} vuelve a hacer lo que hacía antes",
+    ["VCFI turned on the game's Enable Interact Key. LOOT, SHOP, CATCH and gathering need it"] = "VCFI activó la tecla Interactuar del juego (Enable Interact Key). LOOT, SHOP, CATCH y la recolección la necesitan",
     ["VCFI does not know that spell yet. After you move a spell or action, like Fishing, onto an action bar, you need to /RELOAD twice"] = "VCFI aún no conoce ese hechizo. Después de poner un hechizo o una acción, como Pesca, en una barra de acción, tienes que hacer /RELOAD dos veces",
     ["Requires {0}"] = "Requiere {0}",
     ["Hooks into MapWise"] = "Se conecta a MapWise",
@@ -1998,6 +2004,8 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "aún no se conoce ningún camino recorrido: es una línea recta, y puede cruzar terreno peligroso",
   },
   ["zh-CN"] = {
+    ["Your key {0} is back to what it did before"] = "你的按键 {0} 恢复了原来的作用",
+    ["VCFI turned on the game's Enable Interact Key. LOOT, SHOP, CATCH and gathering need it"] = "VCFI 开启了游戏的互动键（Enable Interact Key）。LOOT、SHOP、CATCH 和采集需要它",
     ["VCFI does not know that spell yet. After you move a spell or action, like Fishing, onto an action bar, you need to /RELOAD twice"] = "VCFI 还不认识这个法术。把法术或动作（比如钓鱼）放到动作条上之后，需要 /RELOAD 两次",
     ["Requires {0}"] = "需要 {0}",
     ["Hooks into MapWise"] = "接入 MapWise",
@@ -3241,6 +3249,8 @@ ZENVCI_TEXT = {
     ["no walked way is known yet: this is a straight line, and it can cross dangerous ground"] = "まだ歩いた道がわかりません。これは直線で、危険な場所を通ることがあります",
   },
   ["zh-TW"] = {
+    ["Your key {0} is back to what it did before"] = "你的按鍵 {0} 恢復了原來的作用",
+    ["VCFI turned on the game's Enable Interact Key. LOOT, SHOP, CATCH and gathering need it"] = "VCFI 開啟了遊戲的互動鍵（Enable Interact Key）。LOOT、SHOP、CATCH 和採集需要它",
     ["VCFI does not know that spell yet. After you move a spell or action, like Fishing, onto an action bar, you need to /RELOAD twice"] = "VCFI 還不認識這個法術。把法術或動作（比如釣魚）放到動作條上之後，需要 /RELOAD 兩次",
     ["Requires {0}"] = "需要 {0}",
     ["Hooks into MapWise"] = "接入 MapWise",

@@ -337,6 +337,8 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 
 Built, waiting for the author to try them in the game (VCF):
 
+- FISH casting from the action bar button Fishing is on, also one without a key (VCF 0.10.530, VCFI 0.10.506)
+- The game's Enable Interact Key kept on for LOOT, SHOP, CATCH and gathering, and an overwritten key put back by SCAN AND REPAIR (VCF 0.10.530, VCFI 0.10.506)
 - GO TO opening without the 4 second stop it had with MapWise (VCF 0.10.527, VCFI 0.10.503)
 - FISH on for every character, with a reminder to /RELOAD twice (VCF 0.10.527, VCFI 0.10.503)
 - What a trainer's spell needs (level, other spell or skill, price) in the tooltip area (VCF 0.10.526, VCFI 0.10.502)
