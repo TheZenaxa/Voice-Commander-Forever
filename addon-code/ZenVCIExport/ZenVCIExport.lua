@@ -65,7 +65,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- only press keys. FISH's hidden key now presses the bar button Fishing is on, whichever bar that is, and follows it when it is moved.
 -- v276 (user, 2026-12-27: "IF INTERACT KEY TICKED ON IN SETTINGS IS CRITICAL ... CAN VCF MAKE SURE THIS IS SET ON?"; "can we HIDE this message ... HIDDEN by default because we dont
 -- want people overwriting a key"): the game's Enable Interact Key is kept on with keyboard and mouse, and its "Assign an Interact Key" box stays hidden. See QG.interactOn.
-local VERSION = "277"
+local VERSION = "278"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -5764,7 +5764,7 @@ local function lightUp(list)
                     t:AddLine("Cost: " .. ((GetMoneyString and GetMoneyString(e.cost, true)) or tostring(e.cost)), 1, 1, 1)
                 end
                 t:AddLine("Say {Take Off:take off} to fly here", 1, 0.74, 0.85)   -- v90; 2026-11-11 the player's own words
-            elseif e.go and e.go.item then   -- v363 an item in Dungeon Loot: the game's own tooltip, then a quest reward or a vendor, no prices
+            elseif e.go and type(e.go.item) == "number" then   -- (a person or a place found by Search is a table, not an item: its line had no words, 2026-12-27) v363 an item in Dungeon Loot: the game's own tooltip, then a quest reward or a vendor, no prices
                 t:SetItemByID(e.go.item)
                 if e.go.note then t:AddLine(e.go.note, 1, 1, 1, true) end
                 if e.gotoHint then t:AddLine(e.gotoHint, 1, 0.74, 0.85, true) end
@@ -10318,7 +10318,7 @@ do
             r.idx = n - first + 1
             r:ClearAllPoints(); r:SetPoint("TOPLEFT", GT.frame, "TOPLEFT", 6, y); r.fs:SetText(QG.tr(e.name)); r.fs:SetTextColor(unpack(e.col or { 1, 1, 1 })); r:Show()   -- VCFI: the list's own words translated
             y = y - 34
-            GT.lines[#GT.lines + 1] = { fr = r, name = e.name, gotoHint = e.hint, gotoAsk = e.ask, itemID = e.item, go = e, x = 0, y = 0 }
+            GT.lines[#GT.lines + 1] = { fr = r, name = e.name, gotoHint = e.hint, gotoAsk = e.ask, itemID = type(e.item) == "number" and e.item or nil, go = e, x = 0, y = 0 }
         end
         GT.frame:SetSize(372, -y + 2)
         GT.frame:ClearAllPoints(); GT.frame:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 300)

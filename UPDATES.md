@@ -5,6 +5,28 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.534 / VCFI 0.10.510: GO TO's tooltip box filled in for every line
+
+Published 2026-12-27 12:35 US Mountain Standard Time
+
+**GO TO's tooltip box (both)**
+- In Search, FIND PERSON and the other lists of people, the tooltip box stayed empty. It now says the name of the line and what "select" does.
+
+**The closed beta's game folder is left alone (both)**
+- VCF and VCFI no longer put their helper add-on in the old beta folder, or read characters from it.
+
+**Helper add-ons:** VCF 369, VCFI 278. After updating, start VCF or VCFI, log in, and reload twice.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `E7980F5292D5271B487CCCAC1A7AE3862620C78C841B3BD8C6719BF7458AC7AB`
+- VCFI.SETUP.exe: `7BB226AC32CECE00876A9AC30A37E80C783DE197C188FB458885931CAACDFE3B`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.532 / VCFI 0.10.508: the right pet abilities for hunters and warlocks
 
 Published 2026-12-27 01:59 US Mountain Standard Time
