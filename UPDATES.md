@@ -5,6 +5,31 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.532 / VCFI 0.10.508: the right pet abilities for hunters and warlocks
+
+Published 2026-12-27 01:59 US Mountain Standard Time
+
+**Hunter and warlock pets (both)**
+- If you play both a hunter and a warlock, a demon's spells could end up in the hunter's list, and an animal's in the warlock's. Now hunters get animal pet abilities, and warlocks get demon ones.
+- Wrong ones already in a list are taken off, and their hidden keys are free again. This happens for each character after you log in on it and reload twice.
+- Abilities from an earlier pet of the right kind stay.
+
+**Clearer help (both)**
+- FAQ, "A command does nothing when I say it": it now says to look on the second side of Action Bar 1, and which slots work in controller mode.
+- The GLOSSARY and the Control Panel say the same.
+
+**Helper add-ons:** VCF 368, VCFI 277. After updating, start VCF or VCFI, log in, and reload twice.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `A02E5A41EB76436EA5B2DB74C8EDC2F22912ABA7B6D64E2FA6F6D7E459C55FB5`
+- VCFI.SETUP.exe: `4BD56087BAA4C75A44FE87386349D77D71A4FDF0277EE513324EFB86DCB2116C`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.530 / VCFI 0.10.506: FISH fixed, and LOOT, SHOP and CATCH with keyboard and mouse
 
 Published 2026-12-27 01:04 US Mountain Standard Time

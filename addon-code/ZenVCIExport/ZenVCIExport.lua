@@ -65,7 +65,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- only press keys. FISH's hidden key now presses the bar button Fishing is on, whichever bar that is, and follows it when it is moved.
 -- v276 (user, 2026-12-27: "IF INTERACT KEY TICKED ON IN SETTINGS IS CRITICAL ... CAN VCF MAKE SURE THIS IS SET ON?"; "can we HIDE this message ... HIDDEN by default because we dont
 -- want people overwriting a key"): the game's Enable Interact Key is kept on with keyboard and mouse, and its "Assign an Interact Key" box stays hidden. See QG.interactOn.
-local VERSION = "276"
+local VERSION = "277"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -806,7 +806,30 @@ local function collect()
         local pk = (UnitGUID and UnitGUID("player")) or charKey()
         local mem = ZenVCIExportDB._pets[pk]
         if type(mem) ~= "table" then mem = {}; ZenVCIExportDB._pets[pk] = mem end
+        -- 2026-12-27 (user: animal pet abilities belong to hunters, demon ones to warlocks, never the other way round): the game calls the pet's book
+        -- "PET" or "DEMON". Right after a character switch it can still be the last character's, so only the right kind is remembered.
+        local kindOk, never = true, {}
         pcall(function()
+            local class = UnitClass and select(2, UnitClass("player"))
+            local want = (class == "HUNTER" and "PET") or (class == "WARLOCK" and "DEMON") or nil
+            if not want then return end
+            if C_SpellBook and C_SpellBook.HasPetSpells then kindOk = (select(2, C_SpellBook.HasPetSpells()) == want) end
+            local other = (want == "PET")
+                and { [3110] = "Firebolt", [6307] = "Blood Pact", [4511] = "Phase Shift", [2947] = "Fire Shield", [3716] = "Torment", [7812] = "Sacrifice", [17767] = "Consume Shadows", [17735] = "Suffering",
+                    [7814] = "Lash of Pain", [6360] = "Soothing Kiss", [6358] = "Seduction", [7870] = "Lesser Invisibility", [19505] = "Devour Magic", [19244] = "Spell Lock", [19478] = "Tainted Blood", [19480] = "Paranoia" }
+                or { [2649] = "Growl", [1742] = "Cower", [17253] = "Bite", [16827] = "Claw", [7371] = "Boar Charge", [23099] = "Dash", [23145] = "Dive", [24423] = "Screech", [24450] = "Prowl", [24604] = "Furious Howl",
+                    [24640] = "Scorpid Poison", [24844] = "Lightning Breath", [26064] = "Shell Shield", [26090] = "Thunderstomp", [50285] = "Dust Cloud" }
+            db.petNever = {}
+            for id, en in pairs(other) do
+                never[en] = true
+                local ok, own = pcall(function() return C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id) end)
+                if ok and type(own) == "string" and own ~= "" then never[own] = true end
+            end
+            for nm in pairs(never) do mem[nm] = nil; db.petNever[#db.petNever + 1] = nm end   -- one remembered before this is forgotten
+            table.sort(db.petNever)
+        end)
+        pcall(function()
+            if not kindOk then return end
             local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Pet
             local count = 0
             if C_SpellBook and C_SpellBook.HasPetSpells then count = C_SpellBook.HasPetSpells() or 0
@@ -824,17 +847,17 @@ local function collect()
                     name = GetSpellBookItemName(i, "pet"); isSpell = true
                     passive = IsPassiveSpell and IsPassiveSpell(i, "pet")
                 end
-                if name and name ~= "" and isSpell and not passive then mem[name] = true end
+                if name and name ~= "" and isSpell and not passive and not never[name] then mem[name] = true end
             end
         end)
         -- second way: the pet's own action bar (the row of buttons that appears when the pet is out). Its abilities are listed
         -- there whichever spellbook functions this client has. A "token" is a command (Attack, Follow, Stay), not an ability.
         pcall(function()
-            if GetPetActionInfo then
+            if GetPetActionInfo and kindOk then
                 for i = 1, (NUM_PET_ACTION_SLOTS or 10) do
                     local name, _, isToken, _, _, _, spellID = GetPetActionInfo(i)
                     if spellID and spellID ~= 0 and C_Spell and C_Spell.GetSpellName then name = C_Spell.GetSpellName(spellID) or name end
-                    if name and name ~= "" and not isToken then mem[name] = true end
+                    if name and name ~= "" and not isToken and not never[name] then mem[name] = true end
                 end
             end
         end)

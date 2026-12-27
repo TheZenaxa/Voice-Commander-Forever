@@ -22,9 +22,9 @@ Size: VCF and VCFI are each about 200 MB to download and about 345 to 370 MB onc
 <p><a href="HELLO.md"><img src="buttons/hello-pink.png" width="442" height="50" alt="HELLO! A welcome from TheZenaxa"></a></p>
 <p><a href="OPEN-LETTER-TO-BLIZZARD.md"><img src="buttons/open-letter-teal.png" width="369" height="50" alt="AN OPEN LETTER TO BLIZZARD: how VCF works, in the open"></a></p>
 <p><a href="https://thezenaxa.github.io/Voice-Commander-Forever/guide/"><img src="buttons/guide-white.png" width="530" height="50" alt="THE GUIDE: how to use VCF, with pictures"></a></p>
-<p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/latest/download/VCF.NET.SETUP.exe"><img src="buttons/vcf-net-setup-0.10.530.png" width="344" height="50" alt="Download VCF NET SETUP.exe, version 0.10.530"></a></p>
+<p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/latest/download/VCF.NET.SETUP.exe"><img src="buttons/vcf-net-setup-0.10.532.png" width="344" height="50" alt="Download VCF NET SETUP.exe, version 0.10.532"></a></p>
 <p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/latest/download/READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt"><img src="buttons/readme-vcf-net-orange.png" width="504" height="50" alt="Download READ ME FIRST - HOW TO INSTALL VCF NET"></a></p>
-<p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/latest/download/VCFI.SETUP.exe"><img src="buttons/vcfi-setup-0.10.506.png" width="303" height="50" alt="Download VCFI SETUP.exe, version 0.10.506"></a></p>
+<p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/latest/download/VCFI.SETUP.exe"><img src="buttons/vcfi-setup-0.10.508.png" width="303" height="50" alt="Download VCFI SETUP.exe, version 0.10.508"></a></p>
 <p><a href="https://github.com/TheZenaxa/Voice-Commander-Forever/releases/latest/download/READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt"><img src="buttons/readme-vcfi.png" width="463" height="50" alt="Download READ ME FIRST - HOW TO INSTALL VCFI"></a></p>
 <p><a href="UPDATES.md"><img src="buttons/updates-green.png" width="315" height="50" alt="UPDATES, newest first: what changed in each release, with dates"></a></p>
 <p><a href="MILESTONES.md"><img src="buttons/milestones-aqua.png" width="178" height="50" alt="MILESTONES: what is done and what is still to come"></a></p>
@@ -110,7 +110,7 @@ A free tool that shows how well Windows understands you and how good the transla
 - Windows may say "Windows protected your PC" when you run the installer, because the programs are not signed. Click "More info", then "Run anyway".
 - After switching controller mode on or off, Loot, Catch or another Interact command may stop working. Restart the game.
 - While fishing, the X to interact may not show on the bobber. The FAQ has what helps.
-- "Fish" does not work when Fishing is only on the second page of the main action bar, or on the controller's own pages. Put it on another action bar.
+- "Fish" does not work when Fishing is only on the second side of Action Bar 1, or only on the slots you see in controller mode. Put it on another action bar, one you see with controller mode off.
 - With keyboard and mouse, opening objects such as a mailbox by voice is still in testing. You can open it with the mouse. Voice works once it is open.
 - Need, greed and pass are still in testing.
 

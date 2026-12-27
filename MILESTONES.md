@@ -337,6 +337,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 
 Built, waiting for the author to try them in the game (VCF):
 
+- Hunters get animal pet abilities and warlocks get demon ones, with wrong ones taken off (VCF 0.10.532, VCFI 0.10.508)
 - FISH casting from the action bar button Fishing is on, also one without a key (VCF 0.10.530, VCFI 0.10.506)
 - The game's Enable Interact Key kept on for LOOT, SHOP, CATCH and gathering, and an overwritten key put back by SCAN AND REPAIR (VCF 0.10.530, VCFI 0.10.506)
 - GO TO opening without the 4 second stop it had with MapWise (VCF 0.10.527, VCFI 0.10.503)
