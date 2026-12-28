@@ -5,6 +5,30 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.538 / VCFI 0.10.514: Search in GO TO shows every match, nearest first
+
+Published 2026-12-27 22:40 US Mountain Standard Time
+
+**GO TO: Search shows every match, nearest first (both)**
+- Before, Search showed one of each kind per map, the first one learned, which could be far away. Now it shows each one, with its name and, when known, its town.
+- The map you are on comes first, then other zones on the same continent, nearest to farthest. Other continents come last, by name.
+
+**GO TO lists the trainers and services MapWise knows (both)**
+- With the MapWise add-on installed and on, GO TO's lists and Search also show trainers and services you have not met yet. What you have learned yourself comes first in the lists. Without MapWise these extra lines are not there.
+- The hint on those lines says "Hooks into MapWise".
+
+**Helper add-ons:** VCF 373, VCFI 282. After updating, start VCF or VCFI, log in, and reload twice.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `A9FCA25BFA9A8E9940516085DEC9AE52807F6867679879E626663ACE21FE10AE`
+- VCFI.SETUP.exe: `02893C22AAC444C42DEEFBCA8AF8C915BE117047FF105E2C45B0E4B35F8D8B3C`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.536 / VCFI 0.10.512: GO TO freezes fixed
 
 Published 2026-12-27 22:14 US Mountain Standard Time

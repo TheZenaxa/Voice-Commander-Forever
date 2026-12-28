@@ -337,6 +337,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 
 Built, waiting for the author to try them in the game (VCF):
 
+- GO TO's Search shows every match, nearest first, and its lists include the trainers and services MapWise knows (VCF 0.10.538, VCFI 0.10.514)
 - GO TO looks for a way without stopping the game, and learns your steps in a fight too (VCF 0.10.536, VCFI 0.10.512)
 - The big tooltip box keeps up when the game hides text from add-ons (VCF 0.10.535, VCFI 0.10.511)
 - GO TO's tooltip box says what each line does in Search and the lists of people (VCF 0.10.534, VCFI 0.10.510)

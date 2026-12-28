@@ -65,7 +65,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- only press keys. FISH's hidden key now presses the bar button Fishing is on, whichever bar that is, and follows it when it is moved.
 -- v276 (user, 2026-12-27: "IF INTERACT KEY TICKED ON IN SETTINGS IS CRITICAL ... CAN VCF MAKE SURE THIS IS SET ON?"; "can we HIDE this message ... HIDDEN by default because we dont
 -- want people overwriting a key"): the game's Enable Interact Key is kept on with keyboard and mouse, and its "Assign an Interact Key" box stays hidden. See QG.interactOn.
-local VERSION = "280"
+local VERSION = "282"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -10684,6 +10684,70 @@ do
         end
         return out
     end
+    -- 2026-12-27 (user: "if mapwise knows a way, why didnt it pick up the answer to druid trainer in valanaar"; "Yes, add them"): THE TRAINERS AND SERVICES MAPWISE KNOWS and the
+    -- player has not learned yet, after the player's own. MapWise's list (MapWiseAPI.Data.records) is READ ONLY, live, in the player's own game: nothing of it is copied, saved or
+    -- shipped. Not for a character that shows only what it found itself, and not with MapWise unticked. The lines say "Hooks into MapWise" and no more.
+    GT.MWSERV = { banker = "Bank", innkeeper = "Inn", auctioneer = "Auction House", flightmaster = "Flight Master", stablemaster = "Stable Master", mailbox = "Mailbox", repair = "Repair" }
+    GT.MWPROF = { alchemy = "Alchemy", blacksmithing = "Blacksmithing", cooking = "Cooking", enchanting = "Enchanting", engineering = "Engineering", firstaid = "First Aid", fishing = "Fishing",
+        herbalism = "Herbalism", leatherworking = "Leatherworking", mining = "Mining", skinning = "Skinning", tailoring = "Tailoring" }
+    function GT.mwPeople(id)   -- what MapWise knows on this map: { t = the kind of place, who, x, y }
+        if GT.findAsIGo() or not GT.mwFallOn() then return {} end
+        local A = _G.MapWiseAPI
+        local R = type(A) == "table" and type(A.Data) == "table" and A.Data.records
+        if type(R) ~= "table" then return {} end
+        local C = GT.mwP
+        if not C or C.R ~= R or C.n ~= #R then
+            C = { R = R, n = #R, by = {} }; GT.mwP = C
+            local side = UnitFactionGroup and UnitFactionGroup("player")
+            for i = 1, #R do pcall(function()
+                local q = R[i]
+                if (q.faction == "Horde" or q.faction == "Alliance") and side and q.faction ~= side then return end
+                local kinds, has = {}, {}
+                for _, v in ipairs(q.services or {}) do has[v] = true end
+                for v in pairs(has) do
+                    if GT.MWSERV[v] then kinds[GT.MWSERV[v]] = true
+                    elseif GT.MWPROF[v] and has.trainer then kinds[GT.MWPROF[v] .. " Trainer"] = true end
+                end
+                if has.trainer and type(q.classTitle) == "string" and q.classTitle:find("^%a+ Trainer$") then kinds[q.classTitle] = true end
+                local who = q.kind == "npc" and type(q.en) == "string" and q.en ~= "" and q.en or nil
+                for t in pairs(kinds) do for _, p in ipairs(q.positions or {}) do
+                    if type(p.zone) == "number" and type(p.x) == "number" and type(p.y) == "number" and p.x > 0 and p.x < 1 and p.y > 0 and p.y < 1 then
+                        local l = C.by[p.zone]; if not l then l = {}; C.by[p.zone] = l end
+                        l[#l + 1] = { t = t, who = who, x = p.x, y = p.y }
+                    end
+                end end
+            end) end
+        end
+        return C.by[id] or {}
+    end
+    function GT.mwNew(c)   -- of those, the ones not learned yet: never a second line for one the player (or the map that comes with it) has
+        local out = {}
+        local w, h = GT.size(c.id)
+        local sp, seen, rep = db().spots[c.id] or {}, {}, {}
+        local _, svcs = GT.townsIn(c.id)
+        local function town(x, y)   -- its town: a learned service within 150 yards, else the nearest one within 400 (a town is bigger than that)
+            local t = GT.townNear(c.id, x, y); if t then return t end
+            local best, bd
+            for _, q in ipairs(svcs or {}) do local d = math.sqrt(((q[1] - x) * w) ^ 2 + ((q[2] - y) * h) ^ 2); if d < 400 and (not bd or d < bd) then best, bd = q.sub, d end end
+            return best or c.name
+        end
+        for _, q in ipairs(type(sp["Repair"]) == "table" and sp["Repair"] or {}) do if type(q) == "table" and type(q[1]) == "number" then rep[q.sub or town(q[1], q[2])] = true end end
+        for _, m in ipairs(GT.mwPeople(c.id)) do
+            local known = false
+            local function near(x, y, who) if (who and m.who and who == m.who) or math.sqrt(((x - m.x) * w) ^ 2 + ((y - m.y) * h) ^ 2) < 30 then known = true end end
+            local mine = sp[m.t]
+            if type(mine) == "table" and type(mine[1]) == "table" then for _, q in ipairs(mine) do if type(q[1]) == "number" then near(q[1], q[2], q.who) end end
+            else local x, y = GT.spot(c.id, m.t); if x then near(x, y) end end
+            for _, o in ipairs(seen) do if o.t == m.t then near(o.x, o.y, o.who) end end
+            local tn = town(m.x, m.y)
+            if m.t == "Repair" and rep[tn] then known = true end   -- one repair person for a town, as in the rest of the list
+            if not known then
+                if m.t == "Repair" then rep[tn] = true end
+                seen[#seen + 1] = m; out[#out + 1] = { t = m.t, who = m.who, x = m.x, y = m.y, town = tn }
+            end
+        end
+        return out
+    end
     function GT.placesFor(c)
         local out = { { name = "Back", act = "first", hint = "Say {Select:select} to go back" } }
         out[2] = { name = "Search", act = "search", hint = "Say {Select:select} to open the letter pad, or then say {Dictation:dictation} and speak a name" }   -- v263 (user: "search needs to be the first thing under back")
@@ -10730,11 +10794,17 @@ do
         local fa = GT.findAsIGo()
         for n in pairs(not fa and ROUGH[c.id] or {}) do add(n) end
         for n in pairs(not fa and type(ZENVCI_GOTO_NPCS) == "table" and ZENVCI_GOTO_NPCS.places and ZENVCI_GOTO_NPCS.places[c.id] or {}) do add(n) end
+        local okM, new = pcall(GT.mwNew, c)
+        for _, m in ipairs(okM and new or {}) do
+            svc[#svc + 1] = { t = QG.tr(m.t), w = m.who or "", town = m.town, mw = true, row = { name = QG.tr(m.t) .. (m.who and (", " .. m.who) or "") .. ", " .. m.town, act = "place", city = c, place = m.t, mw = true, bld = m.t == "Repair" or nil,
+                sx = m.x, sy = m.y, ssub = m.town ~= c.name and m.town or nil, hint = hintPlace(false, true) .. ". Hooks into MapWise" } }
+        end
         local lo = string.lower
         local hc, hx, hy = GT.here()
         local function far(r) if not (r.row.sx and hc and hc.id == c.id and hx) then return 0 end; return (r.row.sx - hx) ^ 2 + (r.row.sy - hy) ^ 2 end
         table.sort(svc, function(a, b)
             if a.t ~= b.t then return lo(a.t) < lo(b.t) end
+            if (a.mw or false) ~= (b.mw or false) then return not a.mw end   -- your own first
             if a.w ~= b.w then return lo(a.w) < lo(b.w) end
             if a.town ~= b.town then return lo(a.town) < lo(b.town) end
             return far(a) < far(b)
@@ -11037,13 +11107,21 @@ do
     -- everything learned, in every city: { name, city, x, y, kind }
     function GT.everything(kinds)
         local out = {}
+        local here, hx, hy = GT.here()
         for _, c in ipairs(GT.allMaps()) do
             if kinds.places then
-                for n in pairs((db().spots or {})[c.id] or {}) do local x, y, _, _, sb = GT.spot(c.id, n); if x then out[#out + 1] = { name = n, city = c, x = x, y = y, sub = sb } end end
+                -- 2026-12-27 (user: "Yes, nearest first"): every one of a kind, with its name and town. It was one for each map, the first learned: "druid trainer" led 2150 yards away, not to the near one
+                for n, l in pairs((db().spots or {})[c.id] or {}) do
+                    if type(l) == "table" and type(l[1]) == "table" then
+                        for _, q in ipairs(l) do if type(q) == "table" and type(q[1]) == "number" then out[#out + 1] = { name = n .. (q.who and (", " .. q.who) or ""), base = n, who = q.who, city = c, x = q[1], y = q[2], sub = q.sub, place = true } end end
+                    else local x, y, _, _, sb = GT.spot(c.id, n); if x then out[#out + 1] = { name = n, base = n, city = c, x = x, y = y, sub = sb, place = true } end end
+                end
                 for n, r in pairs(ROUGH[c.id] or {}) do if not ((db().spots or {})[c.id] or {})[n] and not (type(ZENVCI_GOTO_NPCS) == "table" and ZENVCI_GOTO_NPCS.places and ZENVCI_GOTO_NPCS.places[c.id] and ZENVCI_GOTO_NPCS.places[c.id][n]) then out[#out + 1] = { name = n, city = c, x = r[1], y = r[2], rough = true } end end
                 for n in pairs(type(ZENVCI_GOTO_NPCS) == "table" and ZENVCI_GOTO_NPCS.places and ZENVCI_GOTO_NPCS.places[c.id] or {}) do
-                    if not ((db().spots or {})[c.id] or {})[n] then local x, y = GT.spot(c.id, n); if x then out[#out + 1] = { name = n, city = c, x = x, y = y } end end
+                    if not ((db().spots or {})[c.id] or {})[n] then local x, y = GT.spot(c.id, n, here and here.id == c.id and hx or nil, here and here.id == c.id and hy or nil); if x then out[#out + 1] = { name = n, city = c, x = x, y = y } end end
                 end
+                local okM, new = pcall(GT.mwNew, c)   -- Search finds the ones MapWise knows too, by what they are and by name
+                for _, m in ipairs(okM and new or {}) do out[#out + 1] = { name = m.t .. (m.who and (", " .. m.who) or ""), base = m.t, who = m.who, city = c, x = m.x, y = m.y, sub = m.town ~= c.name and m.town or nil, mw = true, place = true } end
             end
             for _, kind in ipairs({ "npcs", "friends", "guild", "things" }) do
                 if kinds[kind] then for n, s in pairs(GT.kindTable(kind, c.id)) do
@@ -11055,12 +11133,27 @@ do
         table.sort(out, function(a, b) if a.name == b.name then return a.city.name < b.city.name end return a.name < b.name end)
         return out
     end
+    function GT.sayName(it)   -- its name in the player's language: the kind of place is translated, a person's name is not
+        return it.base and (QG.tr(it.base) .. (it.who and (", " .. it.who) or "")) or QG.tr(it.name)
+    end
+    function GT.lineOf(it)   -- the words of a found place or person: with its town when it is a place, as in the other lists
+        return GT.sayName(it) .. ((it.place and it.sub and it.sub ~= it.city.name) and (", " .. it.sub) or "")
+    end
+    function GT.once(items)   -- the same words twice: only the nearest (they come nearest first); a person who already stands there with a title is not listed again by name only
+        local out, had, titled = {}, {}, {}
+        for _, it in ipairs(items) do if it.place and it.who then titled[it.who .. "#" .. it.city.id] = true end end
+        for _, it in ipairs(items) do
+            local k = GT.lineOf(it) .. "#" .. it.city.id
+            if not had[k] and not (it.kind == "npcs" and titled[it.name .. "#" .. it.city.id]) then had[k] = true; out[#out + 1] = it end
+        end
+        return out
+    end
     function GT.listOf(items, empty)
         local here = GT.here()
         local out = { { name = "Back", act = "first", hint = "Say {Select:select} to go back" } }
         for _, it in ipairs(items) do
-            out[#out + 1] = { name = QG.tr(it.name) .. ((here and here.id == it.city.id) and "" or (" (" .. it.city.name .. ")")), act = "to", item = it,
-                hint = "Say {Select:select} to light the path" .. ((here and here.id == it.city.id) and "" or (": it shows when you are in " .. it.city.name)) }
+            out[#out + 1] = { name = GT.lineOf(it) .. ((here and here.id == it.city.id) and "" or (" (" .. it.city.name .. ")")), act = "to", item = it,
+                hint = "Say {Select:select} to light the path" .. ((here and here.id == it.city.id) and "" or (": it shows when you are in " .. it.city.name)) .. (it.mw and ". Hooks into MapWise" or "") }
         end
         if #items == 0 then out[#out + 1] = { name = empty, act = "first", hint = "Say {Select:select} to go back" } end
         return out
@@ -11143,10 +11236,11 @@ do
             say1(#hits .. " found for " .. q .. ". {Move Down:move down} and say {Select:select}") return
         end
         for _, it in ipairs(GT.everything({ places = true, npcs = true, friends = true, guild = true, things = true, areas = true })) do
-            local tn = QG.tr(it.name)
+            local tn = GT.sayName(it)
             if it.name:lower():find(q, 1, true) or tn:lower():find(q, 1, true) or (qs ~= "" and (GT.squash(it.name):find(qs, 1, true) or GT.squash(tn):find(qs, 1, true))) then hits[#hits + 1] = it end
         end
         pcall(GT.nearFirst, hits)
+        hits = GT.once(hits)
         GT.page = 1; build(GT.listOf(hits, "nothing found for " .. q)); mark.kind, mark.i = "goto", (#hits > 0 and 2 or 1); lightUp(GT.lines)
         say1(#hits .. " found for " .. q .. ". {Move Down:move down} and say {Select:select}")
     end
@@ -11494,7 +11588,8 @@ do
             if way == t then return GT.offerWay(t, how .. (where and (", " .. where) or "")) end
             return GT.leadVia(way, how)
         end
-        if t.guard and not t.town and GT.mwFallOn() and GT.mwApi() then   -- v263 rule 4: a guard's mark no walked way leads to yet
+        if (t.guard or t.mw) and not t.town and GT.mwFallOn() and GT.mwApi() then   -- (mw: one only MapWise knows, outside the known towns)
+              -- v263 rule 4: a guard's mark no walked way leads to yet
             GT.goal = t; GT.target = nil; GT.close()
             GT.ans(t.name .. ": " .. (where or away)) return
         end
@@ -11663,7 +11758,7 @@ do
         end
         if e.act == "to" then
             local it = e.item
-            GT.setGoal({ id = it.city.id, name = it.name, city = it.city.name, x = it.x, y = it.y, rough = it.rough, said = 0, sub = it.sub, noPath = it.crit }, "path to " .. it.name)
+            GT.setGoal({ id = it.city.id, name = it.name, city = it.city.name, x = it.x, y = it.y, rough = it.rough, said = 0, sub = it.sub, noPath = it.crit, mw = it.mw }, "path to " .. it.name)
             return
         end
         if e.act == "cont" then GT.page = 1; build(GT.levels("cont", e.val)); mark.i = 1; lightUp(GT.lines) return end
@@ -11742,7 +11837,7 @@ do
             local x, y, rough, src, sub = GT.spot(e.city.id, e.place, hx, hy)
             if e.sx then x, y, rough, src, sub = e.sx, e.sy, false, nil, e.ssub end   -- v231 the exact spot of the row chosen
             if not x then GT.ans("the " .. e.place .. "'s spot is not known yet: stand at it, say {Go To:go to} and choose Mark where I stand") return end
-            GT.setGoal({ id = e.city.id, name = e.place, city = e.city.name, x = x, y = y, rough = rough, said = 0, src = src, sub = sub }, "path to the " .. e.place .. (rough and " (rough spot)" or ""))
+            GT.setGoal({ id = e.city.id, name = e.place, city = e.city.name, x = x, y = y, rough = rough, said = 0, src = src, sub = sub, mw = e.mw }, "path to the " .. e.place .. (rough and " (rough spot)" or ""))
         end
     end
     -- the lighted path on the minimap and the world map
