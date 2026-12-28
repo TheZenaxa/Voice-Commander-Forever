@@ -5,6 +5,31 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.536 / VCFI 0.10.512: GO TO freezes fixed
+
+Published 2026-12-27 22:14 US Mountain Standard Time
+
+**GO TO freezes fixed (both). Please update if you use GO TO**
+- On the way to a place GO TO had no walked path to, the game could freeze for 1 to 3 seconds, about every 10 seconds. The search that caused it is now too short to notice.
+- While MapWise leads you, GO TO only checks whether it knows a walked way yet.
+
+**GO TO learns your steps in a fight too (both)**
+- Steps walked during a fight were lost, which cut the path you were walking into pieces.
+
+**The map that comes with VCF and VCFI (both)** has the newest walks, up to the evening of 27 December.
+
+**Helper add-ons:** VCF 371, VCFI 280. After updating, start VCF or VCFI, log in, and reload twice.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `55FC282DC246925D808D83039AD281A897ED3F9E906F19E706AA790D63F01FD2`
+- VCFI.SETUP.exe: `47A4B07343D66A99AD8C0D063CA324256EC47183ADC9EF2B20BB354346C42640`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.535 / VCFI 0.10.511: the big tooltip box follows what you point at
 
 Published 2026-12-27 14:44 US Mountain Standard Time

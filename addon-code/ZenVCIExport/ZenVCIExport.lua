@@ -65,7 +65,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- only press keys. FISH's hidden key now presses the bar button Fishing is on, whichever bar that is, and follows it when it is moved.
 -- v276 (user, 2026-12-27: "IF INTERACT KEY TICKED ON IN SETTINGS IS CRITICAL ... CAN VCF MAKE SURE THIS IS SET ON?"; "can we HIDE this message ... HIDDEN by default because we dont
 -- want people overwriting a key"): the game's Enable Interact Key is kept on with keyboard and mouse, and its "Assign an Interact Key" box stays hidden. See QG.interactOn.
-local VERSION = "279"
+local VERSION = "280"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -8335,12 +8335,13 @@ do
             L = { id = c.id, X = X, Y = Y, exp = 0, pid = setmetatable({}, { __mode = "k" }) }; GT.lastPt = L; crumb = true
         elseif L then
             local v = 0; pcall(function() v = GetUnitSpeed("player") or 0 end)
-            L.exp = L.exp + v * dt   -- how far your speed says you went since the last breadcrumb
+            -- 2026-12-27 in a fight the game hides your speed from add-ons, and every step there was lost to an error: then only the distance walked counts
+            if QG.hidden(v) then L.noSpeed = true else L.exp = L.exp + v * dt end   -- how far your speed says you went since the last breadcrumb
             local d = math.sqrt((X - L.X) ^ 2 + (Y - L.Y) ^ 2)
             if d >= 1 then
-                if falling or L.exp <= 0 or d / L.exp >= 0.7 then crumb = true
+                if falling or L.noSpeed or L.exp <= 0 or d / L.exp >= 0.7 then crumb = true
                 else L.blocked = true end   -- pushing, barely moving: nothing learned from this stretch
-                L.X, L.Y, L.exp = X, Y, 0
+                L.X, L.Y, L.exp, L.noSpeed = X, Y, 0, nil
             end
         end
         writeAll(function()
@@ -9795,7 +9796,8 @@ do
         end
         return ox, oy
     end
-    function GT.route(id, px, py, tx, ty, avoid)
+    function GT.route(id, px, py, tx, ty, avoid, noGuess)   -- noGuess: only the walked ways are looked at; the 5th answer is true when a guess across a gap could have changed it
+        local unsure
         if not GT.noLearn() and GT.twSeeded[id] == nil then pcall(GT.twSeed, id) end   -- v261
         local w, h = GT.size(id)
         local has = {}
@@ -9931,7 +9933,8 @@ do
                 end
                 local near = (not p0) or done[p0]
                 local R = GT.rc[m]
-                if not near then
+                if not near and noGuess then unsure = true
+                elseif not near then
                     -- the walked ways, each its own group (the ones you may see, in SHOW AS I GO)
                     local grp, sizes, gn = {}, {}, 0
                     for i2 in pairs(P) do
@@ -9947,35 +9950,48 @@ do
                     local big, bs = nil, -1
                     for k2, n2 in pairs(sizes) do if n2 > bs then big, bs = k2, n2 end end
                     -- for every two ways, their closest two points within 30 yards (found from the smaller ways, so it stays cheap)
-                    local best = {}
+                    -- 2026-12-27 (user: "really ugly lag spikes"): this took over 2 seconds on a big map. Now with 30-yard buckets and plain numbers: the same pairs, far fewer steps
+                    local best, cell, xs, ys = {}, {}, {}, {}
+                    for i2 in pairs(grp) do
+                        local q = P[i2]
+                        local qx, qy = q[1] * w, q[2] * h
+                        xs[i2], ys[i2] = qx, qy
+                        local ck = math.floor(qx / 30) * 65536 + math.floor(qy / 30)
+                        local cl = cell[ck]; if not cl then cl = {}; cell[ck] = cl end; cl[#cl + 1] = i2
+                    end
                     for i2, gi in pairs(grp) do
                         if gi ~= big then
-                            local q = P[i2]
-                            local qx, qy = q[1] * w, q[2] * h
-                            local cx, cy = math.floor(qx / 2), math.floor(qy / 2)
-                            for ax = cx - 15, cx + 15 do
-                                for ay = cy - 15, cy + 15 do
-                                    for j2 in pairs(ix[ax .. ":" .. ay] or {}) do
+                            local z, qx, qy = P[i2][4], xs[i2], ys[i2]
+                            local cx, cy = math.floor(qx / 30), math.floor(qy / 30)
+                            local mine = best[gi]; if not mine then mine = {}; best[gi] = mine end
+                            for ax = cx - 1, cx + 1 do
+                                for ay = cy - 1, cy + 1 do
+                                    local cl = cell[ax * 65536 + ay]
+                                    if cl then for ci = 1, #cl do
+                                        local j2 = cl[ci]
                                         local gj = grp[j2]
-                                        if gj and gj ~= gi then
-                                            local r = P[j2]
-                                            local d = math.sqrt((r[1] * w - qx) ^ 2 + (r[2] * h - qy) ^ 2)
-                                            if d <= 30 and (q[4] == nil) == (r[4] == nil) and (not q[4] or math.abs(q[4] - r[4]) < 4) then   -- v260 never guessed from one floor to another
-                                                local pk = math.min(gi, gj) .. ":" .. math.max(gi, gj)
-                                                if not best[pk] or d < best[pk][3] then best[pk] = { i2, j2, d } end
+                                        if gj ~= gi then
+                                            local d = (xs[j2] - qx) ^ 2 + (ys[j2] - qy) ^ 2
+                                            local bj = mine[gj]
+                                            if d <= 900 and (not bj or d < bj[3]) then
+                                                local z2 = P[j2][4]
+                                                if (z == nil) == (z2 == nil) and (not z or math.abs(z - z2) < 4) then mine[gj] = { i2, j2, d } end   -- v346 never guessed from one floor to another
                                             end
                                         end
-                                    end
+                                    end end
                                 end
                             end
                         end
                     end
                     local GAP, any = {}, false
-                    for _, b in pairs(best) do
-                        local a2, b2, d = b[1], b[2], math.max(b[3], 0.1)
+                    for gi, mine in pairs(best) do for gj, b in pairs(mine) do
+                        local o = best[gj] and best[gj][gi]
+                        if not (o and (o[3] < b[3] or (o[3] == b[3] and gj < gi))) then   -- one pair for every two ways: the closer of the two finds
+                        local a2, b2, d = b[1], b[2], math.max(math.sqrt(b[3]), 0.1)
                         GAP[a2] = GAP[a2] or {}; GAP[b2] = GAP[b2] or {}
                         GAP[a2][b2] = d; GAP[b2][a2] = d; any = true
-                    end
+                        end
+                    end end
                     if any then
                         cost, nxt, done = search(GAP)
                         if R then R.cost, R.nxt, R.done, R.gap = cost, nxt, done, GAP end
@@ -10124,7 +10140,7 @@ do
             end
         end
         pts[#pts + 1] = { tx, ty }
-        return pts, rough, has, alt
+        return pts, rough, has, alt, unsure
     end
     -- v261 (user, 2026-11-30: "exploration first ... IF the player has questie enabled, then anything GO TO can't find, it'll ask questie rather than return don't know yet"):
     -- QUESTIE AS THE FALLBACK. VCF always keeps learning its own places, NPCs and walkways. Only when a place or NPC is not known from your own exploration, and the QuestieDB
@@ -11196,7 +11212,9 @@ do
         return out
     end
     function GT.walked(id, ax, ay, bx, by, avoid)   -- a walked way all along? its yards, or nil
-        local pts, rough, has = GT.route(id, ax, ay, bx, by, avoid)
+        -- 2026-12-27 asked every 2 seconds while MapWise leads: a guess is no walked way, so none is made for this question
+        local pts, rough, has, _, unsure = GT.route(id, ax, ay, bx, by, avoid, true)
+        if unsure and not rough then pts, rough, has = GT.route(id, ax, ay, bx, by, avoid) end
         if rough or type(pts) ~= "table" or #pts < 2 then return nil end
         local w, h = GT.size(id)
         local len = 0
