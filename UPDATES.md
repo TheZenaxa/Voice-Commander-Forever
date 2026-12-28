@@ -5,6 +5,30 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.539 / VCFI 0.10.515: a leftover MapWise path is gone
+
+Published 2026-12-28 00:36 US Mountain Standard Time
+
+**GO TO: a leftover MapWise path is gone (both)**
+- When MapWise started a GO TO trip and GO TO took it over, MapWise's path could stay on the minimap, even after you arrived. Now it goes away when GO TO takes over, and when the trip ends or you turn it off.
+- MapWise's map pin could stay too, also after a reload. That is fixed as well. A pin you placed yourself still comes back.
+- A pin already left behind by an earlier version has to be taken off by you, on the big map.
+- This is only for players who use the MapWise add-on.
+
+**The map that comes with VCF and VCFI (both)** has the newest walks, up to the evening of 27 December.
+
+**Helper add-ons:** VCF 374, VCFI 283. After updating, start VCF or VCFI, log in, and reload twice.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `0F3B4BA8DF7CAE2035B79E7F313567E64FA822427AE6EAF00203FE1C8061EBBA`
+- VCFI.SETUP.exe: `20551ED865DC9F94C01C1B2958AED9397A4EEDAEEB6B5E79D3A820611C73662E`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.538 / VCFI 0.10.514: Search in GO TO shows every match, nearest first
 
 Published 2026-12-27 22:40 US Mountain Standard Time

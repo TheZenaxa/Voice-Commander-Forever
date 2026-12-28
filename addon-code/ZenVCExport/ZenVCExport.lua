@@ -65,7 +65,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- only press keys. FISH's hidden key now presses the bar button Fishing is on, whichever bar that is, and follows it when it is moved.
 -- v367 (user, 2026-12-27: "IF INTERACT KEY TICKED ON IN SETTINGS IS CRITICAL ... CAN VCF MAKE SURE THIS IS SET ON?"; "can we HIDE this message ... HIDDEN by default because we dont
 -- want people overwriting a key"): the game's Enable Interact Key is kept on with keyboard and mouse, and its "Assign an Interact Key" box stays hidden. See QG.interactOn.
-local VERSION = "373"
+local VERSION = "374"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -12932,7 +12932,17 @@ do
         end
         pcall(function()
             local A, V = GT.mwApi()
-            if A and V.activeRoute == M.route and type(A.RouteNavigation) == "table" and A.RouteNavigation.Stop then A.RouteNavigation:Stop() end
+            if not (A and V.activeRoute == M.route) then return end
+            -- v374 (user, 2026-12-27, Deeters in Valanaar: "this path sticking even after arriving at destination"): Stop alone leaves the route there, and
+            -- MapWise's minimap draws it as long as it is there; its pin came off a moment later, when VCF had already taken it for the player's own and put it
+            -- back at the end. The route is ended whole, as MapWise's own FieldMapTools EndRoute does. Not V:Reset(): that also empties a quest tour.
+            local N, W, R = A.RouteNavigation, A.RouteWorldNavigation, A.MinimapRoute
+            if type(N) == "table" and N.Stop then N:Stop() end
+            V.activeRoute, V.start, V.goal = nil, nil, nil
+            if type(N) == "table" and N.SyncRoute then N:SyncRoute() end
+            if type(W) == "table" and W.Release then W:Release() end
+            if type(R) == "table" and R.Clear then R:Clear() end
+            if V.HideDrawing then V:HideDrawing() end   -- the big map, if it is open
         end)
     end
     function GT.mwFollow(d)   -- one tick while MapWise leads to d: its tings, and "Destination reached" when MapWise says you are there. true while it leads
