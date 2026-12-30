@@ -5,6 +5,33 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.540 / VCFI 0.10.516: GO TO learns three times as much of a map
+
+Published 2026-12-30 10:51 US Mountain Standard Time
+
+**GO TO learns three times as much of a map (both)**
+- GO TO keeps up to 120,000 walked points for each map. It was 40,000, and a very well walked map could fill up without a word: new paths there were no longer learned.
+- GO TO now tells you, on the screen and aloud, when a map is nearly full, and again when it is full. A full map still leads you.
+- What is learned stays exactly as you walked it. A map that fills up makes the game's saved file bigger, so a reload takes a little longer.
+
+**GO TO's search is lighter (both)**
+- While you were led and learned new steps, the game could stop for a moment every 10 seconds, most of all in a big city. That work is now done in small slices.
+- Choosing a place far away on a very large map can still take a moment.
+
+**The map that comes with VCF and VCFI (both)** has the newest walks, up to the night of 30 December.
+
+**Helper add-ons:** VCF 375, VCFI 284. After updating, start VCF or VCFI, log in, and reload twice.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `ED5EF1F15897EBE1414D13BF8A98E06D6DBB04F7484F26CEDBC6832FD8CF8E6C`
+- VCFI.SETUP.exe: `6CFA4184F6276D88FC54AC38B3660436F7BCAE091D6CCFB7E89B8FD3B5138B80`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.539 / VCFI 0.10.515: a leftover MapWise path is gone
 
 Published 2026-12-28 00:36 US Mountain Standard Time

@@ -65,7 +65,7 @@ ZenVCIExportDB = ZenVCIExportDB or {}
 -- only press keys. FISH's hidden key now presses the bar button Fishing is on, whichever bar that is, and follows it when it is moved.
 -- v276 (user, 2026-12-27: "IF INTERACT KEY TICKED ON IN SETTINGS IS CRITICAL ... CAN VCF MAKE SURE THIS IS SET ON?"; "can we HIDE this message ... HIDDEN by default because we dont
 -- want people overwriting a key"): the game's Enable Interact Key is kept on with keyboard and mouse, and its "Assign an Interact Key" box stays hidden. See QG.interactOn.
-local VERSION = "283"
+local VERSION = "284"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVCI_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -7933,8 +7933,23 @@ do
         end
         if not c.ready then return own and (pl.n or 0) >= (bl.n or 0) and pl or bl end   -- v261 the fuller of the two for that moment (a new player's own map is nearly empty)
         local now = GetTime and GetTime() or 0
-        if own and (c.pl ~= pl or c.pn ~= pl.n or c.pv ~= (GT.lver[pl] or 0)) and now - (c.at or 0) >= 10 then pcall(GT.mixAdd, c, pl, false) end
+        if c.adding then
+            if now - c.adding > 5 then c.adding = nil; pcall(GT.mixAdd, c, pl, false) end   -- (no timers: done at once)
+        elseif own and (c.pl ~= pl or c.pn ~= pl.n or c.pv ~= (GT.lver[pl] or 0)) and now - (c.at or 0) >= 10 then
+            c.adding = now   -- 2026-12-30 a little each picture: on a big map it held the game up every 10 seconds
+            local co = coroutine.create(function() GT.mixAdd(c, pl, true) end)
+            GT.slices(co, function() return c.adding ~= nil and GT.mixL[id] == c end, function() c.adding = nil end)
+        end
         return c.m
+    end
+    -- 2026-12-30 (user: the hitch every 10 seconds in Orgrimmar): long work is done in small slices, one each picture, until it is done or not wanted any more
+    function GT.slices(co, wanted, done)
+        local function go()
+            if not wanted() then return end
+            local ok = coroutine.resume(co)
+            if ok and coroutine.status(co) ~= "dead" then C_Timer.After(0, go) elseif done then done(ok) end
+        end
+        C_Timer.After(0, go)
     end
     function GT.mixStep(c)
         if not c.co or coroutine.status(c.co) == "dead" then return end
@@ -7970,8 +7985,8 @@ do
         if c.pl ~= pl then c.pl, c.map, c.done = pl, {}, 0 end
         local m, G, w, h, map = c.m, c.G, c.w, c.h, c.map
         local P, E = m.p, m.e
-        local k = 0
-        for i = c.done + 1, pl.n or 0 do
+        local k, last, ver = 0, pl.n or 0, GT.lver[pl] or 0   -- (steps walked meanwhile come with the next one)
+        for i = c.done + 1, last do
             local q = pl.p[i]
             if type(q) == "table" then
                 local X, Y = q[1] * w, q[2] * h
@@ -7993,10 +8008,10 @@ do
             end
             k = k + 1; if slow and k % 400 == 0 then coroutine.yield() end
         end
-        c.done = math.max(c.done, pl.n or 0)
-        for i, ei in pairs(pl.e or {}) do
-            local a = map[i]
-            if a then for j, u in pairs(ei) do
+        c.done = math.max(c.done, last)
+        for i = 1, last do
+            local ei, a = pl.e and pl.e[i], map[i]
+            if a and ei then for j, u in pairs(ei) do
                 local b = map[j]
                 if b and b ~= a and (E[a][b] or 0) < u then E[a][b] = u end
             end end
@@ -8011,7 +8026,7 @@ do
             if a and b and a ~= b then m.drop[a .. ">" .. b] = true end
         end
         m.tw = pl.tw   -- v260 the towers the player has learned
-        c.pn, c.pv, c.at = pl.n, GT.lver[pl] or 0, GetTime and GetTime() or 0
+        c.pn, c.pv, c.at = last, ver, GetTime and GetTime() or 0
         GT.lver[m] = (GT.lver[m] or 0) + 1   -- routes are searched again
     end
     local function cityOf(id) for _, c in ipairs(CITIES) do if c.id == id then return c end end end
@@ -8406,6 +8421,7 @@ do
             elseif m.swim then m.swim[uk] = nil end
         end)
         if crumb and L then L.blocked = nil; L.wasFalling = falling end
+        if crumb then pcall(GT.fullLook, c, sharedDb().lines and sharedDb().lines[c.id]) end
         if landed then
             -- v261 (the user's own hop off the inside of Thunder Bluff's ramp, 2026-12-21): a short fall toward the middle of a tower is a drop to another floor too
             local S0, F0 = GT.twS, GT.fallF
@@ -8423,6 +8439,19 @@ do
     end
     -- v317 a breadcrumb into a map's walked lines: merged (and averaged) into a known one within a yard at the same height, else a new one. Returns its number.
     -- The quick lookup (2-yard buckets) is built when first needed and never saved.
+    GT.FULL = 120000   -- 2026-12-30 (user: "Yes, 120,000"; 40,000 before, and Zephras Isle was full without a word)
+    GT.fullSaid = {}
+    function GT.fullLook(c, m)   -- the words are the user's. Once for each login and map, never in a fight; in the messages box and read aloud
+        local n = m and m.n or 0
+        if n < GT.FULL * 0.9 or (InCombatLockdown and InCombatLockdown()) then return end
+        local k = (n >= GT.FULL and "full:" or "near:") .. c.id
+        if GT.fullSaid[k] then return end
+        GT.fullSaid[k] = true; if n >= GT.FULL then GT.fullSaid["near:" .. c.id] = true end
+        local nm = c.name or GT.nameOf(c.id)
+        local line = n >= GT.FULL and ("GO TO's map of " .. nm .. " is full. It still leads you, but it can't learn new paths here.")
+            or ("GO TO's map of " .. nm .. " is nearly full. It can learn a little more here.")
+        say1(line); if ZenVCMsg and ZenVCMsg.queue then pcall(ZenVCMsg.queue, QG.tr and QG.tr(line) or line) end
+    end
     GT.lidx = setmetatable({}, { __mode = "k" })
     GT.lver = setmetatable({}, { __mode = "k" })
     GT.rc = setmetatable({}, { __mode = "k" })     -- the last search per map's lines (the search from the place does not depend on where you stand)
@@ -8477,7 +8506,7 @@ do
             if nk ~= ok then if ix[ok] then ix[ok][best] = nil end; ix[nk] = ix[nk] or {}; ix[nk][best] = true end
             return best
         end
-        if m.n >= 40000 then return nil end
+        if m.n >= GT.FULL then return nil end
         m.n = m.n + 1
         m.p[m.n] = { X / w, Y / h, 1, z }
         GT.lver[m] = (GT.lver[m] or 0) + 1
@@ -8586,7 +8615,7 @@ do
             local ids, floors = {}, 0
             for i, q in pairs(bl.p) do if q[4] and GT.twDist(q[1] * w, q[2] * h, bt.x, bt.y) <= math.max(bt.r + 1, type(bt.deck) == "table" and bt.deck.r or 0) then ids[#ids + 1] = i; floors = floors + 1 end end
             local nd = 0; for _ in pairs(bt.doors or {}) do nd = nd + 1 end
-            local sig, take = nd .. ":" .. floors, floors > 0 and nd > 0 and (m.n or 0) < 38000
+            local sig, take = nd .. ":" .. floors, floors > 0 and nd > 0 and (m.n or 0) < GT.FULL * 0.95
             for _, t in ipairs(m.tw or {}) do
                 if GT.twDist(t.x, t.y, bt.x, bt.y) < t.r + bt.r and (t.sig == sig or #t.doors >= nd) then take = false end
             end
@@ -9718,7 +9747,7 @@ do
             local a = P[i]
             if a then for j in pairs(nb) do
                 local b = P[j]
-                if b and i < j then D.d[i * 131072 + j] = GT.stripAt(m, w, h, D, ix, a, b) end
+                if b and i < j then D.d[i * 1048576 + j] = GT.stripAt(m, w, h, D, ix, a, b) end
             end end
             k = k + 1; if k % 60 == 0 then coroutine.yield() end
         end
@@ -9763,7 +9792,7 @@ do
         local n = #chain
         for i = 1, n do X[i], Y[i] = P[chain[i]][1] * w, P[chain[i]][2] * h end
         local mx, my, fav = {}, {}, {}
-        for i = 1, n - 1 do local a, b = chain[i], chain[i + 1]; fav[i] = (D.d[math.min(a, b) * 131072 + math.max(a, b)] or 0) >= 4 end   -- (a street walked once or twice has no middle: the walk itself is the line)
+        for i = 1, n - 1 do local a, b = chain[i], chain[i + 1]; fav[i] = (D.d[math.min(a, b) * 1048576 + math.max(a, b)] or 0) >= 4 end   -- (a street walked once or twice has no middle: the walk itself is the line)
         for i = 1, n do
             mx[i], my[i] = X[i], Y[i]
             local z = P[chain[i]][4]
@@ -9796,6 +9825,235 @@ do
         end
         return ox, oy
     end
+    -- 2026-12-30 THE SEARCH, in pieces. It goes outward from the place over the walked links (Dijkstra); what it has settled is final, so it can stop when it has
+    -- reached you, go on when you move, and be finished in slices. What a link costs is as before (v302, v322, v346, v350).
+    function GT.svMs() return debugprofilestop and debugprofilestop() or 0 end
+    function GT.svFlat(m, w, h, q)   -- v346 learned before with no floor, inside a tower that is known: costs 20 times
+        if q[4] or not m.tw then return false end
+        local t = GT.twAt(m, q[1] * w, q[2] * h)
+        if not t or t.ok < 1 then return false end
+        -- v350 two ways out on different floors known: the ramp between them is, and is the way. Only one: the walks from before are still a way through
+        if t.many == nil then t.many = false; for a = 1, #t.doors do for c = a + 1, #t.doors do if math.abs(t.doors[a].turn - t.doors[c].turn) > 0.4 then t.many = true end end end end
+        return t.many and 20 or 3
+    end
+    function GT.svNew(m, w, h, g, SD, vis, avoid, GAP)
+        local P, E, K = m.p, m.e, 1048576
+        local dn, sw = {}, {}
+        for k in pairs(m.drop or {}) do local a, b = k:match("^(%d+)>(%d+)$"); if a then dn[a * K + b] = true end end
+        if avoid then for k in pairs(m.swim or {}) do local a, b = k:match("^(%d+):(%d+)$"); if a then sw[a * K + b] = true end end end
+        local hasD, hasS, D = next(dn) ~= nil, next(sw) ~= nil, SD and SD.d
+        local tower, fl = m.tw and #m.tw > 0, {}
+        local function flat(i, q)
+            if not tower then return false end
+            local f = fl[i]; if f == nil then f = GT.svFlat(m, w, h, q); fl[i] = f end
+            return f
+        end
+        local cost, nxt, done = { [g] = 0 }, {}, {}
+        local H, HC, n, sqrt = { g }, { 0 }, 1, math.sqrt
+        local S = { cost = cost, nxt = nxt, done = done, at = 0 }
+        -- on until stop() says so (asked every 32 points), the time (milliseconds) is up, or nothing is left
+        function S.go(stop, ms)
+            local t0, cnt = ms and GT.svMs(), 0
+            while n > 0 do
+                local cur, cc = H[1], HC[1]
+                local li, lc = H[n], HC[n]
+                H[n], HC[n] = nil, nil; n = n - 1
+                if n > 0 then
+                    local k = 1
+                    while true do
+                        local c = 2 * k; if c > n then break end
+                        if c < n and HC[c + 1] < HC[c] then c = c + 1 end
+                        if HC[c] >= lc then break end
+                        H[k], HC[k] = H[c], HC[c]; k = c
+                    end
+                    H[k], HC[k] = li, lc
+                end
+                local cq = P[cur]
+                if not done[cur] and cq then
+                    done[cur] = true; S.at = cc
+                    local cx, cy, cf = cq[1] * w, cq[2] * h, flat(cur, cq)
+                    for q, use in pairs(E[cur] or {}) do
+                        local nq = P[q]
+                        if nq and not done[q] and (not vis or vis[q]) then
+                            -- you walk q -> cur. v302: back UP a drop you only ever came down costs 1000 times (used only if there is no other way at all)
+                            local dx, dy = nq[1] * w - cx, nq[2] * h - cy
+                            -- v322 SETTLED: a link walked 3 times or more is the path to use; walked twice costs half again, once costs double
+                            local mul = (use >= 3) and 1 or ((use == 2) and 1.5 or 2)
+                            local uk = cur < q and cur * K + q or q * K + cur
+                            local sd = D and D[uk]
+                            if sd and sd >= 4 then mul = 0.62 * (1 + 3 / (sd + 0.3)) end   -- v350 a strip with four walks or more is the winner; else chosen as before
+                            local skip = false
+                            if hasD then
+                                local a, b = dn[cur * K + q], dn[q * K + cur]
+                                if a and not b then mul = 1000 end
+                                if avoid and (a or b) then skip = true end
+                            end
+                            if hasS and sw[uk] then skip = true end
+                            local f = cf or flat(q, nq)
+                            if f then mul = mul * f end
+                            local nc = cc + sqrt(dx * dx + dy * dy) * mul
+                            if not skip and (not cost[q] or nc < cost[q]) then
+                                cost[q] = nc; nxt[q] = cur; n = n + 1
+                                local k = n
+                                while k > 1 do local pk = (k - k % 2) / 2; if HC[pk] <= nc then break end; H[k], HC[k] = H[pk], HC[pk]; k = pk end
+                                H[k], HC[k] = q, nc
+                            end
+                        end
+                    end
+                    for q, len in pairs(GAP and GAP[cur] or {}) do   -- v323 a gap between two walked ways: a guessed yard costs ten walked ones
+                        if not done[q] and P[q] then
+                            local nc = cc + len * 10
+                            if not cost[q] or nc < cost[q] then
+                                cost[q] = nc; nxt[q] = cur; n = n + 1
+                                local k = n
+                                while k > 1 do local pk = (k - k % 2) / 2; if HC[pk] <= nc then break end; H[k], HC[k] = H[pk], HC[pk]; k = pk end
+                                H[k], HC[k] = q, nc
+                            end
+                        end
+                    end
+                end
+                cnt = cnt + 1
+                if cnt % 32 == 0 then
+                    if stop and stop() then return "there" end
+                    if t0 and (GT.svMs() - t0 >= ms or cnt >= 1500) then return "time" end
+                end
+            end
+            S.all = true
+            return "all"
+        end
+        return S
+    end
+    function GT.svReach(S, p0)   -- far enough that the way from p0 is final, and the other points around it too
+        if S.all or not p0 then return end
+        if S.done[p0] and S.at >= S.cost[p0] + 100 then return end
+        S.go(function() return S.done[p0] and S.at >= S.cost[p0] + 100 end)
+    end
+    function GT.svGoal(m, w, h, TX, TY, tz, vis)   -- the known point nearest the place, within 24 yards (v346 a place whose floor is known: of that floor, within 12)
+        local P, E, ix = m.p, m.e, GT.lineIndex(m, w, h)
+        local bx, by = math.floor(TX / 2), math.floor(TY / 2)
+        local g, gd, g2, d2
+        for ax = bx - 12, bx + 12 do for ay = by - 12, by + 12 do for i in pairs(ix[ax .. ":" .. ay] or {}) do
+            local q = P[i]
+            if q and E[i] and (not vis or vis[i]) then
+                local b = (q[1] * w - TX) ^ 2 + (q[2] * h - TY) ^ 2
+                if b <= 576 and (not gd or b < gd) then g, gd = i, b end
+                if tz and q[4] and math.abs(q[4] - tz) < 4 and b <= 144 and (not d2 or b < d2) then g2, d2 = i, b end
+            end
+        end end end
+        return g2 or g
+    end
+    function GT.svNearest(C)   -- the walked point nearest you, within 100 yards (v346 in a tower this is any floor: they are all joined by the ramp)
+        local m, w, h, PX, PY, vis = C.m, C.w, C.h, C.px, C.py, C.vis
+        local P, E, ix = m.p, m.e, GT.lineIndex(m, w, h)
+        local bx, by = math.floor(PX / 2), math.floor(PY / 2)
+        local p0, pd
+        for rr = 0, 50 do
+            if pd and (rr - 1) * 2 > math.sqrt(pd) then break end
+            for ax = bx - rr, bx + rr do
+                local edge = ax == bx - rr or ax == bx + rr
+                for ay = by - rr, by + rr, (edge or rr == 0) and 1 or 2 * rr do
+                    for i in pairs(ix[ax .. ":" .. ay] or {}) do
+                        if E[i] and P[i] and (not vis or vis[i]) then
+                            local q = P[i]; local a = (q[1] * w - PX) ^ 2 + (q[2] * h - PY) ^ 2
+                            if a <= 10000 and (not pd or a < pd) then p0, pd = i, a end
+                        end
+                    end
+                end
+            end
+        end
+        return p0
+    end
+    -- v323 GAPS (user, 2026-12-11: "takes me as far as it can, okay, then why not straight line to the closest place that reconnects to a line
+    -- that leads to destination?", preferred over aiming anywhere within 24 yards: "which is just losing accuracy"). The search runs on walked lines
+    -- only. Only when none of them joins you to the place, it runs again allowing GAPS: the shortest straight piece (30 yards at most) between two walked
+    -- ways that are not joined at all. A guessed yard costs ten walked yards, so it guesses as little as it can. Inside one walked way nothing is ever
+    -- crossed, so a maze stays a maze. Gap pieces are drawn in the guess colour. tick: called now and then, to go on in the next picture
+    function GT.svGaps(C, tick)
+        local m, w, h, vis = C.m, C.w, C.h, C.vis
+        local P, E, k = m.p, m.e, 0
+        local function step() k = k + 1; if tick and k % 200 == 0 then tick() end end
+        local grp, sizes, gn = {}, {}, 0   -- the walked ways, each its own group (the ones you may see, in SHOW AS I GO)
+        for i2 = 1, m.n or 0 do
+            if P[i2] and E[i2] and (not vis or vis[i2]) and not grp[i2] then
+                gn = gn + 1; grp[i2] = gn; local st, cnt = { i2 }, 0
+                while #st > 0 do
+                    local a = table.remove(st); cnt = cnt + 1
+                    for b in pairs(E[a] or {}) do if P[b] and not grp[b] and (not vis or vis[b]) then grp[b] = gn; st[#st + 1] = b end end
+                    step()
+                end
+                sizes[gn] = cnt
+            end
+        end
+        local big, bs = nil, -1
+        for k2, n2 in pairs(sizes) do if n2 > bs then big, bs = k2, n2 end end
+        -- for every two ways, their closest two points within 30 yards (found from the smaller ways, so it stays cheap)
+        -- 2026-12-27 (user: "really ugly lag spikes"): 30-yard buckets and plain numbers
+        local best, cell, xs, ys, one = {}, {}, {}, {}, {}   -- one: the way a bucket belongs to when all of it is the same way (nothing to find there), else false
+        for i2, gi in pairs(grp) do
+            local q = P[i2]
+            if q then
+                local qx, qy = q[1] * w, q[2] * h
+                xs[i2], ys[i2] = qx, qy
+                local ck = math.floor(qx / 30) * 65536 + math.floor(qy / 30)
+                local cl = cell[ck]; if not cl then cl = {}; cell[ck] = cl; one[ck] = gi elseif one[ck] ~= gi then one[ck] = false end; cl[#cl + 1] = i2
+            end
+            step()
+        end
+        for i2, gi in pairs(grp) do
+            if gi ~= big and P[i2] and xs[i2] then
+                local z, qx, qy = P[i2][4], xs[i2], ys[i2]
+                local cx, cy = math.floor(qx / 30), math.floor(qy / 30)
+                local mine = best[gi]; if not mine then mine = {}; best[gi] = mine end
+                for ax = cx - 1, cx + 1 do
+                    for ay = cy - 1, cy + 1 do
+                        local ck = ax * 65536 + ay
+                        local cl = cell[ck]
+                        if cl and one[ck] ~= gi then for ci = 1, #cl do
+                            local j2 = cl[ci]
+                            local gj = grp[j2]
+                            if gj ~= gi then
+                                local d = (xs[j2] - qx) ^ 2 + (ys[j2] - qy) ^ 2
+                                local bj = mine[gj]
+                                if d <= 900 and (not bj or d < bj[3]) then
+                                    local z2 = P[j2] and P[j2][4]
+                                    if (z == nil) == (z2 == nil) and (not z or math.abs(z - z2) < 4) then mine[gj] = { i2, j2, d } end   -- v346 never guessed from one floor to another
+                                end
+                            end
+                        end end
+                    end
+                end
+                if tick then k = k + 19 - k % 20; step() end
+            end
+        end
+        local GAP, any = {}, false
+        for gi, mine in pairs(best) do for gj, b in pairs(mine) do
+            local o = best[gj] and best[gj][gi]
+            if not (o and (o[3] < b[3] or (o[3] == b[3] and gj < gi))) then   -- one pair for every two ways: the closer of the two finds
+                local a2, b2, d = b[1], b[2], math.max(math.sqrt(b[3]), 0.1)
+                GAP[a2] = GAP[a2] or {}; GAP[b2] = GAP[b2] or {}
+                GAP[a2][b2] = d; GAP[b2][a2] = d; any = true
+            end
+        end end
+        return any and GAP or false
+    end
+    function GT.svAll(C, pause)   -- the whole of it: every way, and the guess across gaps when one was needed before and you are not joined to the place
+        local function run(S) while S.go(nil, pause and 2 or nil) == "time" do pause() end end
+        run(C.S)
+        if C.gap == nil and C.wantGap then
+            local p0 = GT.svNearest(C)
+            if p0 and not C.S.done[p0] then
+                local t0 = GT.svMs()
+                C.gap = GT.svGaps(C, pause and function() if GT.svMs() - t0 >= 2 or not debugprofilestop then pause(); t0 = GT.svMs() end end)
+                if C.gap then C.S = GT.svNew(C.m, C.w, C.h, C.g, C.SD, C.vis, C.avoid, C.gap); C.built, C.hopB = nil, nil; run(C.S) end
+            end
+        end
+        C.ready = true
+    end
+    function GT.svRun(C, asNext)   -- finished in slices while it is the one in use, or the next one
+        C.asNext = asNext; local S0 = C.S
+        local co = coroutine.create(function() GT.svAll(C, coroutine.yield) end)
+        GT.slices(co, function() local R = GT.rc[C.m]; return R == C and (C.S == S0 or C.asNext ~= nil or C.gap ~= nil) or (R ~= nil and R.next == C) end)
+    end
     function GT.route(id, px, py, tx, ty, avoid, noGuess)   -- noGuess: only the walked ways are looked at; the 5th answer is true when a guess across a gap could have changed it
         local unsure
         if not GT.noLearn() and GT.twSeeded[id] == nil then pcall(GT.twSeed, id) end   -- v261
@@ -9826,179 +10084,43 @@ do
             local C = GT.rc[m]
             local ver = GT.lver[m] or 0
             local now = GetTime()
-            local cost, nxt, done, g, gd
-            if C and C.key == key and (C.ver == ver or now - C.at < 10) then cost, nxt, done, g = C.cost, C.nxt, C.done, C.g end
-            if not g then
-                for i, q in pairs(P) do
-                    if E[i] and (not vis or vis[i]) then local b = (q[1] * w - TX) ^ 2 + (q[2] * h - TY) ^ 2; if b <= 576 and (not gd or b < gd) then g, gd = i, b end end
-                end
-                if tz then   -- v260 a place whose floor is known: the nearest breadcrumb of that floor
-                    local g2, d2
-                    for i, q in pairs(P) do
-                        if q[4] and math.abs(q[4] - tz) < 4 and E[i] and (not vis or vis[i]) then local b = (q[1] * w - TX) ^ 2 + (q[2] * h - TY) ^ 2; if b <= 144 and (not d2 or b < d2) then g2, d2 = i, b end end
-                    end
-                    g = g2 or g
+            local cost, nxt, done
+            -- 2026-12-30 (user: "if searches can be done by area or zone, that would likely lessen the impact"): the search starts at the place, answers as soon as
+            -- it has reached you, and finishes the rest in small slices. New steps learned: a new one is made ready beside it, and the old way stays until then.
+            if C and C.key ~= key then C = nil end
+            local function fresh(old)
+                local g = GT.svGoal(m, w, h, TX, TY, tz, vis)
+                if not g then return nil end
+                local C1 = { key = key, ver = ver, at = now, g = g, m = m, w = w, h = h, SD = SD, vis = vis, avoid = avoid, px = PX, py = PY, wantGap = old and old.wantGap or nil }
+                C1.S = GT.svNew(m, w, h, g, SD, vis, avoid)
+                return C1
+            end
+            if C and C.ver ~= ver and now - C.at >= 10 then
+                if not C.next then C.next = fresh(C); if C.next then GT.svRun(C.next, true) else C = nil end
+                elseif C.next.ready or now - C.next.at > 5 then
+                    local C1 = C.next; C1.asNext = nil
+                    if not C1.ready then GT.svAll(C1) end
+                    C = C1; GT.rc[m] = C
                 end
             end
-            -- v323 GAPS (user, 2026-12-11: "takes me as far as it can, okay, then why not straight line to the closest place that reconnects to a line
-            -- that leads to destination?", preferred over aiming anywhere within 24 yards: "which is just losing accuracy"). The search runs on walked lines
-            -- only. Only when none of them joins you to the place, it runs again allowing GAPS: the shortest straight piece (30 yards at most) between two walked
-            -- ways that are not joined at all. A guessed yard costs ten walked yards, so it guesses as little as it can. Inside one walked way nothing is ever
-            -- crossed, so a maze stays a maze. Gap pieces are drawn in the guess colour.
-            local function flat(q)   -- v260 learned before with no floor, inside a tower that is known: costs 20 times
-                if q[4] or not m.tw then return false end
-                local t = GT.twAt(m, q[1] * w, q[2] * h)
-                if not t or t.ok < 1 then return false end
-                -- v263 two ways out on different floors known: the ramp between them is, and is the way. Only one: the walks from before are still a way through
-                if t.many == nil then t.many = false; for a = 1, #t.doors do for c = a + 1, #t.doors do if math.abs(t.doors[a].turn - t.doors[c].turn) > 0.4 then t.many = true end end end end
-                return t.many and 20 or 3
-            end
-            local function search(GAP)
-                -- Dijkstra from the place outward (a small heap). The cost of each link is in the direction you would walk it (toward the place).
-                local cost, nxt, done = { [g] = 0 }, {}, {}
-                local H = { g }
-                local function push(i) H[#H + 1] = i; local k = #H; while k > 1 do local pk = math.floor(k / 2); if cost[H[pk]] <= cost[H[k]] then break end; H[pk], H[k] = H[k], H[pk]; k = pk end end
-                local function pop()
-                    local top = H[1]; local last = table.remove(H); if #H == 0 then return top end
-                    H[1] = last; local k = 1
-                    while true do
-                        local l, r, s = 2 * k, 2 * k + 1, k
-                        if H[l] and cost[H[l]] < cost[H[s]] then s = l end
-                        if H[r] and cost[H[r]] < cost[H[s]] then s = r end
-                        if s == k then break end
-                        H[s], H[k] = H[k], H[s]; k = s
-                    end
-                    return top
-                end
-                local pops = 0
-                while #H > 0 and pops < 60000 do
-                    local cur = pop(); pops = pops + 1
-                    if not done[cur] then
-                        done[cur] = true
-                        local cq = P[cur]
-                        local cflat = flat(cq)
-                        for n, use in pairs(E[cur] or {}) do
-                            local nq = P[n]
-                            if nq and not done[n] and (not vis or vis[n]) then
-                                -- you walk n -> cur. v302: a link walked once costs a quarter more than one walked often; back UP a drop you only ever came down
-                                -- costs 1000 times (used only if there is no other way at all)
-                                local len = math.sqrt(((nq[1] - cq[1]) * w) ^ 2 + ((nq[2] - cq[2]) * h) ^ 2)
-                                -- v322 SETTLED: a link walked 3 times or more is the path to use; walked twice costs half again, once costs double
-                                local mul = (use >= 3) and 1 or ((use == 2) and 1.5 or 2)
-                                local sd = SD and SD.d[math.min(n, cur) * 131072 + math.max(n, cur)]
-                                if sd and sd >= 4 then mul = 0.62 * (1 + 3 / (sd + 0.3)) end   -- v263 a strip with four walks or more is the winner; else chosen as before
-                                local dr = m.drop
-                                if dr and dr[cur .. ">" .. n] and not dr[n .. ">" .. cur] then mul = 1000 end
-                                local fl = cflat or flat(nq)
-                                if fl then mul = mul * fl end
-                                local uk = math.min(n, cur) .. ":" .. math.max(n, cur)
-                                local skip = avoid and ((dr and (dr[cur .. ">" .. n] or dr[n .. ">" .. cur])) or (m.swim and m.swim[uk]))
-                                local nc = cost[cur] + len * mul
-                                if not skip and (not cost[n] or nc < cost[n]) then cost[n] = nc; nxt[n] = cur; push(n) end
-                            end
-                        end
-                        for n, len in pairs(GAP and GAP[cur] or {}) do   -- v323 a gap between two walked ways: a guessed yard costs ten walked ones
-                            if not done[n] then
-                                local nc = cost[cur] + len * 10
-                                if not cost[n] or nc < cost[n] then cost[n] = nc; nxt[n] = cur; push(n) end
-                            end
-                        end
+            if not C then C = fresh(); GT.rc[m] = C; if C then GT.svRun(C) end end
+            if C then
+                C.px, C.py = PX, PY
+                if C.next then C.next.px, C.next.py = PX, PY end
+                local p0 = (C.gap == nil or not C.S.all) and GT.svNearest(C) or nil   -- the walked way nearest you, within 100 yards
+                GT.svReach(C.S, p0)
+                if C.gap == nil then
+                    -- does the walked way nearest you lead to the place? (no walked way near you at all: nothing to join)
+                    if (not p0) or C.S.done[p0] then C.gap = false
+                    elseif noGuess then unsure = true
+                    else
+                        C.wantGap = true; C.gap = GT.svGaps(C)
+                        if C.gap then C.S = GT.svNew(m, w, h, C.g, SD, vis, avoid, C.gap); C.built, C.hopB, C.ready = nil, nil, nil; GT.svReach(C.S, p0); GT.svRun(C) end
                     end
                 end
-                return cost, nxt, done
+                cost, nxt, done = C.S.cost, C.S.nxt, C.S.done
             end
-            if g and not done then
-                cost, nxt, done = search(nil)
-                GT.rc[m] = { key = key, ver = ver, at = now, cost = cost, nxt = nxt, done = done, g = g }
-            end
-            if g and done and not (C and C.key == key and C.gap ~= nil and C.cost == cost) then
-                -- does the walked way nearest you (within 100 yards) lead to the place? (no walked way near you at all: nothing to join)
-                local ix = GT.lineIndex(m, w, h)
-                local bx, by = math.floor(PX / 2), math.floor(PY / 2)
-                local p0, pd
-                for rr = 0, 50 do   -- (v260 in a tower this is any floor: they are all joined by the ramp)
-                    if pd and (rr - 1) * 2 > math.sqrt(pd) then break end
-                    for ax = bx - rr, bx + rr do
-                        for ay = by - rr, by + rr do
-                            if rr == 0 or ax == bx - rr or ax == bx + rr or ay == by - rr or ay == by + rr then
-                                for i2 in pairs(ix[ax .. ":" .. ay] or {}) do
-                                    if E[i2] and (not vis or vis[i2]) then
-                                        local q = P[i2]; local a2 = (q[1] * w - PX) ^ 2 + (q[2] * h - PY) ^ 2
-                                        if a2 <= 10000 and (not pd or a2 < pd) then p0, pd = i2, a2 end
-                                    end
-                                end
-                            end
-                        end
-                    end
-                end
-                local near = (not p0) or done[p0]
-                local R = GT.rc[m]
-                if not near and noGuess then unsure = true
-                elseif not near then
-                    -- the walked ways, each its own group (the ones you may see, in SHOW AS I GO)
-                    local grp, sizes, gn = {}, {}, 0
-                    for i2 in pairs(P) do
-                        if E[i2] and (not vis or vis[i2]) and not grp[i2] then
-                            gn = gn + 1; grp[i2] = gn; local st, cnt = { i2 }, 0
-                            while #st > 0 do
-                                local a = table.remove(st); cnt = cnt + 1
-                                for b in pairs(E[a] or {}) do if P[b] and not grp[b] and (not vis or vis[b]) then grp[b] = gn; st[#st + 1] = b end end
-                            end
-                            sizes[gn] = cnt
-                        end
-                    end
-                    local big, bs = nil, -1
-                    for k2, n2 in pairs(sizes) do if n2 > bs then big, bs = k2, n2 end end
-                    -- for every two ways, their closest two points within 30 yards (found from the smaller ways, so it stays cheap)
-                    -- 2026-12-27 (user: "really ugly lag spikes"): this took over 2 seconds on a big map. Now with 30-yard buckets and plain numbers: the same pairs, far fewer steps
-                    local best, cell, xs, ys = {}, {}, {}, {}
-                    for i2 in pairs(grp) do
-                        local q = P[i2]
-                        local qx, qy = q[1] * w, q[2] * h
-                        xs[i2], ys[i2] = qx, qy
-                        local ck = math.floor(qx / 30) * 65536 + math.floor(qy / 30)
-                        local cl = cell[ck]; if not cl then cl = {}; cell[ck] = cl end; cl[#cl + 1] = i2
-                    end
-                    for i2, gi in pairs(grp) do
-                        if gi ~= big then
-                            local z, qx, qy = P[i2][4], xs[i2], ys[i2]
-                            local cx, cy = math.floor(qx / 30), math.floor(qy / 30)
-                            local mine = best[gi]; if not mine then mine = {}; best[gi] = mine end
-                            for ax = cx - 1, cx + 1 do
-                                for ay = cy - 1, cy + 1 do
-                                    local cl = cell[ax * 65536 + ay]
-                                    if cl then for ci = 1, #cl do
-                                        local j2 = cl[ci]
-                                        local gj = grp[j2]
-                                        if gj ~= gi then
-                                            local d = (xs[j2] - qx) ^ 2 + (ys[j2] - qy) ^ 2
-                                            local bj = mine[gj]
-                                            if d <= 900 and (not bj or d < bj[3]) then
-                                                local z2 = P[j2][4]
-                                                if (z == nil) == (z2 == nil) and (not z or math.abs(z - z2) < 4) then mine[gj] = { i2, j2, d } end   -- v346 never guessed from one floor to another
-                                            end
-                                        end
-                                    end end
-                                end
-                            end
-                        end
-                    end
-                    local GAP, any = {}, false
-                    for gi, mine in pairs(best) do for gj, b in pairs(mine) do
-                        local o = best[gj] and best[gj][gi]
-                        if not (o and (o[3] < b[3] or (o[3] == b[3] and gj < gi))) then   -- one pair for every two ways: the closer of the two finds
-                        local a2, b2, d = b[1], b[2], math.max(math.sqrt(b[3]), 0.1)
-                        GAP[a2] = GAP[a2] or {}; GAP[b2] = GAP[b2] or {}
-                        GAP[a2][b2] = d; GAP[b2][a2] = d; any = true
-                        end
-                    end end
-                    if any then
-                        cost, nxt, done = search(GAP)
-                        if R then R.cost, R.nxt, R.done, R.gap = cost, nxt, done, GAP end
-                    elseif R then R.gap = false end
-                elseif R then R.gap = R.gap or false end
-            end
-            if g and done then
+            if done then
                 -- v320 THE START: where you join the way. Of the known points within 1.5 yards of you, the one nearest the place (so a corner is never cut by
                 -- more than that); else the nearest known point within 100 yards. ALWAYS ALONG WALKED LINES (user, 2026-12-10, choosing this over a hop to a
                 -- nearby road: "the loops was likely on an uncommon path and I only ended up there because of BAD directions"): no hop across ground nobody
