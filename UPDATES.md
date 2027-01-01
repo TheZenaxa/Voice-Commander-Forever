@@ -5,6 +5,29 @@ Download the newest setup from the front page.
 
 ---
 
+## VCF 0.10.541 / VCFI 0.10.517: GO TO leads you right away, all on land
+
+Published 2026-12-31 22:47 US Mountain Standard Time
+
+**GO TO leads you right away (both)**
+- When the shortest way had a drop or a swim, GO TO opened a list and asked "the way with a drop, or all on land?", and no path was lit until you answered. That question is gone.
+- GO TO now takes the way all on land whenever it knows one. It uses a drop or a swim only when it knows no other walked way, and then it says so.
+- This also goes for directions from a guard.
+
+**The map that comes with VCF and VCFI (both)** has the newest walks, up to the evening of 31 December.
+
+**Helper add-ons:** VCF 376, VCFI 285. After updating, start VCF or VCFI, log in, and reload twice.
+
+**File fingerprints (SHA256)**
+- VCF.NET.SETUP.exe: `E2867CC9DFC61A28180FB5FD4CCD0305E2C31C628DFFED4BF72FAA5392057F1C`
+- VCFI.SETUP.exe: `A820A989687C95AF3ED7E84CDEA949A723867884C9D850665FD174AA52124F27`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCF.NET.txt: `260574E3F1174C09EA6653E83DAE65B16B764B50DE4CBF57E49C751C7538B095`
+- READ.ME.FIRST.-.HOW.TO.INSTALL.VCFI.txt: `A6B2079F76A96C7F117512CC4E9CD3A690DA4111366A368039CB73D41E3F192F`
+
+Check a download in PowerShell: `Get-FileHash "<path to the file>"`
+
+---
+
 ## VCF 0.10.540 / VCFI 0.10.516: GO TO learns three times as much of a map
 
 Published 2026-12-30 10:51 US Mountain Standard Time

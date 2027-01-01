@@ -65,7 +65,7 @@ ZenVCExportDB = ZenVCExportDB or {}
 -- only press keys. FISH's hidden key now presses the bar button Fishing is on, whichever bar that is, and follows it when it is moved.
 -- v367 (user, 2026-12-27: "IF INTERACT KEY TICKED ON IN SETTINGS IS CRITICAL ... CAN VCF MAKE SURE THIS IS SET ON?"; "can we HIDE this message ... HIDDEN by default because we dont
 -- want people overwriting a key"): the game's Enable Interact Key is kept on with keyboard and mouse, and its "Assign an Interact Key" box stays hidden. See QG.interactOn.
-local VERSION = "375"
+local VERSION = "376"
 
 -- v140 (2026-11-16, user: "can we also color pick the highlight box color?"): the outline's normal colour from VCF's Control Panel (ZENVC_MARK_COLOR, "rrggbb"),
 -- as { r, g, b } from 0 to 1; nil = the original colour. The warning colours (use, destroy, unlearn waiting for a yes) are not changed.
@@ -11694,28 +11694,20 @@ do
         said = tostring(said or "path"):gsub("%. It turns off when you get there$", "")
         GT.offerWay(t, said .. origin .. (where and (", " .. where) or ""))
     end
-    -- v302 (user, 2026-12-08: "if the route is a DROP, then give the option of which path- the drop or all on land? a parachute cloak and possible trinkets
-    -- ... can reduce fall speed making drops available to some but not always and not all"; swims the same): when the best known way has a drop or a swim
-    -- and an all-on-land way is known too, the list asks which. Otherwise it just leads, and says when the only known way has a drop or a swim.
+    -- 2026-12-31 (user: "take the drop question out", "it rarely is faster and occasionally is longer"): no question any more. A way all on land is always taken;
+    -- a drop or a swim only when no other walked way is known, and then it says so.
     function GT.offerWay(t, said)
         local c, px, py = GT.here()
         local function lead(extra) GT.target = t; GT.close(); GT.ans(said .. (extra or "") .. ". It turns off when you get there"); GT.markTip() end
+        t.avoid = nil
         if not (c and px and c.id == t.id) then return lead() end
         local _, rough, has = GT.route(t.id, px, py, t.x, t.y)
         if rough or not has or not (has.drop or has.swim) then return lead() end
         local what = (has.drop and has.swim) and "a drop and a swim" or (has.drop and "a drop" or "a swim")
-        local _, rough2, has2 = GT.route(t.id, px, py, t.x, t.y, true)
+        local _, rough2, has2 = GT.route(t.id, px, py, t.x, t.y, true, true)
         if rough2 or not has2 or not has2.len then return lead(". The only known way has " .. what) end
-        local out = {
-            { name = "Cancel", act = "cancel", hint = "Say {Select:select} to close this list" },
-            { name = "The way with " .. what .. ", " .. math.floor((has.len or 0) + 0.5) .. " yards", act = "way", t = t, avoid = false, said = said,
-              hint = "Say {Select:select} to be led the way with " .. what },
-            { name = "All on land, " .. math.floor(has2.len + 0.5) .. " yards", act = "way", t = t, avoid = true, said = said,
-              hint = "Say {Select:select} to be led the way with no drop and no swim" },
-        }
-        GT.target = nil
-        GT.page = 1; build(out); mark.kind, mark.i = "goto", 2; lightUp(GT.lines)
-        say1("the way to " .. t.name .. " has " .. what .. ". The way with " .. what .. " or all on land? {Move Down:move down} and say {Select:select}")
+        t.avoid = true
+        lead(", all on land")
     end
     function GT.leg()   -- v315) a place in a town you were not in: led once you are in that town
         local g = GT.goal; if not g then return end
@@ -11783,10 +11775,6 @@ do
             GT.close(); GT.ans(ok and (t.name .. " is plotted on the map with the game's pin") or "the game did not take the map pin") return
         end
         if e.act == "cancel" then GT.close(); say1("go to closed") return end
-        if e.act == "way" then
-            e.t.avoid = e.avoid or nil; GT.target = e.t; GT.close()
-            GT.ans(e.said .. (e.avoid and ", all on land" or "") .. ". It turns off when you get there"); GT.markTip() return
-        end
         if e.act == "dungeons" then GT.page = 1; build(GT.dungeonList()); mark.i = GT.backMark(1); lightUp(GT.lines) return end
         if e.act == "zmaps" then   -- v359 ZENMAPS: every dungeon map
             local rows = { { name = "Back", act = "first", hint = "Say {Select:select} to go back" } }
@@ -13250,7 +13238,11 @@ do
         -- every yard you move (up to 20 times a second), and every 1.5 seconds while you stand still, so it never falls behind at any speed
         local rf = GT.routeFrom
         if not GT.routeAt or not rf or rf.t ~= t or now - GT.routeAt > 1.5 or ((px - rf.x) * w) ^ 2 + ((py - rf.y) * h) ^ 2 >= 1 then
-            local rp, rr, _, ra = GT.route(t.id, px, py, t.x, t.y, t.avoid); GT.pts, GT.rough, GT.alt, GT.altFor = rp, rr, ra, rp; GT.routeAt = now; GT.routeFrom = { x = px, y = py, t = t }
+            local rp, rr, _, ra = GT.route(t.id, px, py, t.x, t.y, t.avoid); 
+            if rr and t.avoid then   -- 2026-12-31 off the way on land (you jumped down yourself): whatever walked way there is from here
+                t.avoid = nil; rp, rr, _, ra = GT.route(t.id, px, py, t.x, t.y)
+            end
+            GT.pts, GT.rough, GT.alt, GT.altFor = rp, rr, ra, rp; GT.routeAt = now; GT.routeFrom = { x = px, y = py, t = t }
         end
         -- v350 in a tower with the floor not known (you jumped, or came in where VCF has never been): no line, no arrowheads, no sounds, until you pass a door or see
         -- someone (user: "VCF just needs to be agile enough to say, hey I just saw this npc so you are here")

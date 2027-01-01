@@ -337,6 +337,7 @@ What has been done, and what is still to come, for VCF and VCFI. For every chang
 
 Built, waiting for the author to try them in the game (VCF):
 
+- GO TO takes the way all on land without asking, and uses a drop or a swim only when it knows no other way (VCF 0.10.541, VCFI 0.10.517)
 - GO TO keeps 120,000 walked points a map, says when a map is nearly full, and searches in small slices so the game does not stop (VCF 0.10.540, VCFI 0.10.516)
 - MapWise's path and pin go away when GO TO takes a trip over or the trip ends (VCF 0.10.539, VCFI 0.10.515)
 - GO TO's Search shows every match, nearest first, and its lists include the trainers and services MapWise knows (VCF 0.10.538, VCFI 0.10.514)
